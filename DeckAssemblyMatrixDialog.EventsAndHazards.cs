@@ -99,7 +99,7 @@ namespace MECCG_Deck_Builder
                 UseMnemonic = false,
                 Text =
                     "• Distributes slots proportionately by eligible cards per checked Role (min 1 each if slots permit).\n" +
-                    "• Excludes Gates of Morning, Twilight, Quests, Faction Support, Ring Tests & Palantír Use events.\n" +
+                    "• Excludes Gates of Morning, Twilight, Quests, Faction events, Ring Tests & Palantír Use events.\n" +
                     "• Enforces Skill, Target Species, Specific, Site/Region Requirements & existing Prerequisites."
             };
 
@@ -107,41 +107,38 @@ namespace MECCG_Deck_Builder
 
             var grpResEventRoles = new GroupBox
             {
-                Text = "Role (Uncheck to exclude)",
+                Text = "Role (Use / Prioritize)",
                 Location = new Point(525, 16),
                 Size = new Size(300, 292)
             };
 
-            _clbResourceEventRoles = new CheckedListBox
-            {
-                Location = new Point(12, 24),
-                Size = new Size(276, 224),
-                CheckOnClick = true
-            };
-            _clbResourceEventRoles.ItemCheck += (s, e) =>
-            {
-                if (IsHandleCreated)
-                {
-                    BeginInvoke(ValidateWorkbenchReadiness);
-                }
-            };
-            _toolTip.SetToolTip(_clbResourceEventRoles, "Auto-filled Resource Events must carry at least one checked Role tag.");
+            _dgvResourceEventRoles = CreateTagPriorityGrid(
+                12, 24, 276, 224,
+                "Role (Cards)",
+                "Auto-filled Resource Events must carry at least one checked Use Role tag. Pri gives 3x quota weight and drafts first.");
 
             var btnAllEventRoles = new Button { Text = "All", Location = new Point(12, 256), Size = new Size(65, 24) };
             btnAllEventRoles.Click += (s, e) =>
             {
-                SetAllChecked(_clbResourceEventRoles, true);
+                SetAllGridUse(_dgvResourceEventRoles, true);
                 ValidateWorkbenchReadiness();
             };
 
             var btnClearEventRoles = new Button { Text = "Clear", Location = new Point(83, 256), Size = new Size(65, 24) };
             btnClearEventRoles.Click += (s, e) =>
             {
-                SetAllChecked(_clbResourceEventRoles, false);
+                SetAllGridUse(_dgvResourceEventRoles, false);
                 ValidateWorkbenchReadiness();
             };
 
-            grpResEventRoles.Controls.AddRange([_clbResourceEventRoles, btnAllEventRoles, btnClearEventRoles]);
+            var btnClearEventPri = new Button { Text = "Clear Pri", Location = new Point(154, 256), Size = new Size(74, 24) };
+            btnClearEventPri.Click += (s, e) =>
+            {
+                ClearAllGridPriority(_dgvResourceEventRoles);
+                ValidateWorkbenchReadiness();
+            };
+
+            grpResEventRoles.Controls.AddRange([_dgvResourceEventRoles, btnAllEventRoles, btnClearEventRoles, btnClearEventPri]);
 
             GroupBox grpResourceEventsStatus;
             (grpResourceEventsStatus, _rtbResourceEventsStatus) = CreateStatusGroupBox(16, 318, 809, 344, ResourceEventsIdleStatusText);
@@ -232,41 +229,38 @@ namespace MECCG_Deck_Builder
 
             var grpCreatureSpecies = new GroupBox
             {
-                Text = "Creature Race (Uncheck to exclude)",
+                Text = "Creature Race (Use / Prioritize)",
                 Location = new Point(505, 14),
                 Size = new Size(321, 200)
             };
 
-            _clbCreatureSpecies = new CheckedListBox
-            {
-                Location = new Point(12, 22),
-                Size = new Size(297, 136),
-                CheckOnClick = true
-            };
-            _clbCreatureSpecies.ItemCheck += (s, e) =>
-            {
-                if (IsHandleCreated)
-                {
-                    BeginInvoke(ValidateWorkbenchReadiness);
-                }
-            };
-            _toolTip.SetToolTip(_clbCreatureSpecies, "Drafts Standard & Dual-Mode creatures proportionately across checked species (variety-first).");
+            _dgvCreatureSpecies = CreateTagPriorityGrid(
+                12, 22, 297, 136,
+                "Race (Cards)",
+                "Drafts Standard & Dual-Mode creatures proportionately across checked Use races. Pri gives 3x quota weight and drafts first.");
 
             var btnAllCrSpecies = new Button { Text = "All", Location = new Point(12, 166), Size = new Size(65, 24) };
             btnAllCrSpecies.Click += (s, e) =>
             {
-                SetAllChecked(_clbCreatureSpecies, true);
+                SetAllGridUse(_dgvCreatureSpecies, true);
                 ValidateWorkbenchReadiness();
             };
 
             var btnClearCrSpecies = new Button { Text = "Clear", Location = new Point(83, 166), Size = new Size(65, 24) };
             btnClearCrSpecies.Click += (s, e) =>
             {
-                SetAllChecked(_clbCreatureSpecies, false);
+                SetAllGridUse(_dgvCreatureSpecies, false);
                 ValidateWorkbenchReadiness();
             };
 
-            grpCreatureSpecies.Controls.AddRange([_clbCreatureSpecies, btnAllCrSpecies, btnClearCrSpecies]);
+            var btnClearCrPri = new Button { Text = "Clear Pri", Location = new Point(154, 166), Size = new Size(74, 24) };
+            btnClearCrPri.Click += (s, e) =>
+            {
+                ClearAllGridPriority(_dgvCreatureSpecies);
+                ValidateWorkbenchReadiness();
+            };
+
+            grpCreatureSpecies.Controls.AddRange([_dgvCreatureSpecies, btnAllCrSpecies, btnClearCrSpecies, btnClearCrPri]);
 
             var grpCreatureKeying = new GroupBox
             {
@@ -439,41 +433,38 @@ namespace MECCG_Deck_Builder
 
             var grpHazEventRoles = new GroupBox
             {
-                Text = "Role (Uncheck to exclude)",
+                Text = "Role (Use / Prioritize)",
                 Location = new Point(505, 14),
                 Size = new Size(321, 200)
             };
 
-            _clbHazardEventRoles = new CheckedListBox
-            {
-                Location = new Point(12, 22),
-                Size = new Size(297, 136),
-                CheckOnClick = true
-            };
-            _clbHazardEventRoles.ItemCheck += (s, e) =>
-            {
-                if (IsHandleCreated)
-                {
-                    BeginInvoke(ValidateWorkbenchReadiness);
-                }
-            };
-            _toolTip.SetToolTip(_clbHazardEventRoles, "Auto-filled Hazard Events must carry at least one checked Role tag.");
+            _dgvHazardEventRoles = CreateTagPriorityGrid(
+                12, 22, 297, 136,
+                "Role (Cards)",
+                "Auto-filled Hazard Events must carry at least one checked Use Role tag. Pri gives 3x quota weight and drafts first (Duration still held last).");
 
             var btnAllHazRoles = new Button { Text = "All", Location = new Point(12, 166), Size = new Size(65, 24) };
             btnAllHazRoles.Click += (s, e) =>
             {
-                SetAllChecked(_clbHazardEventRoles, true);
+                SetAllGridUse(_dgvHazardEventRoles, true);
                 ValidateWorkbenchReadiness();
             };
 
             var btnClearHazRoles = new Button { Text = "Clear", Location = new Point(83, 166), Size = new Size(65, 24) };
             btnClearHazRoles.Click += (s, e) =>
             {
-                SetAllChecked(_clbHazardEventRoles, false);
+                SetAllGridUse(_dgvHazardEventRoles, false);
                 ValidateWorkbenchReadiness();
             };
 
-            grpHazEventRoles.Controls.AddRange([_clbHazardEventRoles, btnAllHazRoles, btnClearHazRoles]);
+            var btnClearHazPri = new Button { Text = "Clear Pri", Location = new Point(154, 166), Size = new Size(74, 24) };
+            btnClearHazPri.Click += (s, e) =>
+            {
+                ClearAllGridPriority(_dgvHazardEventRoles);
+                ValidateWorkbenchReadiness();
+            };
+
+            grpHazEventRoles.Controls.AddRange([_dgvHazardEventRoles, btnAllHazRoles, btnClearHazRoles, btnClearHazPri]);
 
             var grpHazEventKeying = new GroupBox
             {
@@ -574,99 +565,74 @@ namespace MECCG_Deck_Builder
             }
 
             if (HasRoleTag(card, "Quest")) return false;
-            if (HasRoleTag(card, "Faction Support")) return false;
+            if (HasRoleTag(card, "Faction")) return false;
             if (HasSpecialAbility(card, "Gold Ring: Allow Test")) return false;
             if (HasSpecialAbility(card, "Palantír: Allow Use")) return false;
 
             return true;
         }
 
-        private void PopulateResourceEventRolesChecklist()
+        private void PopulateResourceEventRolesChecklist(HashSet<string> excludedOverride = null, HashSet<string> prioritizedOverride = null)
         {
-            var previouslyExcluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < _clbResourceEventRoles.Items.Count; i++)
-            {
-                if (!_clbResourceEventRoles.GetItemChecked(i))
-                {
-                    string role = _clbResourceEventRoles.Items[i]?.ToString();
-                    if (!string.IsNullOrWhiteSpace(role))
-                    {
-                        previouslyExcluded.Add(role);
-                    }
-                }
-            }
-
             var activeSets = _getActiveSets();
-            var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var roleCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var card in _catalog.Cards)
+            var distinctCards = _catalog.Cards
+                .Where(c => (activeSets.Count == 0 || activeSets.Contains(c.Set)) && IsEligibleBaseResourceEvent(c))
+                .GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(PickHeroPreferredFromGroup)
+                .Where(c => c != null);
+
+            foreach (var card in distinctCards)
             {
-                if (activeSets.Count > 0 && !activeSets.Contains(card.Set)) continue;
-                if (!IsEligibleBaseResourceEvent(card)) continue;
-
-                foreach (var role in _filterService.GetCardTagsForCategory(card.Id, "Role"))
+                foreach (var role in _filterService.GetCardTagsForCategory(card.Id, "Role")
+                    .Where(r => !string.IsNullOrWhiteSpace(r))
+                    .Select(r => r.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase))
                 {
-                    if (!string.IsNullOrWhiteSpace(role))
-                    {
-                        roles.Add(role.Trim());
-                    }
+                    roleCounts[role] = roleCounts.GetValueOrDefault(role, 0) + 1;
                 }
             }
 
-            var sortedRoles = roles.OrderBy(r => r, StringComparer.OrdinalIgnoreCase).ToList();
+            var items = roleCounts
+                .OrderBy(kvp => kvp.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(kvp => (kvp.Key, kvp.Value));
 
-            _clbResourceEventRoles.BeginUpdate();
-            _clbResourceEventRoles.Items.Clear();
-            foreach (var role in sortedRoles)
-            {
-                _clbResourceEventRoles.Items.Add(role, !previouslyExcluded.Contains(role));
-            }
-            _clbResourceEventRoles.EndUpdate();
+            PopulateTagPriorityGrid(_dgvResourceEventRoles, items, excludedOverride, prioritizedOverride);
         }
 
-        private void PopulateCreatureSpeciesChecklist()
+        private void PopulateCreatureSpeciesChecklist(HashSet<string> excludedOverride = null, HashSet<string> prioritizedOverride = null)
         {
-            var previouslyExcluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < _clbCreatureSpecies.Items.Count; i++)
-            {
-                if (!_clbCreatureSpecies.GetItemChecked(i))
-                {
-                    string sp = _clbCreatureSpecies.Items[i]?.ToString();
-                    if (!string.IsNullOrWhiteSpace(sp))
-                    {
-                        previouslyExcluded.Add(sp);
-                    }
-                }
-            }
-
             var activeSets = _getActiveSets();
-            var species = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var speciesCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var card in _catalog.Cards)
+            var distinctCards = _catalog.Cards
+                .Where(c =>
+                    (activeSets.Count == 0 || activeSets.Contains(c.Set)) &&
+                    IsHeroPlayableAlignment(c.Alignment) &&
+                    (IsStandardCreatureCard(c) || IsDualModeNonNazgulCreature(c)))
+                .GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(PickHeroPreferredFromGroup)
+                .Where(c => c != null);
+
+            foreach (var card in distinctCards)
             {
-                if (activeSets.Count > 0 && !activeSets.Contains(card.Set)) continue;
-                if (!IsHeroPlayableAlignment(card.Alignment)) continue;
-                if (!IsStandardCreatureCard(card) && !IsDualModeNonNazgulCreature(card)) continue;
-
                 if (string.IsNullOrWhiteSpace(card.Race)) continue;
-                foreach (var part in card.Race.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                foreach (var sp in card.Race
+                    .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Where(r => !string.IsNullOrWhiteSpace(r))
+                    .Select(r => r.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase))
                 {
-                    if (!string.IsNullOrWhiteSpace(part))
-                    {
-                        species.Add(part.Trim());
-                    }
+                    speciesCounts[sp] = speciesCounts.GetValueOrDefault(sp, 0) + 1;
                 }
             }
 
-            var sortedSpecies = species.OrderBy(s => s, StringComparer.OrdinalIgnoreCase).ToList();
+            var items = speciesCounts
+                .OrderBy(kvp => kvp.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(kvp => (kvp.Key, kvp.Value));
 
-            _clbCreatureSpecies.BeginUpdate();
-            _clbCreatureSpecies.Items.Clear();
-            foreach (var sp in sortedSpecies)
-            {
-                _clbCreatureSpecies.Items.Add(sp, !previouslyExcluded.Contains(sp));
-            }
-            _clbCreatureSpecies.EndUpdate();
+            PopulateTagPriorityGrid(_dgvCreatureSpecies, items, excludedOverride, prioritizedOverride);
         }
 
         private bool IsEligibleBaseHazardEvent(Card card)
@@ -687,47 +653,33 @@ namespace MECCG_Deck_Builder
             return true;
         }
 
-        private void PopulateHazardEventRolesChecklist()
+        private void PopulateHazardEventRolesChecklist(HashSet<string> excludedOverride = null, HashSet<string> prioritizedOverride = null)
         {
-            var previouslyExcluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < _clbHazardEventRoles.Items.Count; i++)
-            {
-                if (!_clbHazardEventRoles.GetItemChecked(i))
-                {
-                    string role = _clbHazardEventRoles.Items[i]?.ToString();
-                    if (!string.IsNullOrWhiteSpace(role))
-                    {
-                        previouslyExcluded.Add(role);
-                    }
-                }
-            }
-
             var activeSets = _getActiveSets();
-            var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var roleCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var card in _catalog.Cards)
+            var distinctCards = _catalog.Cards
+                .Where(c => (activeSets.Count == 0 || activeSets.Contains(c.Set)) && IsEligibleBaseHazardEvent(c))
+                .GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(PickHeroPreferredFromGroup)
+                .Where(c => c != null);
+
+            foreach (var card in distinctCards)
             {
-                if (activeSets.Count > 0 && !activeSets.Contains(card.Set)) continue;
-                if (!IsEligibleBaseHazardEvent(card)) continue;
-
-                foreach (var role in _filterService.GetCardTagsForCategory(card.Id, "Role"))
+                foreach (var role in _filterService.GetCardTagsForCategory(card.Id, "Role")
+                    .Where(r => !string.IsNullOrWhiteSpace(r))
+                    .Select(r => r.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase))
                 {
-                    if (!string.IsNullOrWhiteSpace(role))
-                    {
-                        roles.Add(role.Trim());
-                    }
+                    roleCounts[role] = roleCounts.GetValueOrDefault(role, 0) + 1;
                 }
             }
 
-            var sortedRoles = roles.OrderBy(r => r, StringComparer.OrdinalIgnoreCase).ToList();
+            var items = roleCounts
+                .OrderBy(kvp => kvp.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(kvp => (kvp.Key, kvp.Value));
 
-            _clbHazardEventRoles.BeginUpdate();
-            _clbHazardEventRoles.Items.Clear();
-            foreach (var role in sortedRoles)
-            {
-                _clbHazardEventRoles.Items.Add(role, !previouslyExcluded.Contains(role));
-            }
-            _clbHazardEventRoles.EndUpdate();
+            PopulateTagPriorityGrid(_dgvHazardEventRoles, items, excludedOverride, prioritizedOverride);
         }
 
         private void UpdateHazardKeyingEnabledState()
@@ -812,12 +764,14 @@ namespace MECCG_Deck_Builder
             int resAutoTarget = Math.Max(0, resCapacity - reqResGom - reqResTwi);
             int sideAutoTarget = Math.Min(reqSideAuto, Math.Max(0, sideCapacity - reqSideGom - reqSideTwi));
 
-            var checkedRoles = new HashSet<string>(_clbResourceEventRoles.CheckedItems.Cast<string>(), StringComparer.OrdinalIgnoreCase);
-            if ((resAutoTarget > 0 || reqSideAuto > 0) && _clbResourceEventRoles.Items.Count > 0 && checkedRoles.Count == 0)
+            var checkedRoles = GetCheckedGridTags(_dgvResourceEventRoles);
+            var prioritizedRoles = GetPrioritizedGridTags(_dgvResourceEventRoles);
+            var distributionMode = GetSelectedDraftDistributionMode();
+            if ((resAutoTarget > 0 || reqSideAuto > 0) && HasAnyGridRows(_dgvResourceEventRoles) && checkedRoles.Count == 0)
             {
                 if (!silent)
                 {
-                    MessageBox.Show(this, "Please select at least one Role under Role on the Resource Events tab.", "Resource Events", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, "Please select at least one Use Role under Role on the Resource Events tab.", "Resource Events", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return false;
             }
@@ -952,11 +906,11 @@ namespace MECCG_Deck_Builder
 
             // 3. Auto-fill remaining Resources to Play Deck Size, then requested Sideboard count
             var (draftedResAuto, resRoleSummary) = DraftEventsProportionately(
-                eligiblePool, checkedRoles, _deck.Resources, resCapacity, usedCountsByName);
+                eligiblePool, checkedRoles, _deck.Resources, resCapacity, usedCountsByName, distributionMode, prioritizedRoles);
 
             int sideFillCount = Math.Min(reqSideAuto, sideCapacity);
             var (draftedSideAuto, _) = DraftEventsProportionately(
-                eligiblePool, checkedRoles, _deck.Sideboard, sideFillCount, usedCountsByName);
+                eligiblePool, checkedRoles, _deck.Sideboard, sideFillCount, usedCountsByName, distributionMode, prioritizedRoles);
 
             _deck.SortSections();
             if (!silent)
@@ -1010,6 +964,8 @@ namespace MECCG_Deck_Builder
             List<Card> targetSection,
             int slotsToFill,
             Dictionary<string, int> usedCountsByName,
+            DraftDistributionMode distributionMode = DraftDistributionMode.VarietyFirst,
+            HashSet<string> prioritizedRoles = null,
             Func<string, int> rolePriorityOrder = null,
             Func<Card, bool> runtimeCardGuard = null)
         {
@@ -1026,7 +982,7 @@ namespace MECCG_Deck_Builder
                 return current < max;
             }
 
-            var buckets = new List<(string Role, List<Card> Cards, int Quota)>();
+            var buckets = new List<(string Role, List<Card> Cards, int Weight, bool IsPrioritized, int Quota)>();
             foreach (var role in checkedRoles.OrderBy(r => r, StringComparer.OrdinalIgnoreCase))
             {
                 var cardsInRole = eligiblePool
@@ -1035,7 +991,9 @@ namespace MECCG_Deck_Builder
 
                 if (cardsInRole.Count > 0)
                 {
-                    buckets.Add((role, cardsInRole, 0));
+                    bool isPri = prioritizedRoles != null && prioritizedRoles.Contains(role);
+                    int weight = cardsInRole.Count * (isPri ? 3 : 1);
+                    buckets.Add((role, cardsInRole, weight, isPri, 0));
                 }
             }
 
@@ -1044,40 +1002,50 @@ namespace MECCG_Deck_Builder
                 return (drafted, string.Empty);
             }
 
-            // Allocate quotas: min 1 per eligible role if slots permit; otherwise weighted random subset
+            // Allocate quotas: min 1 per eligible role if slots permit; otherwise weighted subset (Pri buckets first)
             if (slotsToFill < buckets.Count)
             {
-                var remainingIndices = Enumerable.Range(0, buckets.Count).ToList();
-                for (int pick = 0; pick < slotsToFill && remainingIndices.Count > 0; pick++)
-                {
-                    int totalW = remainingIndices.Sum(idx => buckets[idx].Cards.Count);
-                    int roll = Random.Shared.Next(totalW);
-                    int cum = 0;
-                    int chosenListPos = 0;
-                    for (int i = 0; i < remainingIndices.Count; i++)
-                    {
-                        cum += buckets[remainingIndices[i]].Cards.Count;
-                        if (roll < cum)
-                        {
-                            chosenListPos = i;
-                            break;
-                        }
-                    }
+                var priIndices = Enumerable.Range(0, buckets.Count).Where(i => buckets[i].IsPrioritized).ToList();
+                var nonPriIndices = Enumerable.Range(0, buckets.Count).Where(i => !buckets[i].IsPrioritized).ToList();
+                int picks = 0;
 
-                    int bIdx = remainingIndices[chosenListPos];
-                    buckets[bIdx] = (buckets[bIdx].Role, buckets[bIdx].Cards, 1);
-                    remainingIndices.RemoveAt(chosenListPos);
+                void PickWeightedFrom(List<int> poolIndices)
+                {
+                    while (picks < slotsToFill && poolIndices.Count > 0)
+                    {
+                        int totalW = poolIndices.Sum(idx => buckets[idx].Weight);
+                        int roll = Random.Shared.Next(totalW);
+                        int cum = 0;
+                        int chosenPos = 0;
+                        for (int i = 0; i < poolIndices.Count; i++)
+                        {
+                            cum += buckets[poolIndices[i]].Weight;
+                            if (roll < cum)
+                            {
+                                chosenPos = i;
+                                break;
+                            }
+                        }
+
+                        int bIdx = poolIndices[chosenPos];
+                        buckets[bIdx] = (buckets[bIdx].Role, buckets[bIdx].Cards, buckets[bIdx].Weight, buckets[bIdx].IsPrioritized, 1);
+                        poolIndices.RemoveAt(chosenPos);
+                        picks++;
+                    }
                 }
+
+                PickWeightedFrom(priIndices);
+                PickWeightedFrom(nonPriIndices);
             }
             else
             {
-                int totalWeight = buckets.Sum(b => b.Cards.Count);
+                int totalWeight = buckets.Sum(b => b.Weight);
                 int remaining = slotsToFill - buckets.Count;
 
                 var extras = new double[buckets.Count];
                 for (int i = 0; i < buckets.Count; i++)
                 {
-                    double ideal = (double)slotsToFill * buckets[i].Cards.Count / totalWeight;
+                    double ideal = (double)slotsToFill * buckets[i].Weight / totalWeight;
                     extras[i] = Math.Max(0.0, ideal - 1.0);
                 }
 
@@ -1103,16 +1071,31 @@ namespace MECCG_Deck_Builder
 
                 for (int i = 0; i < buckets.Count; i++)
                 {
-                    buckets[i] = (buckets[i].Role, buckets[i].Cards, intQuotas[i]);
+                    buckets[i] = (buckets[i].Role, buckets[i].Cards, buckets[i].Weight, buckets[i].IsPrioritized, intQuotas[i]);
                 }
             }
 
             var countsPerRole = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-            // Pick narrowest buckets first (after any caller priority ordering, e.g. Duration last)
-            foreach (var (Role, Cards, Quota) in buckets
+            Card PickCardForMode(List<Card> available)
+            {
+                if (distributionMode == DraftDistributionMode.RandomUniform || distributionMode == DraftDistributionMode.PlaysetsFirst)
+                {
+                    return available[Random.Shared.Next(available.Count)];
+                }
+
+                int minCopyCount = available.Min(c => usedCountsByName.GetValueOrDefault(c.Name, 0));
+                var tierCandidates = available
+                    .Where(c => usedCountsByName.GetValueOrDefault(c.Name, 0) == minCopyCount)
+                    .ToList();
+                return tierCandidates[Random.Shared.Next(tierCandidates.Count)];
+            }
+
+            // Pick prioritized buckets first, then narrowest buckets first (after any caller ordering, e.g. Duration last)
+            foreach (var (Role, Cards, _, _, Quota) in buckets
                 .Where(b => b.Quota > 0)
                 .OrderBy(b => rolePriorityOrder?.Invoke(b.Role) ?? 0)
+                .ThenBy(b => b.IsPrioritized ? 0 : 1)
                 .ThenBy(b => b.Cards.Count)
                 .ThenBy(_ => Random.Shared.Next()))
             {
@@ -1122,17 +1105,27 @@ namespace MECCG_Deck_Builder
                     var available = Cards.Where(c => CanAddCopy(c) && (runtimeCardGuard == null || runtimeCardGuard(c))).ToList();
                     if (available.Count == 0) break;
 
-                    int minCopyCount = available.Min(c => usedCountsByName.GetValueOrDefault(c.Name, 0));
-                    var tierCandidates = available
-                        .Where(c => usedCountsByName.GetValueOrDefault(c.Name, 0) == minCopyCount)
-                        .ToList();
-
-                    var chosen = tierCandidates[Random.Shared.Next(tierCandidates.Count)];
-                    targetSection.Add(chosen);
-                    usedCountsByName[chosen.Name] = usedCountsByName.GetValueOrDefault(chosen.Name, 0) + 1;
-                    drafted.Add(chosen);
-                    addedInBucket++;
-                    countsPerRole[Role] = countsPerRole.GetValueOrDefault(Role, 0) + 1;
+                    var chosen = PickCardForMode(available);
+                    if (distributionMode == DraftDistributionMode.PlaysetsFirst)
+                    {
+                        while (addedInBucket < Quota && drafted.Count < slotsToFill &&
+                               CanAddCopy(chosen) && (runtimeCardGuard == null || runtimeCardGuard(chosen)))
+                        {
+                            targetSection.Add(chosen);
+                            usedCountsByName[chosen.Name] = usedCountsByName.GetValueOrDefault(chosen.Name, 0) + 1;
+                            drafted.Add(chosen);
+                            addedInBucket++;
+                            countsPerRole[Role] = countsPerRole.GetValueOrDefault(Role, 0) + 1;
+                        }
+                    }
+                    else
+                    {
+                        targetSection.Add(chosen);
+                        usedCountsByName[chosen.Name] = usedCountsByName.GetValueOrDefault(chosen.Name, 0) + 1;
+                        drafted.Add(chosen);
+                        addedInBucket++;
+                        countsPerRole[Role] = countsPerRole.GetValueOrDefault(Role, 0) + 1;
+                    }
                 }
             }
 
@@ -1142,15 +1135,23 @@ namespace MECCG_Deck_Builder
                 var available = eligiblePool.Where(c => CanAddCopy(c) && (runtimeCardGuard == null || runtimeCardGuard(c))).ToList();
                 if (available.Count == 0) break;
 
-                int minCopyCount = available.Min(c => usedCountsByName.GetValueOrDefault(c.Name, 0));
-                var tierCandidates = available
-                    .Where(c => usedCountsByName.GetValueOrDefault(c.Name, 0) == minCopyCount)
-                    .ToList();
-
-                var chosen = tierCandidates[Random.Shared.Next(tierCandidates.Count)];
-                targetSection.Add(chosen);
-                usedCountsByName[chosen.Name] = usedCountsByName.GetValueOrDefault(chosen.Name, 0) + 1;
-                drafted.Add(chosen);
+                var chosen = PickCardForMode(available);
+                if (distributionMode == DraftDistributionMode.PlaysetsFirst)
+                {
+                    while (drafted.Count < slotsToFill &&
+                           CanAddCopy(chosen) && (runtimeCardGuard == null || runtimeCardGuard(chosen)))
+                    {
+                        targetSection.Add(chosen);
+                        usedCountsByName[chosen.Name] = usedCountsByName.GetValueOrDefault(chosen.Name, 0) + 1;
+                        drafted.Add(chosen);
+                    }
+                }
+                else
+                {
+                    targetSection.Add(chosen);
+                    usedCountsByName[chosen.Name] = usedCountsByName.GetValueOrDefault(chosen.Name, 0) + 1;
+                    drafted.Add(chosen);
+                }
             }
 
             string summary = string.Join(", ", countsPerRole
@@ -1195,12 +1196,14 @@ namespace MECCG_Deck_Builder
             bool tailorToDeck = _chkTailorHazardsToCurrentDeck.Checked;
             int totalNonNazgulRequested = reqHazStd + reqSideStd + reqHazDual + reqSideDual;
 
-            var checkedSpecies = new HashSet<string>(_clbCreatureSpecies.CheckedItems.Cast<string>(), StringComparer.OrdinalIgnoreCase);
-            if (totalNonNazgulRequested > 0 && _clbCreatureSpecies.Items.Count > 0 && checkedSpecies.Count == 0)
+            var checkedSpecies = GetCheckedGridTags(_dgvCreatureSpecies);
+            var prioritizedSpecies = GetPrioritizedGridTags(_dgvCreatureSpecies);
+            var distributionMode = GetSelectedDraftDistributionMode();
+            if (totalNonNazgulRequested > 0 && HasAnyGridRows(_dgvCreatureSpecies) && checkedSpecies.Count == 0)
             {
                 if (!silent)
                 {
-                    MessageBox.Show(this, "Please select at least one Creature Race under Creature Race on the Creatures tab.", "Creatures", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, "Please select at least one Use race under Creature Race on the Creatures tab.", "Creatures", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return false;
             }
@@ -1309,9 +1312,9 @@ namespace MECCG_Deck_Builder
                 .ThenBy(_ => Random.Shared.Next())
                 .ToList();
 
-            var draftedHazNazgul = DraftItemsIntoSection(nazgulCandidates, _deck.Hazards, reqHazNazgul, hazCapacity, usedCountsByName);
+            var draftedHazNazgul = DraftItemsIntoSection(nazgulCandidates, _deck.Hazards, reqHazNazgul, hazCapacity, usedCountsByName, distributionMode);
             hazCapacity -= draftedHazNazgul.Count;
-            var draftedSideNazgul = DraftItemsIntoSection(nazgulCandidates, _deck.Sideboard, reqSideNazgul, sideCapacity, usedCountsByName);
+            var draftedSideNazgul = DraftItemsIntoSection(nazgulCandidates, _deck.Sideboard, reqSideNazgul, sideCapacity, usedCountsByName, distributionMode);
             sideCapacity -= draftedSideNazgul.Count;
 
             // 2. Nazgûl Support
@@ -1320,9 +1323,9 @@ namespace MECCG_Deck_Builder
                 .OrderBy(_ => Random.Shared.Next())
                 .ToList();
 
-            var draftedHazNazSup = DraftItemsIntoSection(nazSupCandidates, _deck.Hazards, reqHazNazSup, hazCapacity, usedCountsByName);
+            var draftedHazNazSup = DraftItemsIntoSection(nazSupCandidates, _deck.Hazards, reqHazNazSup, hazCapacity, usedCountsByName, distributionMode);
             hazCapacity -= draftedHazNazSup.Count;
-            var draftedSideNazSup = DraftItemsIntoSection(nazSupCandidates, _deck.Sideboard, reqSideNazSup, sideCapacity, usedCountsByName);
+            var draftedSideNazSup = DraftItemsIntoSection(nazSupCandidates, _deck.Sideboard, reqSideNazSup, sideCapacity, usedCountsByName, distributionMode);
             sideCapacity -= draftedSideNazSup.Count;
 
             // 3. Standard Creatures (1.0) & Dual-Mode Half-Creatures (0.5)
@@ -1346,18 +1349,18 @@ namespace MECCG_Deck_Builder
                 .ToList();
 
             var (draftedHazStd, _) = DraftCreaturesProportionately(
-                standardPool, checkedSpecies, _deck.Hazards, Math.Min(reqHazStd, hazCapacity), usedCountsByName);
+                standardPool, checkedSpecies, _deck.Hazards, Math.Min(reqHazStd, hazCapacity), usedCountsByName, distributionMode, prioritizedSpecies);
             hazCapacity -= draftedHazStd.Count;
 
             var (draftedSideStd, _) = DraftCreaturesProportionately(
-                standardPool, checkedSpecies, _deck.Sideboard, Math.Min(reqSideStd, sideCapacity), usedCountsByName);
+                standardPool, checkedSpecies, _deck.Sideboard, Math.Min(reqSideStd, sideCapacity), usedCountsByName, distributionMode, prioritizedSpecies);
             sideCapacity -= draftedSideStd.Count;
 
             var (draftedHazDual, _) = DraftCreaturesProportionately(
-                dualPool, checkedSpecies, _deck.Hazards, Math.Min(reqHazDual, hazCapacity), usedCountsByName);
+                dualPool, checkedSpecies, _deck.Hazards, Math.Min(reqHazDual, hazCapacity), usedCountsByName, distributionMode, prioritizedSpecies);
 
             var (draftedSideDual, _) = DraftCreaturesProportionately(
-                dualPool, checkedSpecies, _deck.Sideboard, Math.Min(reqSideDual, sideCapacity), usedCountsByName);
+                dualPool, checkedSpecies, _deck.Sideboard, Math.Min(reqSideDual, sideCapacity), usedCountsByName, distributionMode, prioritizedSpecies);
 
             _deck.SortSections();
             if (!silent)
@@ -1427,7 +1430,9 @@ namespace MECCG_Deck_Builder
             HashSet<string> checkedSpecies,
             List<Card> targetSection,
             int slotsToFill,
-            Dictionary<string, int> usedCountsByName)
+            Dictionary<string, int> usedCountsByName,
+            DraftDistributionMode distributionMode = DraftDistributionMode.VarietyFirst,
+            HashSet<string> prioritizedSpecies = null)
         {
             var drafted = new List<Card>();
             if (slotsToFill <= 0 || eligiblePool.Count == 0 || checkedSpecies.Count == 0)
@@ -1442,7 +1447,7 @@ namespace MECCG_Deck_Builder
                 return current < max;
             }
 
-            var buckets = new List<(string Species, List<Card> Cards, int Quota)>();
+            var buckets = new List<(string Species, List<Card> Cards, int Weight, bool IsPrioritized, int Quota)>();
             foreach (var sp in checkedSpecies.OrderBy(s => s, StringComparer.OrdinalIgnoreCase))
             {
                 var cardsInSpecies = eligiblePool
@@ -1451,7 +1456,9 @@ namespace MECCG_Deck_Builder
 
                 if (cardsInSpecies.Count > 0)
                 {
-                    buckets.Add((sp, cardsInSpecies, 0));
+                    bool isPri = prioritizedSpecies != null && prioritizedSpecies.Contains(sp);
+                    int weight = cardsInSpecies.Count * (isPri ? 3 : 1);
+                    buckets.Add((sp, cardsInSpecies, weight, isPri, 0));
                 }
             }
 
@@ -1462,37 +1469,47 @@ namespace MECCG_Deck_Builder
 
             if (slotsToFill < buckets.Count)
             {
-                var remainingIndices = Enumerable.Range(0, buckets.Count).ToList();
-                for (int pick = 0; pick < slotsToFill && remainingIndices.Count > 0; pick++)
-                {
-                    int totalW = remainingIndices.Sum(idx => buckets[idx].Cards.Count);
-                    int roll = Random.Shared.Next(totalW);
-                    int cum = 0;
-                    int chosenListPos = 0;
-                    for (int i = 0; i < remainingIndices.Count; i++)
-                    {
-                        cum += buckets[remainingIndices[i]].Cards.Count;
-                        if (roll < cum)
-                        {
-                            chosenListPos = i;
-                            break;
-                        }
-                    }
+                var priIndices = Enumerable.Range(0, buckets.Count).Where(i => buckets[i].IsPrioritized).ToList();
+                var nonPriIndices = Enumerable.Range(0, buckets.Count).Where(i => !buckets[i].IsPrioritized).ToList();
+                int picks = 0;
 
-                    int bIdx = remainingIndices[chosenListPos];
-                    buckets[bIdx] = (buckets[bIdx].Species, buckets[bIdx].Cards, 1);
-                    remainingIndices.RemoveAt(chosenListPos);
+                void PickWeightedFrom(List<int> poolIndices)
+                {
+                    while (picks < slotsToFill && poolIndices.Count > 0)
+                    {
+                        int totalW = poolIndices.Sum(idx => buckets[idx].Weight);
+                        int roll = Random.Shared.Next(totalW);
+                        int cum = 0;
+                        int chosenPos = 0;
+                        for (int i = 0; i < poolIndices.Count; i++)
+                        {
+                            cum += buckets[poolIndices[i]].Weight;
+                            if (roll < cum)
+                            {
+                                chosenPos = i;
+                                break;
+                            }
+                        }
+
+                        int bIdx = poolIndices[chosenPos];
+                        buckets[bIdx] = (buckets[bIdx].Species, buckets[bIdx].Cards, buckets[bIdx].Weight, buckets[bIdx].IsPrioritized, 1);
+                        poolIndices.RemoveAt(chosenPos);
+                        picks++;
+                    }
                 }
+
+                PickWeightedFrom(priIndices);
+                PickWeightedFrom(nonPriIndices);
             }
             else
             {
-                int totalWeight = buckets.Sum(b => b.Cards.Count);
+                int totalWeight = buckets.Sum(b => b.Weight);
                 int remaining = slotsToFill - buckets.Count;
 
                 var extras = new double[buckets.Count];
                 for (int i = 0; i < buckets.Count; i++)
                 {
-                    double ideal = (double)slotsToFill * buckets[i].Cards.Count / totalWeight;
+                    double ideal = (double)slotsToFill * buckets[i].Weight / totalWeight;
                     extras[i] = Math.Max(0.0, ideal - 1.0);
                 }
 
@@ -1518,13 +1535,31 @@ namespace MECCG_Deck_Builder
 
                 for (int i = 0; i < buckets.Count; i++)
                 {
-                    buckets[i] = (buckets[i].Species, buckets[i].Cards, intQuotas[i]);
+                    buckets[i] = (buckets[i].Species, buckets[i].Cards, buckets[i].Weight, buckets[i].IsPrioritized, intQuotas[i]);
                 }
             }
 
             var countsPerSpecies = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var (Species, Cards, Quota) in buckets.Where(b => b.Quota > 0).OrderBy(b => b.Cards.Count).ThenBy(_ => Random.Shared.Next()))
+            Card PickCardForMode(List<Card> available)
+            {
+                if (distributionMode == DraftDistributionMode.RandomUniform || distributionMode == DraftDistributionMode.PlaysetsFirst)
+                {
+                    return available[Random.Shared.Next(available.Count)];
+                }
+
+                int minCopyCount = available.Min(c => usedCountsByName.GetValueOrDefault(c.Name, 0));
+                var tierCandidates = available
+                    .Where(c => usedCountsByName.GetValueOrDefault(c.Name, 0) == minCopyCount)
+                    .ToList();
+                return tierCandidates[Random.Shared.Next(tierCandidates.Count)];
+            }
+
+            foreach (var (Species, Cards, _, _, Quota) in buckets
+                .Where(b => b.Quota > 0)
+                .OrderBy(b => b.IsPrioritized ? 0 : 1)
+                .ThenBy(b => b.Cards.Count)
+                .ThenBy(_ => Random.Shared.Next()))
             {
                 int addedInBucket = 0;
                 while (addedInBucket < Quota && drafted.Count < slotsToFill)
@@ -1532,17 +1567,26 @@ namespace MECCG_Deck_Builder
                     var available = Cards.Where(CanAddCopy).ToList();
                     if (available.Count == 0) break;
 
-                    int minCopyCount = available.Min(c => usedCountsByName.GetValueOrDefault(c.Name, 0));
-                    var tierCandidates = available
-                        .Where(c => usedCountsByName.GetValueOrDefault(c.Name, 0) == minCopyCount)
-                        .ToList();
-
-                    var chosen = tierCandidates[Random.Shared.Next(tierCandidates.Count)];
-                    targetSection.Add(chosen);
-                    usedCountsByName[chosen.Name] = usedCountsByName.GetValueOrDefault(chosen.Name, 0) + 1;
-                    drafted.Add(chosen);
-                    addedInBucket++;
-                    countsPerSpecies[Species] = countsPerSpecies.GetValueOrDefault(Species, 0) + 1;
+                    var chosen = PickCardForMode(available);
+                    if (distributionMode == DraftDistributionMode.PlaysetsFirst)
+                    {
+                        while (addedInBucket < Quota && drafted.Count < slotsToFill && CanAddCopy(chosen))
+                        {
+                            targetSection.Add(chosen);
+                            usedCountsByName[chosen.Name] = usedCountsByName.GetValueOrDefault(chosen.Name, 0) + 1;
+                            drafted.Add(chosen);
+                            addedInBucket++;
+                            countsPerSpecies[Species] = countsPerSpecies.GetValueOrDefault(Species, 0) + 1;
+                        }
+                    }
+                    else
+                    {
+                        targetSection.Add(chosen);
+                        usedCountsByName[chosen.Name] = usedCountsByName.GetValueOrDefault(chosen.Name, 0) + 1;
+                        drafted.Add(chosen);
+                        addedInBucket++;
+                        countsPerSpecies[Species] = countsPerSpecies.GetValueOrDefault(Species, 0) + 1;
+                    }
                 }
             }
 
@@ -1551,15 +1595,22 @@ namespace MECCG_Deck_Builder
                 var available = eligiblePool.Where(CanAddCopy).ToList();
                 if (available.Count == 0) break;
 
-                int minCopyCount = available.Min(c => usedCountsByName.GetValueOrDefault(c.Name, 0));
-                var tierCandidates = available
-                    .Where(c => usedCountsByName.GetValueOrDefault(c.Name, 0) == minCopyCount)
-                    .ToList();
-
-                var chosen = tierCandidates[Random.Shared.Next(tierCandidates.Count)];
-                targetSection.Add(chosen);
-                usedCountsByName[chosen.Name] = usedCountsByName.GetValueOrDefault(chosen.Name, 0) + 1;
-                drafted.Add(chosen);
+                var chosen = PickCardForMode(available);
+                if (distributionMode == DraftDistributionMode.PlaysetsFirst)
+                {
+                    while (drafted.Count < slotsToFill && CanAddCopy(chosen))
+                    {
+                        targetSection.Add(chosen);
+                        usedCountsByName[chosen.Name] = usedCountsByName.GetValueOrDefault(chosen.Name, 0) + 1;
+                        drafted.Add(chosen);
+                    }
+                }
+                else
+                {
+                    targetSection.Add(chosen);
+                    usedCountsByName[chosen.Name] = usedCountsByName.GetValueOrDefault(chosen.Name, 0) + 1;
+                    drafted.Add(chosen);
+                }
             }
 
             string summary = string.Join(", ", countsPerSpecies
@@ -1706,12 +1757,14 @@ namespace MECCG_Deck_Builder
             int hazAutoTarget = Math.Max(0, hazCapacity - reqHazDon - reqHazTwi);
             int sideAutoTarget = Math.Min(reqSideAuto, Math.Max(0, sideCapacity - reqSideDon - reqSideTwi));
 
-            var checkedRoles = new HashSet<string>(_clbHazardEventRoles.CheckedItems.Cast<string>(), StringComparer.OrdinalIgnoreCase);
-            if ((hazAutoTarget > 0 || reqSideAuto > 0) && _clbHazardEventRoles.Items.Count > 0 && checkedRoles.Count == 0)
+            var checkedRoles = GetCheckedGridTags(_dgvHazardEventRoles);
+            var prioritizedRoles = GetPrioritizedGridTags(_dgvHazardEventRoles);
+            var distributionMode = GetSelectedDraftDistributionMode();
+            if ((hazAutoTarget > 0 || reqSideAuto > 0) && HasAnyGridRows(_dgvHazardEventRoles) && checkedRoles.Count == 0)
             {
                 if (!silent)
                 {
-                    MessageBox.Show(this, "Please select at least one Role under Role on the Hazard Events tab.", "Hazard Events", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, "Please select at least one Use Role under Role on the Hazard Events tab.", "Hazard Events", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return false;
             }
@@ -1945,11 +1998,11 @@ namespace MECCG_Deck_Builder
             }
 
             var (draftedHazAuto, hazRoleSummary) = DraftEventsProportionately(
-                eligiblePool, checkedRoles, _deck.Hazards, hazCapacity, usedCountsByName, DurationLastOrder, RuntimeHazardGuard);
+                eligiblePool, checkedRoles, _deck.Hazards, hazCapacity, usedCountsByName, distributionMode, prioritizedRoles, DurationLastOrder, RuntimeHazardGuard);
 
             int sideFillCount = Math.Min(reqSideAuto, sideCapacity);
             var (draftedSideAuto, _) = DraftEventsProportionately(
-                eligiblePool, checkedRoles, _deck.Sideboard, sideFillCount, usedCountsByName, DurationLastOrder, RuntimeHazardGuard);
+                eligiblePool, checkedRoles, _deck.Sideboard, sideFillCount, usedCountsByName, distributionMode, prioritizedRoles, DurationLastOrder, RuntimeHazardGuard);
 
             _deck.SortSections();
             if (!silent)

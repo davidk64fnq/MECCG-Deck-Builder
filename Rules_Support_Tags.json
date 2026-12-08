@@ -3616,7 +3616,7 @@
       "id": "369",
       "name": "Roäc the Raven",
       "Region Requirement": "Northern Rhovanion",
-      "Role": "Influence",
+      "Role": "Faction",
       "set": "METW",
       "Site Requirement": "Region=Northern Rhovanion"
     },
@@ -4161,7 +4161,7 @@
       "fullCode": "A Friend or Three (TW)",
       "id": "240",
       "name": "A Friend or Three",
-      "Role": "Corruption; Faction Support; Influence",
+      "Role": "Corruption; Influence",
       "set": "METW"
     },
     {
@@ -4480,7 +4480,7 @@
       "fullCode": "Lordly Presence (TW)",
       "id": "317",
       "name": "Lordly Presence",
-      "Role": "Faction Support; Influence",
+      "Role": "Faction",
       "set": "METW"
     },
     {
@@ -4796,7 +4796,7 @@
       "fullCode": "Elf-stone (TW)",
       "id": "275",
       "name": "Elf-stone",
-      "Role": "Influence",
+      "Role": "Faction; Influence",
       "set": "METW",
       "Target Species": "Elf"
     },
@@ -4826,7 +4826,7 @@
       "fullCode": "Horn of Anor (TW)",
       "id": "309",
       "name": "Horn of Anor",
-      "Role": "Influence",
+      "Role": "Faction",
       "set": "METW"
     },
     {
@@ -5230,14 +5230,14 @@
       "fullCode": "Muster (TW)",
       "id": "338",
       "name": "Muster",
-      "Role": "Faction Support; Influence",
+      "Role": "Faction",
       "set": "METW"
     },
     {
       "fullCode": "Muster Disperses (TW)",
       "id": "138",
       "name": "Muster Disperses",
-      "Role": "Influence",
+      "Role": "Faction",
       "set": "METW"
     },
     {
@@ -5245,7 +5245,7 @@
       "id": "340",
       "name": "Narya",
       "Prerequisite": "Gandalf",
-      "Role": "Readiness",
+      "Role": "Combat; Influence; Readiness",
       "set": "METW"
     },
     {
@@ -5253,7 +5253,7 @@
       "id": "341",
       "name": "Nenya",
       "Prerequisite": "Galadriel",
-      "Role": "Corruption",
+      "Role": "Combat; Influence",
       "set": "METW"
     },
     {
@@ -5269,7 +5269,7 @@
       "fullCode": "Old Road (TW)",
       "id": "344",
       "name": "Old Road",
-      "Role": "Influence",
+      "Role": "Faction",
       "set": "METW"
     },
     {
@@ -5322,7 +5322,7 @@
       "fullCode": "Persuasive Words (TW)",
       "id": "353",
       "name": "Persuasive Words",
-      "Role": "Faction Support; Influence",
+      "Role": "Influence",
       "set": "METW"
     },
     {
@@ -5352,14 +5352,15 @@
       "fullCode": "Red Arrow (TW)",
       "id": "361",
       "name": "Red Arrow",
-      "set": "METW",
-      "Site Requirement": "Influence; Recruitment"
+      "Prerequisite": "Riders of Rohan",
+      "Role": "Faction",
+      "set": "METW"
     },
     {
       "fullCode": "Red Book of Westmarch [H] (TW)",
       "id": "362",
       "name": "Red Book of Westmarch",
-      "Role": "Influence; Quest",
+      "Role": "Faction; Influence; Quest",
       "set": "METW",
       "Site Requirement": "Bag End",
       "Target Species": "Hobbit"
@@ -5428,7 +5429,7 @@
       "fullCode": "Tempering Friendship (TW)",
       "id": "386",
       "name": "Tempering Friendship",
-      "Role": "Faction Support; Influence",
+      "Role": "Faction",
       "set": "METW"
     },
     {
@@ -5449,7 +5450,7 @@
       "fullCode": "The Arkenstone [H] (TW)",
       "id": "389",
       "name": "The Arkenstone",
-      "Role": "Influence; Readiness",
+      "Role": "Faction; Influence; Readiness",
       "set": "METW",
       "Target Species": "Dwarf"
     },
@@ -5580,7 +5581,7 @@
       "id": "407",
       "name": "Vilya",
       "Prerequisite": "Elrond",
-      "Role": "Card Flow",
+      "Role": "Card Flow; Combat; Influence",
       "set": "METW"
     },
     {
@@ -5647,6 +5648,7 @@
       "fullCode": "Wizard's Voice (TW)",
       "id": "415",
       "name": "Wizard's Voice",
+      "Role": "Influence",
       "set": "METW",
       "Target Species": "Wizard"
     },
@@ -5853,7 +5855,7 @@
       "fullCode": "New Friendship (TW)",
       "id": "342",
       "name": "New Friendship",
-      "Role": "Corruption; Faction Support; Influence",
+      "Role": "Corruption; Influence",
       "set": "METW"
     }
   ],
@@ -6188,7 +6190,7 @@
       "Combat",
       "Corruption",
       "Duration",
-      "Faction Support",
+      "Faction",
       "Influence",
       "Item",
       "Movement",
@@ -6222,7 +6224,6 @@
       "Grey Havens",
       "Haven",
       "Henneth Annûn",
-      "Influence",
       "Information!=[Blank]",
       "Irerock",
       "Iron Hill Dwarf-hold",
@@ -6237,7 +6238,6 @@
       "Old Forest",
       "Ovir Hollow",
       "Pelargir",
-      "Recruitment",
       "Region=Northern Rhovanion",
       "Rivendell",
       "Ruins & Lairs",

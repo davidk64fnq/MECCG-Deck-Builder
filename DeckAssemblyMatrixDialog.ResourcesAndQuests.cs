@@ -136,15 +136,15 @@ namespace MECCG_Deck_Builder
             _numSideboardFactionSupport.Size = new Size(60, 23);
             var lblSupHint = new Label
             {
-                Text = "influence-boosting events (Role = Faction Support; drafted after Factions).",
+                Text = "faction-boosting events (Role = Faction; drafted after Factions).",
                 Location = new Point(448, 100),
                 Size = new Size(350, 34),
                 ForeColor = Color.DimGray,
                 UseMnemonic = false
             };
 
-            string resSupTip = "Resource events tagged Role = Faction Support to draft into Play Deck (Resources).";
-            string sideSupTip = "Resource events tagged Role = Faction Support to draft into Sideboard.";
+            string resSupTip = "Resource events tagged Role = Faction to draft into Play Deck (Resources).";
+            string sideSupTip = "Resource events tagged Role = Faction to draft into Sideboard.";
             _toolTip.SetToolTip(lblFactionSupport, resSupTip);
             _toolTip.SetToolTip(_numResourceFactionSupport, resSupTip);
             _toolTip.SetToolTip(lblSupSide, sideSupTip);
@@ -332,41 +332,38 @@ namespace MECCG_Deck_Builder
 
             var grpRingRoles = new GroupBox
             {
-                Text = "Special Ring Role (Uncheck to exclude)",
+                Text = "Special Ring Role (Use / Prioritize)",
                 Location = new Point(526, 326),
                 Size = new Size(300, 224)
             };
 
-            _clbRingRoles = new CheckedListBox
-            {
-                Location = new Point(12, 24),
-                Size = new Size(276, 156),
-                CheckOnClick = true
-            };
-            _clbRingRoles.ItemCheck += (s, e) =>
-            {
-                if (IsHandleCreated)
-                {
-                    BeginInvoke(ValidateWorkbenchReadiness);
-                }
-            };
-            _toolTip.SetToolTip(_clbRingRoles, "Filters Special Rings (Dwarven, Magic, Lesser, Wizard's Ring) by Role tag.");
+            _dgvRingRoles = CreateTagPriorityGrid(
+                12, 24, 276, 156,
+                "Role (Cards)",
+                "Filters Special Rings (Dwarven, Magic, Lesser, Wizard's Ring) by Role tag. Check Pri to draft matching rings first.");
 
             var btnAllRingRoles = new Button { Text = "All", Location = new Point(12, 188), Size = new Size(65, 24) };
             btnAllRingRoles.Click += (s, e) =>
             {
-                SetAllChecked(_clbRingRoles, true);
+                SetAllGridUse(_dgvRingRoles, true);
                 ValidateWorkbenchReadiness();
             };
 
             var btnClearRingRoles = new Button { Text = "Clear", Location = new Point(83, 188), Size = new Size(65, 24) };
             btnClearRingRoles.Click += (s, e) =>
             {
-                SetAllChecked(_clbRingRoles, false);
+                SetAllGridUse(_dgvRingRoles, false);
                 ValidateWorkbenchReadiness();
             };
 
-            grpRingRoles.Controls.AddRange([_clbRingRoles, btnAllRingRoles, btnClearRingRoles]);
+            var btnClearRingPri = new Button { Text = "Clear Pri", Location = new Point(154, 188), Size = new Size(74, 24) };
+            btnClearRingPri.Click += (s, e) =>
+            {
+                ClearAllGridPriority(_dgvRingRoles);
+                ValidateWorkbenchReadiness();
+            };
+
+            grpRingRoles.Controls.AddRange([_dgvRingRoles, btnAllRingRoles, btnClearRingRoles, btnClearRingPri]);
 
             GroupBox grpRingsStatus;
             (grpRingsStatus, _rtbRingsStatus) = CreateStatusGroupBox(16, 326, 495, 336, RingsIdleStatusText);
@@ -423,41 +420,38 @@ namespace MECCG_Deck_Builder
 
             var grpPalantirRoles = new GroupBox
             {
-                Text = "Role (Uncheck to exclude)",
+                Text = "Role (Use / Prioritize)",
                 Location = new Point(525, 16),
                 Size = new Size(300, 220)
             };
 
-            _clbPalantirRoles = new CheckedListBox
-            {
-                Location = new Point(12, 24),
-                Size = new Size(276, 152),
-                CheckOnClick = true
-            };
-            _clbPalantirRoles.ItemCheck += (s, e) =>
-            {
-                if (IsHandleCreated)
-                {
-                    BeginInvoke(ValidateWorkbenchReadiness);
-                }
-            };
-            _toolTip.SetToolTip(_clbPalantirRoles, "Palantír items must carry at least one checked Role tag to be drafted.");
+            _dgvPalantirRoles = CreateTagPriorityGrid(
+                12, 24, 276, 152,
+                "Role (Cards)",
+                "Palantír items must carry at least one checked Use Role tag. Check Pri to draft matching Palantíri first.");
 
             var btnAllPalRoles = new Button { Text = "All", Location = new Point(12, 184), Size = new Size(65, 24) };
             btnAllPalRoles.Click += (s, e) =>
             {
-                SetAllChecked(_clbPalantirRoles, true);
+                SetAllGridUse(_dgvPalantirRoles, true);
                 ValidateWorkbenchReadiness();
             };
 
             var btnClearPalRoles = new Button { Text = "Clear", Location = new Point(83, 184), Size = new Size(65, 24) };
             btnClearPalRoles.Click += (s, e) =>
             {
-                SetAllChecked(_clbPalantirRoles, false);
+                SetAllGridUse(_dgvPalantirRoles, false);
                 ValidateWorkbenchReadiness();
             };
 
-            grpPalantirRoles.Controls.AddRange([_clbPalantirRoles, btnAllPalRoles, btnClearPalRoles]);
+            var btnClearPalPri = new Button { Text = "Clear Pri", Location = new Point(154, 184), Size = new Size(74, 24) };
+            btnClearPalPri.Click += (s, e) =>
+            {
+                ClearAllGridPriority(_dgvPalantirRoles);
+                ValidateWorkbenchReadiness();
+            };
+
+            grpPalantirRoles.Controls.AddRange([_dgvPalantirRoles, btnAllPalRoles, btnClearPalRoles, btnClearPalPri]);
 
             GroupBox grpPalantiriStatus;
             (grpPalantiriStatus, _rtbPalantiriStatus) = CreateStatusGroupBox(16, 246, 809, 310, PalantirIdleStatusText);
@@ -524,41 +518,38 @@ namespace MECCG_Deck_Builder
 
             var grpItemRoles = new GroupBox
             {
-                Text = "Role (Uncheck to exclude)",
+                Text = "Role (Use / Prioritize)",
                 Location = new Point(525, 16),
                 Size = new Size(300, 226)
             };
 
-            _clbItemRoles = new CheckedListBox
-            {
-                Location = new Point(12, 24),
-                Size = new Size(276, 152),
-                CheckOnClick = true
-            };
-            _clbItemRoles.ItemCheck += (s, e) =>
-            {
-                if (IsHandleCreated)
-                {
-                    BeginInvoke(ValidateWorkbenchReadiness);
-                }
-            };
-            _toolTip.SetToolTip(_clbItemRoles, "Items must carry at least one checked Role tag to be drafted.");
+            _dgvItemRoles = CreateTagPriorityGrid(
+                12, 24, 276, 152,
+                "Role (Cards)",
+                "Items must carry at least one checked Use Role tag. Check Pri to draft matching items first within each tier.");
 
             var btnAllItemRoles = new Button { Text = "All", Location = new Point(12, 184), Size = new Size(65, 24) };
             btnAllItemRoles.Click += (s, e) =>
             {
-                SetAllChecked(_clbItemRoles, true);
+                SetAllGridUse(_dgvItemRoles, true);
                 ValidateWorkbenchReadiness();
             };
 
             var btnClearItemRoles = new Button { Text = "Clear", Location = new Point(83, 184), Size = new Size(65, 24) };
             btnClearItemRoles.Click += (s, e) =>
             {
-                SetAllChecked(_clbItemRoles, false);
+                SetAllGridUse(_dgvItemRoles, false);
                 ValidateWorkbenchReadiness();
             };
 
-            grpItemRoles.Controls.AddRange([_clbItemRoles, btnAllItemRoles, btnClearItemRoles]);
+            var btnClearItemPri = new Button { Text = "Clear Pri", Location = new Point(154, 184), Size = new Size(74, 24) };
+            btnClearItemPri.Click += (s, e) =>
+            {
+                ClearAllGridPriority(_dgvItemRoles);
+                ValidateWorkbenchReadiness();
+            };
+
+            grpItemRoles.Controls.AddRange([_dgvItemRoles, btnAllItemRoles, btnClearItemRoles, btnClearItemPri]);
 
             GroupBox grpItemStatus;
             (grpItemStatus, _rtbItemStatus) = CreateStatusGroupBox(16, 252, 809, 310, ItemIdleStatusText);
@@ -624,41 +615,38 @@ namespace MECCG_Deck_Builder
 
             var grpQuestRoles = new GroupBox
             {
-                Text = "Role (Uncheck to exclude)",
+                Text = "Role (Use / Prioritize)",
                 Location = new Point(525, 16),
                 Size = new Size(300, 220)
             };
 
-            _clbQuestRoles = new CheckedListBox
-            {
-                Location = new Point(12, 24),
-                Size = new Size(276, 152),
-                CheckOnClick = true
-            };
-            _clbQuestRoles.ItemCheck += (s, e) =>
-            {
-                if (IsHandleCreated)
-                {
-                    BeginInvoke(ValidateWorkbenchReadiness);
-                }
-            };
-            _toolTip.SetToolTip(_clbQuestRoles, "Filters pure Quests (Quest (Only)) vs. hybrid Quests carrying additional Role tags.");
+            _dgvQuestRoles = CreateTagPriorityGrid(
+                12, 24, 276, 152,
+                "Role (Cards)",
+                "Filters pure Quests (Quest (Only)) vs. hybrid Quests carrying additional Role tags. Check Pri to draft matching Quests first.");
 
             var btnAllQuestRoles = new Button { Text = "All", Location = new Point(12, 184), Size = new Size(65, 24) };
             btnAllQuestRoles.Click += (s, e) =>
             {
-                SetAllChecked(_clbQuestRoles, true);
+                SetAllGridUse(_dgvQuestRoles, true);
                 ValidateWorkbenchReadiness();
             };
 
             var btnClearQuestRoles = new Button { Text = "Clear", Location = new Point(83, 184), Size = new Size(65, 24) };
             btnClearQuestRoles.Click += (s, e) =>
             {
-                SetAllChecked(_clbQuestRoles, false);
+                SetAllGridUse(_dgvQuestRoles, false);
                 ValidateWorkbenchReadiness();
             };
 
-            grpQuestRoles.Controls.AddRange([_clbQuestRoles, btnAllQuestRoles, btnClearQuestRoles]);
+            var btnClearQuestPri = new Button { Text = "Clear Pri", Location = new Point(154, 184), Size = new Size(74, 24) };
+            btnClearQuestPri.Click += (s, e) =>
+            {
+                ClearAllGridPriority(_dgvQuestRoles);
+                ValidateWorkbenchReadiness();
+            };
+
+            grpQuestRoles.Controls.AddRange([_dgvQuestRoles, btnAllQuestRoles, btnClearQuestRoles, btnClearQuestPri]);
 
             GroupBox grpQuestsStatus;
             (grpQuestsStatus, _rtbQuestsStatus) = CreateStatusGroupBox(16, 246, 809, 310, QuestIdleStatusText);
@@ -667,193 +655,143 @@ namespace MECCG_Deck_Builder
             return tabQuests;
         }
 
-        private void PopulateItemRolesChecklist()
+        private void PopulateItemRolesChecklist(HashSet<string> excludedOverride = null, HashSet<string> prioritizedOverride = null)
         {
-            var previouslyExcluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < _clbItemRoles.Items.Count; i++)
-            {
-                if (!_clbItemRoles.GetItemChecked(i))
-                {
-                    string role = _clbItemRoles.Items[i]?.ToString();
-                    if (!string.IsNullOrWhiteSpace(role))
-                    {
-                        previouslyExcluded.Add(role);
-                    }
-                }
-            }
-
             var activeSets = _getActiveSets();
-            var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var roleCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var card in _catalog.Cards)
+            var distinctCards = _catalog.Cards
+                .Where(c => (activeSets.Count == 0 || activeSets.Contains(c.Set)) && IsEligibleBaseItem(c))
+                .GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(PickHeroPreferredFromGroup)
+                .Where(c => c != null);
+
+            foreach (var card in distinctCards)
             {
-                if (activeSets.Count > 0 && !activeSets.Contains(card.Set)) continue;
-                if (!IsEligibleBaseItem(card)) continue;
-
-                foreach (var role in _filterService.GetCardTagsForCategory(card.Id, "Role"))
+                foreach (var role in _filterService.GetCardTagsForCategory(card.Id, "Role")
+                    .Where(r => !string.IsNullOrWhiteSpace(r))
+                    .Select(r => r.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase))
                 {
-                    if (!string.IsNullOrWhiteSpace(role))
-                    {
-                        roles.Add(role.Trim());
-                    }
+                    roleCounts[role] = roleCounts.GetValueOrDefault(role, 0) + 1;
                 }
             }
 
-            var sortedRoles = roles.OrderBy(r => r, StringComparer.OrdinalIgnoreCase).ToList();
+            var items = roleCounts
+                .OrderBy(kvp => kvp.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(kvp => (kvp.Key, kvp.Value));
 
-            _clbItemRoles.BeginUpdate();
-            _clbItemRoles.Items.Clear();
-            foreach (var role in sortedRoles)
-            {
-                _clbItemRoles.Items.Add(role, !previouslyExcluded.Contains(role));
-            }
-            _clbItemRoles.EndUpdate();
+            PopulateTagPriorityGrid(_dgvItemRoles, items, excludedOverride, prioritizedOverride);
         }
 
-        private void PopulateRingRolesChecklist()
+        private void PopulateRingRolesChecklist(HashSet<string> excludedOverride = null, HashSet<string> prioritizedOverride = null)
         {
-            var previouslyExcluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < _clbRingRoles.Items.Count; i++)
-            {
-                if (!_clbRingRoles.GetItemChecked(i))
-                {
-                    string role = _clbRingRoles.Items[i]?.ToString();
-                    if (!string.IsNullOrWhiteSpace(role))
-                    {
-                        previouslyExcluded.Add(role);
-                    }
-                }
-            }
-
             var activeSets = _getActiveSets();
-            var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var roleCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var card in _catalog.Cards)
+            var distinctCards = _catalog.Cards
+                .Where(c =>
+                    (activeSets.Count == 0 || activeSets.Contains(c.Set)) &&
+                    string.Equals(c.Primary, "Resource", StringComparison.OrdinalIgnoreCase) &&
+                    IsHeroPlayableAlignment(c.Alignment) &&
+                    IsSpecialRingItem(c) &&
+                    !IsOneRingCard(c))
+                .GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(PickHeroPreferredFromGroup)
+                .Where(c => c != null);
+
+            foreach (var card in distinctCards)
             {
-                if (activeSets.Count > 0 && !activeSets.Contains(card.Set)) continue;
-                if (!string.Equals(card.Primary, "Resource", StringComparison.OrdinalIgnoreCase)) continue;
-                if (!IsHeroPlayableAlignment(card.Alignment)) continue;
-                if (!IsSpecialRingItem(card) || IsOneRingCard(card)) continue;
-
-                foreach (var role in _filterService.GetCardTagsForCategory(card.Id, "Role"))
+                foreach (var role in _filterService.GetCardTagsForCategory(card.Id, "Role")
+                    .Where(r => !string.IsNullOrWhiteSpace(r))
+                    .Select(r => r.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase))
                 {
-                    if (!string.IsNullOrWhiteSpace(role))
-                    {
-                        roles.Add(role.Trim());
-                    }
+                    roleCounts[role] = roleCounts.GetValueOrDefault(role, 0) + 1;
                 }
             }
 
-            var sortedRoles = roles.OrderBy(r => r, StringComparer.OrdinalIgnoreCase).ToList();
+            var items = roleCounts
+                .OrderBy(kvp => kvp.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(kvp => (kvp.Key, kvp.Value));
 
-            _clbRingRoles.BeginUpdate();
-            _clbRingRoles.Items.Clear();
-            foreach (var role in sortedRoles)
-            {
-                _clbRingRoles.Items.Add(role, !previouslyExcluded.Contains(role));
-            }
-            _clbRingRoles.EndUpdate();
+            PopulateTagPriorityGrid(_dgvRingRoles, items, excludedOverride, prioritizedOverride);
         }
 
-        private void PopulatePalantirRolesChecklist()
+        private void PopulatePalantirRolesChecklist(HashSet<string> excludedOverride = null, HashSet<string> prioritizedOverride = null)
         {
-            var previouslyExcluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < _clbPalantirRoles.Items.Count; i++)
-            {
-                if (!_clbPalantirRoles.GetItemChecked(i))
-                {
-                    string role = _clbPalantirRoles.Items[i]?.ToString();
-                    if (!string.IsNullOrWhiteSpace(role))
-                    {
-                        previouslyExcluded.Add(role);
-                    }
-                }
-            }
-
             var activeSets = _getActiveSets();
-            var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var roleCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var card in _catalog.Cards)
+            var distinctCards = _catalog.Cards
+                .Where(c =>
+                    (activeSets.Count == 0 || activeSets.Contains(c.Set)) &&
+                    IsHeroPlayableAlignment(c.Alignment) &&
+                    IsPalantirItem(c))
+                .GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(PickHeroPreferredFromGroup)
+                .Where(c => c != null);
+
+            foreach (var card in distinctCards)
             {
-                if (activeSets.Count > 0 && !activeSets.Contains(card.Set)) continue;
-                if (!IsHeroPlayableAlignment(card.Alignment)) continue;
-                if (!IsPalantirItem(card)) continue;
-
-                foreach (var role in _filterService.GetCardTagsForCategory(card.Id, "Role"))
+                foreach (var role in _filterService.GetCardTagsForCategory(card.Id, "Role")
+                    .Where(r => !string.IsNullOrWhiteSpace(r))
+                    .Select(r => r.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase))
                 {
-                    if (!string.IsNullOrWhiteSpace(role))
-                    {
-                        roles.Add(role.Trim());
-                    }
+                    roleCounts[role] = roleCounts.GetValueOrDefault(role, 0) + 1;
                 }
             }
 
-            var sortedRoles = roles.OrderBy(r => r, StringComparer.OrdinalIgnoreCase).ToList();
+            var items = roleCounts
+                .OrderBy(kvp => kvp.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(kvp => (kvp.Key, kvp.Value));
 
-            _clbPalantirRoles.BeginUpdate();
-            _clbPalantirRoles.Items.Clear();
-            foreach (var role in sortedRoles)
-            {
-                _clbPalantirRoles.Items.Add(role, !previouslyExcluded.Contains(role));
-            }
-            _clbPalantirRoles.EndUpdate();
+            PopulateTagPriorityGrid(_dgvPalantirRoles, items, excludedOverride, prioritizedOverride);
         }
 
-        private void PopulateQuestRolesChecklist()
+        private void PopulateQuestRolesChecklist(HashSet<string> excludedOverride = null, HashSet<string> prioritizedOverride = null)
         {
-            var previouslyExcluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < _clbQuestRoles.Items.Count; i++)
-            {
-                if (!_clbQuestRoles.GetItemChecked(i))
-                {
-                    string role = _clbQuestRoles.Items[i]?.ToString();
-                    if (!string.IsNullOrWhiteSpace(role))
-                    {
-                        previouslyExcluded.Add(role);
-                    }
-                }
-            }
-
             var activeSets = _getActiveSets();
-            var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var roleCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var card in _catalog.Cards)
+            var distinctCards = _catalog.Cards
+                .Where(c =>
+                    (activeSets.Count == 0 || activeSets.Contains(c.Set)) &&
+                    string.Equals(c.Primary, "Resource", StringComparison.OrdinalIgnoreCase) &&
+                    IsHeroPlayableAlignment(c.Alignment) &&
+                    HasRoleTag(c, "Quest"))
+                .GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(PickHeroPreferredFromGroup)
+                .Where(c => c != null);
+
+            foreach (var card in distinctCards)
             {
-                if (activeSets.Count > 0 && !activeSets.Contains(card.Set)) continue;
-                if (!string.Equals(card.Primary, "Resource", StringComparison.OrdinalIgnoreCase)) continue;
-                if (!IsHeroPlayableAlignment(card.Alignment)) continue;
-                if (!HasRoleTag(card, "Quest")) continue;
-
                 var secondaryRoles = _filterService.GetCardTagsForCategory(card.Id, "Role")
                     .Where(r => !string.IsNullOrWhiteSpace(r) && !string.Equals(r, "Quest", StringComparison.OrdinalIgnoreCase))
                     .Select(r => r.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList();
 
                 if (secondaryRoles.Count == 0)
                 {
-                    roles.Add(PureQuestRoleLabel);
+                    roleCounts[PureQuestRoleLabel] = roleCounts.GetValueOrDefault(PureQuestRoleLabel, 0) + 1;
                 }
                 else
                 {
                     foreach (var sr in secondaryRoles)
                     {
-                        roles.Add(sr);
+                        roleCounts[sr] = roleCounts.GetValueOrDefault(sr, 0) + 1;
                     }
                 }
             }
 
-            var sortedRoles = roles
-                .OrderBy(r => string.Equals(r, PureQuestRoleLabel, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-                .ThenBy(r => r, StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            var items = roleCounts
+                .OrderBy(kvp => string.Equals(kvp.Key, PureQuestRoleLabel, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                .ThenBy(kvp => kvp.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(kvp => (kvp.Key, kvp.Value));
 
-            _clbQuestRoles.BeginUpdate();
-            _clbQuestRoles.Items.Clear();
-            foreach (var role in sortedRoles)
-            {
-                _clbQuestRoles.Items.Add(role, !previouslyExcluded.Contains(role));
-            }
-            _clbQuestRoles.EndUpdate();
+            PopulateTagPriorityGrid(_dgvQuestRoles, items, excludedOverride, prioritizedOverride);
         }
 
         private bool RunFactionsDraft(bool silent = false)
@@ -1009,6 +947,7 @@ namespace MECCG_Deck_Builder
             int resCapacity = Math.Max(0, (int)_numPlayDeckSize.Value - _deck.Resources.Count);
             int sideCapacity = Math.Max(0, (int)_numSideboardSize.Value - _deck.Sideboard.Count);
 
+            var distributionMode = GetSelectedDraftDistributionMode();
             var siteTracker = new DeckCycleSiteTracker(this, (int)_numDecksBeforeCouncil.Value, _deck.Resources, allSitesInDeck);
 
             var draftedResFactions = new List<Card>();
@@ -1023,6 +962,7 @@ namespace MECCG_Deck_Builder
                 reqRes,
                 resCapacity,
                 usedCountsByName,
+                distributionMode,
                 siteTracker,
                 requireAvailableCapacity: true,
                 factionOverlaps,
@@ -1039,6 +979,7 @@ namespace MECCG_Deck_Builder
                     reqRes,
                     resCapacity,
                     usedCountsByName,
+                    distributionMode,
                     siteTracker,
                     requireAvailableCapacity: false,
                     factionOverlaps,
@@ -1057,6 +998,7 @@ namespace MECCG_Deck_Builder
                 reqSide,
                 sideCapacity,
                 usedCountsByName,
+                distributionMode,
                 siteTracker: null,
                 requireAvailableCapacity: false,
                 overlapsOut: null,
@@ -1133,8 +1075,8 @@ namespace MECCG_Deck_Builder
                     .ToList()
                 : [];
 
-            var draftedResSup = DraftItemsIntoSection(supportCandidates, _deck.Resources, reqResSup, resCapacity, usedCountsByName);
-            var draftedSideSup = DraftItemsIntoSection(supportCandidates, _deck.Sideboard, reqSideSup, sideCapacity, usedCountsByName);
+            var draftedResSup = DraftItemsIntoSection(supportCandidates, _deck.Resources, reqResSup, resCapacity, usedCountsByName, distributionMode);
+            var draftedSideSup = DraftItemsIntoSection(supportCandidates, _deck.Sideboard, reqSideSup, sideCapacity, usedCountsByName, distributionMode);
 
             _deck.SortSections();
             if (!silent)
@@ -1201,6 +1143,7 @@ namespace MECCG_Deck_Builder
             int requestedFactions,
             int sectionCapacity,
             Dictionary<string, int> usedCountsByName,
+            DraftDistributionMode distributionMode,
             DeckCycleSiteTracker siteTracker,
             bool requireAvailableCapacity,
             List<string> overlapsOut,
@@ -1217,56 +1160,115 @@ namespace MECCG_Deck_Builder
                 return current < max;
             }
 
+            bool TryResolvePick(Card faction, List<Card> prerequisites, out List<Card> neededPrereqs, out int neededSlots)
+            {
+                neededPrereqs = [];
+                neededSlots = 0;
+                if (!CanAddCopy(faction)) return false;
+
+                foreach (var prereq in prerequisites)
+                {
+                    bool alreadyInSection = targetSection.Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, prereq.Name));
+                    if (alreadyInSection) continue;
+                    if (!CanAddCopy(prereq)) return false;
+                    neededPrereqs.Add(prereq);
+                }
+
+                neededSlots = 1 + neededPrereqs.Count;
+                if (neededSlots > sectionCapacity) return false;
+
+                Card[] cardsToAdd = [faction, .. neededPrereqs];
+                if (requireAvailableCapacity && siteTracker != null && !siteTracker.CanAddWithinCapacity(cardsToAdd))
+                {
+                    return false;
+                }
+
+                return true;
+            }
+
+            void CommitPick(Card faction, List<Card> neededPrereqs, int neededSlots, ref int cardsAdded)
+            {
+                targetSection.Add(faction);
+                usedCountsByName[faction.Name] = usedCountsByName.GetValueOrDefault(faction.Name, 0) + 1;
+                draftedFactionsOut.Add(faction);
+
+                foreach (var prereq in neededPrereqs)
+                {
+                    targetSection.Add(prereq);
+                    usedCountsByName[prereq.Name] = usedCountsByName.GetValueOrDefault(prereq.Name, 0) + 1;
+                    draftedPrereqsOut.Add(prereq);
+                }
+
+                siteTracker?.Commit([faction, .. neededPrereqs], overlapsOut);
+                cardsAdded += neededSlots;
+            }
+
+            if (distributionMode == DraftDistributionMode.PlaysetsFirst)
+            {
+                foreach (var (Faction, Prerequisites, _, _, _, _) in orderedCandidates)
+                {
+                    while (draftedFactionsOut.Count < requestedFactions &&
+                           totalCardsAdded < sectionCapacity &&
+                           TryResolvePick(Faction, Prerequisites, out var neededPrereqs, out int neededSlots) &&
+                           totalCardsAdded + neededSlots <= sectionCapacity)
+                    {
+                        CommitPick(Faction, neededPrereqs, neededSlots, ref totalCardsAdded);
+                    }
+                    if (draftedFactionsOut.Count >= requestedFactions) break;
+                }
+                return;
+            }
+
+            if (distributionMode == DraftDistributionMode.RandomUniform)
+            {
+                var strata = orderedCandidates
+                    .GroupBy(x => (x.PrimaryTier, x.SourceRank, x.LocalRank))
+                    .OrderBy(g => g.Key.PrimaryTier)
+                    .ThenBy(g => g.Key.SourceRank)
+                    .ThenBy(g => g.Key.LocalRank);
+
+                foreach (var stratum in strata)
+                {
+                    var stratumList = stratum.ToList();
+                    while (draftedFactionsOut.Count < requestedFactions && totalCardsAdded < sectionCapacity)
+                    {
+                        int remainingSlots = sectionCapacity - totalCardsAdded;
+                        var available = stratumList
+                            .Where(x => TryResolvePick(x.Faction, x.Prerequisites, out _, out int needed) &&
+                                        needed <= remainingSlots)
+                            .ToList();
+                        if (available.Count == 0) break;
+
+                        var (Faction, Prerequisites, PrimaryTier, SourceRank, LocalRank, TieBreaker) = available[Random.Shared.Next(available.Count)];
+                        if (TryResolvePick(Faction, Prerequisites, out var neededPrereqs, out int neededSlots) &&
+                            totalCardsAdded + neededSlots <= sectionCapacity)
+                        {
+                            CommitPick(Faction, neededPrereqs, neededSlots, ref totalCardsAdded);
+                        }
+                        else
+                        {
+                            break;
+                        }
+                    }
+                    if (draftedFactionsOut.Count >= requestedFactions) break;
+                }
+                return;
+            }
+
             for (int copyTier = 0; copyTier < 3 && draftedFactionsOut.Count < requestedFactions; copyTier++)
             {
-                foreach (var (Faction, Prerequisites, PrimaryTier, SourceRank, LocalRank, TieBreaker) in orderedCandidates)
+                foreach (var (Faction, Prerequisites, _, _, _, _) in orderedCandidates)
                 {
                     if (draftedFactionsOut.Count >= requestedFactions) break;
 
-                    var faction = Faction;
-                    int curCount = usedCountsByName.GetValueOrDefault(faction.Name, 0);
-                    if (curCount != copyTier || !CanAddCopy(faction)) continue;
+                    int curCount = usedCountsByName.GetValueOrDefault(Faction.Name, 0);
+                    if (curCount != copyTier) continue;
 
-                    var neededPrereqs = new List<Card>();
-                    bool prereqLegal = true;
-
-                    foreach (var prereq in Prerequisites)
+                    if (TryResolvePick(Faction, Prerequisites, out var neededPrereqs, out int neededSlots) &&
+                        totalCardsAdded + neededSlots <= sectionCapacity)
                     {
-                        bool alreadyInSection = targetSection.Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, prereq.Name));
-                        if (alreadyInSection) continue;
-
-                        if (!CanAddCopy(prereq))
-                        {
-                            prereqLegal = false;
-                            break;
-                        }
-                        neededPrereqs.Add(prereq);
+                        CommitPick(Faction, neededPrereqs, neededSlots, ref totalCardsAdded);
                     }
-
-                    if (!prereqLegal) continue;
-
-                    int neededSlots = 1 + neededPrereqs.Count;
-                    if (totalCardsAdded + neededSlots > sectionCapacity) continue;
-
-                    Card[] cardsToAdd = [faction, .. neededPrereqs];
-                    if (requireAvailableCapacity && siteTracker != null && !siteTracker.CanAddWithinCapacity(cardsToAdd))
-                    {
-                        continue;
-                    }
-
-                    targetSection.Add(faction);
-                    usedCountsByName[faction.Name] = curCount + 1;
-                    draftedFactionsOut.Add(faction);
-
-                    foreach (var prereq in neededPrereqs)
-                    {
-                        targetSection.Add(prereq);
-                        usedCountsByName[prereq.Name] = usedCountsByName.GetValueOrDefault(prereq.Name, 0) + 1;
-                        draftedPrereqsOut.Add(prereq);
-                    }
-
-                    siteTracker?.Commit(cardsToAdd, overlapsOut);
-                    totalCardsAdded += neededSlots;
                 }
             }
         }
@@ -1390,6 +1392,7 @@ namespace MECCG_Deck_Builder
             int resCapacity = Math.Max(0, (int)_numPlayDeckSize.Value - _deck.Resources.Count);
             int sideCapacity = Math.Max(0, (int)_numSideboardSize.Value - _deck.Sideboard.Count);
 
+            var distributionMode = GetSelectedDraftDistributionMode();
             var siteTracker = new DeckCycleSiteTracker(this, (int)_numDecksBeforeCouncil.Value, _deck.Resources, allSitesInDeck);
 
             var draftedResAllies = new List<Card>();
@@ -1403,6 +1406,7 @@ namespace MECCG_Deck_Builder
                 reqRes,
                 resCapacity,
                 usedCountsByName,
+                distributionMode,
                 siteTracker,
                 requireAvailableCapacity: true,
                 allyOverlaps,
@@ -1418,6 +1422,7 @@ namespace MECCG_Deck_Builder
                     reqRes,
                     resCapacity,
                     usedCountsByName,
+                    distributionMode,
                     siteTracker,
                     requireAvailableCapacity: false,
                     allyOverlaps,
@@ -1436,6 +1441,7 @@ namespace MECCG_Deck_Builder
                 reqSide,
                 sideCapacity,
                 usedCountsByName,
+                distributionMode,
                 siteTracker: null,
                 requireAvailableCapacity: false,
                 overlapsOut: null,
@@ -1490,6 +1496,7 @@ namespace MECCG_Deck_Builder
             int requestedAllies,
             int sectionCapacity,
             Dictionary<string, int> usedCountsByName,
+            DraftDistributionMode distributionMode,
             DeckCycleSiteTracker siteTracker,
             bool requireAvailableCapacity,
             List<string> overlapsOut,
@@ -1506,55 +1513,113 @@ namespace MECCG_Deck_Builder
                 return current < max;
             }
 
+            bool TryResolvePick(Card ally, List<Card> prerequisites, out List<Card> neededPrereqs, out int neededSlots)
+            {
+                neededPrereqs = [];
+                neededSlots = 0;
+                if (!CanAddCopy(ally)) return false;
+
+                foreach (var prereq in prerequisites)
+                {
+                    bool alreadyInSection = targetSection.Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, prereq.Name));
+                    if (alreadyInSection) continue;
+                    if (!CanAddCopy(prereq)) return false;
+                    neededPrereqs.Add(prereq);
+                }
+
+                neededSlots = 1 + neededPrereqs.Count;
+                if (neededSlots > sectionCapacity) return false;
+
+                Card[] cardsToAdd = [ally, .. neededPrereqs];
+                if (requireAvailableCapacity && siteTracker != null && !siteTracker.CanAddWithinCapacity(cardsToAdd))
+                {
+                    return false;
+                }
+
+                return true;
+            }
+
+            void CommitPick(Card ally, List<Card> neededPrereqs, int neededSlots, ref int cardsAdded)
+            {
+                targetSection.Add(ally);
+                usedCountsByName[ally.Name] = usedCountsByName.GetValueOrDefault(ally.Name, 0) + 1;
+                draftedAlliesOut.Add(ally);
+
+                foreach (var prereq in neededPrereqs)
+                {
+                    targetSection.Add(prereq);
+                    usedCountsByName[prereq.Name] = usedCountsByName.GetValueOrDefault(prereq.Name, 0) + 1;
+                    draftedPrereqsOut.Add(prereq);
+                }
+
+                siteTracker?.Commit([ally, .. neededPrereqs], overlapsOut);
+                cardsAdded += neededSlots;
+            }
+
+            if (distributionMode == DraftDistributionMode.PlaysetsFirst)
+            {
+                foreach (var (Ally, Prerequisites, _, _) in orderedCandidates)
+                {
+                    while (draftedAlliesOut.Count < requestedAllies &&
+                           totalCardsAdded < sectionCapacity &&
+                           TryResolvePick(Ally, Prerequisites, out var neededPrereqs, out int neededSlots) &&
+                           totalCardsAdded + neededSlots <= sectionCapacity)
+                    {
+                        CommitPick(Ally, neededPrereqs, neededSlots, ref totalCardsAdded);
+                    }
+                    if (draftedAlliesOut.Count >= requestedAllies) break;
+                }
+                return;
+            }
+
+            if (distributionMode == DraftDistributionMode.RandomUniform)
+            {
+                var strata = orderedCandidates
+                    .GroupBy(x => x.LocalRank)
+                    .OrderBy(g => g.Key);
+
+                foreach (var stratum in strata)
+                {
+                    var stratumList = stratum.ToList();
+                    while (draftedAlliesOut.Count < requestedAllies && totalCardsAdded < sectionCapacity)
+                    {
+                        int remainingSlots = sectionCapacity - totalCardsAdded;
+                        var available = stratumList
+                            .Where(x => TryResolvePick(x.Ally, x.Prerequisites, out _, out int needed) &&
+                                        needed <= remainingSlots)
+                            .ToList();
+                        if (available.Count == 0) break;
+
+                        var (Ally, Prerequisites, LocalRank, TieBreaker) = available[Random.Shared.Next(available.Count)];
+                        if (TryResolvePick(Ally, Prerequisites, out var neededPrereqs, out int neededSlots) &&
+                            totalCardsAdded + neededSlots <= sectionCapacity)
+                        {
+                            CommitPick(Ally, neededPrereqs, neededSlots, ref totalCardsAdded);
+                        }
+                        else
+                        {
+                            break;
+                        }
+                    }
+                    if (draftedAlliesOut.Count >= requestedAllies) break;
+                }
+                return;
+            }
+
             for (int copyTier = 0; copyTier < 3 && draftedAlliesOut.Count < requestedAllies; copyTier++)
             {
-                foreach (var (Ally, Prerequisites, LocalRank, TieBreaker) in orderedCandidates)
+                foreach (var (Ally, Prerequisites, _, _) in orderedCandidates)
                 {
                     if (draftedAlliesOut.Count >= requestedAllies) break;
 
                     int curCount = usedCountsByName.GetValueOrDefault(Ally.Name, 0);
-                    if (curCount != copyTier || !CanAddCopy(Ally)) continue;
+                    if (curCount != copyTier) continue;
 
-                    var neededPrereqs = new List<Card>();
-                    bool prereqLegal = true;
-
-                    foreach (var prereq in Prerequisites)
+                    if (TryResolvePick(Ally, Prerequisites, out var neededPrereqs, out int neededSlots) &&
+                        totalCardsAdded + neededSlots <= sectionCapacity)
                     {
-                        bool alreadyInSection = targetSection.Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, prereq.Name));
-                        if (alreadyInSection) continue;
-
-                        if (!CanAddCopy(prereq))
-                        {
-                            prereqLegal = false;
-                            break;
-                        }
-                        neededPrereqs.Add(prereq);
+                        CommitPick(Ally, neededPrereqs, neededSlots, ref totalCardsAdded);
                     }
-
-                    if (!prereqLegal) continue;
-
-                    int neededSlots = 1 + neededPrereqs.Count;
-                    if (totalCardsAdded + neededSlots > sectionCapacity) continue;
-
-                    Card[] cardsToAdd = [Ally, .. neededPrereqs];
-                    if (requireAvailableCapacity && siteTracker != null && !siteTracker.CanAddWithinCapacity(cardsToAdd))
-                    {
-                        continue;
-                    }
-
-                    targetSection.Add(Ally);
-                    usedCountsByName[Ally.Name] = curCount + 1;
-                    draftedAlliesOut.Add(Ally);
-
-                    foreach (var prereq in neededPrereqs)
-                    {
-                        targetSection.Add(prereq);
-                        usedCountsByName[prereq.Name] = usedCountsByName.GetValueOrDefault(prereq.Name, 0) + 1;
-                        draftedPrereqsOut.Add(prereq);
-                    }
-
-                    siteTracker?.Commit(cardsToAdd, overlapsOut);
-                    totalCardsAdded += neededSlots;
                 }
             }
         }
@@ -1603,13 +1668,15 @@ namespace MECCG_Deck_Builder
                 return false;
             }
 
-            var checkedRingRoles = new HashSet<string>(_clbRingRoles.CheckedItems.Cast<string>(), StringComparer.OrdinalIgnoreCase);
+            var checkedRingRoles = GetCheckedGridTags(_dgvRingRoles);
+            var prioritizedRingRoles = GetPrioritizedGridTags(_dgvRingRoles);
+            var distributionMode = GetSelectedDraftDistributionMode();
             int totalSpecialRings = reqResDwarf + reqSideDwarf + reqResMagic + reqSideMagic + reqResLesser + reqSideLesser + reqResWizard + reqSideWizard;
-            if (totalSpecialRings > 0 && _clbRingRoles.Items.Count > 0 && checkedRingRoles.Count == 0)
+            if (totalSpecialRings > 0 && HasAnyGridRows(_dgvRingRoles) && checkedRingRoles.Count == 0)
             {
                 if (!silent)
                 {
-                    MessageBox.Show(this, "Please select at least one Role under Special Ring Role on the Rings tab.", "Rings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, "Please select at least one Use Role under Special Ring Role on the Rings tab.", "Rings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return false;
             }
@@ -1784,22 +1851,22 @@ namespace MECCG_Deck_Builder
                 else
                 {
                     var shuffledGold = goldCandidates.OrderBy(_ => Random.Shared.Next()).ToList();
-                    draftedResGold = DraftItemsIntoSection(shuffledGold, _deck.Resources, reqResGold, resCapacity, usedCountsByName, siteTracker, requireAvailableCapacity: true, ringOverlaps);
+                    draftedResGold = DraftItemsIntoSection(shuffledGold, _deck.Resources, reqResGold, resCapacity, usedCountsByName, distributionMode, null, siteTracker, requireAvailableCapacity: true, ringOverlaps);
                     resCapacity -= draftedResGold.Count;
                     if (draftedResGold.Count < reqResGold && resCapacity > 0)
                     {
-                        var extraGold = DraftItemsIntoSection(shuffledGold, _deck.Resources, reqResGold - draftedResGold.Count, resCapacity, usedCountsByName, siteTracker, requireAvailableCapacity: false, ringOverlaps);
+                        var extraGold = DraftItemsIntoSection(shuffledGold, _deck.Resources, reqResGold - draftedResGold.Count, resCapacity, usedCountsByName, distributionMode, null, siteTracker, requireAvailableCapacity: false, ringOverlaps);
                         draftedResGold.AddRange(extraGold);
                         resCapacity -= extraGold.Count;
                     }
 
-                    draftedSideGold = DraftItemsIntoSection(shuffledGold, _deck.Sideboard, reqSideGold, sideCapacity, usedCountsByName);
+                    draftedSideGold = DraftItemsIntoSection(shuffledGold, _deck.Sideboard, reqSideGold, sideCapacity, usedCountsByName, distributionMode);
                     sideCapacity -= draftedSideGold.Count;
                 }
 
                 // 2. Allow Ring Test (counts Unique testers such as Gandalf once per distinct title)
-                innateResAllow = _deck.Resources.Where(c => HasSpecialAbility(c, "Gold Ring: Allow Test")).ToList();
-                innateSideAllow = _deck.Sideboard.Where(c => HasSpecialAbility(c, "Gold Ring: Allow Test")).ToList();
+                innateResAllow = [.. _deck.Resources.Where(c => HasSpecialAbility(c, "Gold Ring: Allow Test"))];
+                innateSideAllow = [.. _deck.Sideboard.Where(c => HasSpecialAbility(c, "Gold Ring: Allow Test"))];
                 resAllowEffective = CountEffectiveSpecialAbility(innateResAllow);
                 sideAllowEffective = CountEffectiveSpecialAbility(innateSideAllow);
                 int neededResAllow = Math.Max(0, reqResAllow - resAllowEffective);
@@ -1817,17 +1884,21 @@ namespace MECCG_Deck_Builder
                         .OrderBy(c => oneRingCount > 0 && HasSpecialAbility(c, "Gold Ring: Exclude One Ring") ? 1 : 0)
                         .ThenBy(_ => Random.Shared.Next())];
 
+                bool IsNonExcludedAllow(Card c) => !HasSpecialAbility(c, "Gold Ring: Exclude One Ring");
+
                 var resAllowCandidates = OrderAllowCandidatesForSection(reqResOne, reqResDwarf + reqResMagic + reqResLesser);
-                draftedResAllow = DraftItemsIntoSection(resAllowCandidates, _deck.Resources, neededResAllow, resCapacity, usedCountsByName);
+                Func<Card, bool> resAllowPri = reqResOne > 0 ? IsNonExcludedAllow : null;
+                draftedResAllow = DraftItemsIntoSection(resAllowCandidates, _deck.Resources, neededResAllow, resCapacity, usedCountsByName, distributionMode, resAllowPri);
                 resCapacity -= draftedResAllow.Count;
 
                 var sideAllowCandidates = OrderAllowCandidatesForSection(reqSideOne, reqSideDwarf + reqSideMagic + reqSideLesser);
-                draftedSideAllow = DraftItemsIntoSection(sideAllowCandidates, _deck.Sideboard, neededSideAllow, sideCapacity, usedCountsByName);
+                Func<Card, bool> sideAllowPri = reqSideOne > 0 ? IsNonExcludedAllow : null;
+                draftedSideAllow = DraftItemsIntoSection(sideAllowCandidates, _deck.Sideboard, neededSideAllow, sideCapacity, usedCountsByName, distributionMode, sideAllowPri);
                 sideCapacity -= draftedSideAllow.Count;
 
                 // 3. Aid Ring Test (counts already-drafted aid cards such as Scroll of Isildur from Items)
-                innateResAid = _deck.Resources.Where(c => HasSpecialAbility(c, "Gold Ring: Aid Test")).ToList();
-                innateSideAid = _deck.Sideboard.Where(c => HasSpecialAbility(c, "Gold Ring: Aid Test")).ToList();
+                innateResAid = [.. _deck.Resources.Where(c => HasSpecialAbility(c, "Gold Ring: Aid Test"))];
+                innateSideAid = [.. _deck.Sideboard.Where(c => HasSpecialAbility(c, "Gold Ring: Aid Test"))];
                 resAidEffective = CountEffectiveSpecialAbility(innateResAid);
                 sideAidEffective = CountEffectiveSpecialAbility(innateSideAid);
                 int neededResAid = Math.Max(0, reqResAid - resAidEffective);
@@ -1840,49 +1911,57 @@ namespace MECCG_Deck_Builder
                     .OrderBy(_ => Random.Shared.Next())
                     .ToList();
 
-                draftedResAid = DraftItemsIntoSection(aidCandidates, _deck.Resources, neededResAid, resCapacity, usedCountsByName, siteTracker, requireAvailableCapacity: true);
+                draftedResAid = DraftItemsIntoSection(aidCandidates, _deck.Resources, neededResAid, resCapacity, usedCountsByName, distributionMode, null, siteTracker, requireAvailableCapacity: true);
                 resCapacity -= draftedResAid.Count;
                 if (draftedResAid.Count < neededResAid && resCapacity > 0)
                 {
-                    var extraAid = DraftItemsIntoSection(aidCandidates, _deck.Resources, neededResAid - draftedResAid.Count, resCapacity, usedCountsByName, siteTracker, requireAvailableCapacity: false);
+                    var extraAid = DraftItemsIntoSection(aidCandidates, _deck.Resources, neededResAid - draftedResAid.Count, resCapacity, usedCountsByName, distributionMode, null, siteTracker, requireAvailableCapacity: false);
                     draftedResAid.AddRange(extraAid);
                     resCapacity -= extraAid.Count;
                 }
-                draftedSideAid = DraftItemsIntoSection(aidCandidates, _deck.Sideboard, neededSideAid, sideCapacity, usedCountsByName);
+                draftedSideAid = DraftItemsIntoSection(aidCandidates, _deck.Sideboard, neededSideAid, sideCapacity, usedCountsByName, distributionMode);
                 sideCapacity -= draftedSideAid.Count;
+
+                bool IsPriSpecialRing(Card c) =>
+                    prioritizedRingRoles.Count > 0 &&
+                    _filterService.GetCardTagsForCategory(c.Id, "Role").Any(r => prioritizedRingRoles.Contains(r));
 
                 // 4a. Gold-Ring-Tested Special Rings
                 var oneCandidates = GetSpecialRingCandidates(IsOneRingCard, enforceSpecies: true, enforceRoleFocus: false);
-                draftedResOne = DraftItemsIntoSection(oneCandidates, _deck.Resources, reqResOne, resCapacity, usedCountsByName);
+                draftedResOne = DraftItemsIntoSection(oneCandidates, _deck.Resources, reqResOne, resCapacity, usedCountsByName, distributionMode);
                 resCapacity -= draftedResOne.Count;
-                draftedSideOne = DraftItemsIntoSection(oneCandidates, _deck.Sideboard, reqSideOne, sideCapacity, usedCountsByName);
+                draftedSideOne = DraftItemsIntoSection(oneCandidates, _deck.Sideboard, reqSideOne, sideCapacity, usedCountsByName, distributionMode);
                 sideCapacity -= draftedSideOne.Count;
 
                 // Dwarven Rings: playable by any character (do not enforce Target Species: Dwarf)
                 var dwarfCandidates = GetSpecialRingCandidates(IsDwarvenRingCard, enforceSpecies: false, enforceRoleFocus: true);
-                draftedResDwarf = DraftItemsIntoSection(dwarfCandidates, _deck.Resources, reqResDwarf, resCapacity, usedCountsByName);
+                draftedResDwarf = DraftItemsIntoSection(dwarfCandidates, _deck.Resources, reqResDwarf, resCapacity, usedCountsByName, distributionMode, IsPriSpecialRing);
                 resCapacity -= draftedResDwarf.Count;
-                draftedSideDwarf = DraftItemsIntoSection(dwarfCandidates, _deck.Sideboard, reqSideDwarf, sideCapacity, usedCountsByName);
+                draftedSideDwarf = DraftItemsIntoSection(dwarfCandidates, _deck.Sideboard, reqSideDwarf, sideCapacity, usedCountsByName, distributionMode, IsPriSpecialRing);
                 sideCapacity -= draftedSideDwarf.Count;
 
                 var magicCandidates = GetSpecialRingCandidates(IsMagicRingCard, enforceSpecies: true, enforceRoleFocus: true);
-                draftedResMagic = DraftItemsIntoSection(magicCandidates, _deck.Resources, reqResMagic, resCapacity, usedCountsByName);
+                draftedResMagic = DraftItemsIntoSection(magicCandidates, _deck.Resources, reqResMagic, resCapacity, usedCountsByName, distributionMode, IsPriSpecialRing);
                 resCapacity -= draftedResMagic.Count;
-                draftedSideMagic = DraftItemsIntoSection(magicCandidates, _deck.Sideboard, reqSideMagic, sideCapacity, usedCountsByName);
+                draftedSideMagic = DraftItemsIntoSection(magicCandidates, _deck.Sideboard, reqSideMagic, sideCapacity, usedCountsByName, distributionMode, IsPriSpecialRing);
                 sideCapacity -= draftedSideMagic.Count;
 
                 var lesserCandidates = GetSpecialRingCandidates(IsLesserRingCard, enforceSpecies: true, enforceRoleFocus: true);
-                draftedResLesser = DraftItemsIntoSection(lesserCandidates, _deck.Resources, reqResLesser, resCapacity, usedCountsByName);
+                draftedResLesser = DraftItemsIntoSection(lesserCandidates, _deck.Resources, reqResLesser, resCapacity, usedCountsByName, distributionMode, IsPriSpecialRing);
                 resCapacity -= draftedResLesser.Count;
-                draftedSideLesser = DraftItemsIntoSection(lesserCandidates, _deck.Sideboard, reqSideLesser, sideCapacity, usedCountsByName);
+                draftedSideLesser = DraftItemsIntoSection(lesserCandidates, _deck.Sideboard, reqSideLesser, sideCapacity, usedCountsByName, distributionMode, IsPriSpecialRing);
                 sideCapacity -= draftedSideLesser.Count;
             }
 
             // 4b. Wizard's Ring (playable directly at a Haven without a GoldRing site)
+            bool IsPriWizardsRing(Card c) =>
+                prioritizedRingRoles.Count > 0 &&
+                _filterService.GetCardTagsForCategory(c.Id, "Role").Any(r => prioritizedRingRoles.Contains(r));
+
             var wizardRingCandidates = GetSpecialRingCandidates(IsWizardsRingCard, enforceSpecies: true, enforceRoleFocus: true);
-            var draftedResWizard = DraftItemsIntoSection(wizardRingCandidates, _deck.Resources, reqResWizard, resCapacity, usedCountsByName);
+            var draftedResWizard = DraftItemsIntoSection(wizardRingCandidates, _deck.Resources, reqResWizard, resCapacity, usedCountsByName, distributionMode, IsPriWizardsRing);
             resCapacity -= draftedResWizard.Count;
-            var draftedSideWizard = DraftItemsIntoSection(wizardRingCandidates, _deck.Sideboard, reqSideWizard, sideCapacity, usedCountsByName);
+            var draftedSideWizard = DraftItemsIntoSection(wizardRingCandidates, _deck.Sideboard, reqSideWizard, sideCapacity, usedCountsByName, distributionMode, IsPriWizardsRing);
 
             _deck.SortSections();
             if (!silent)
@@ -1982,12 +2061,14 @@ namespace MECCG_Deck_Builder
                 return true;
             }
 
-            var checkedPalantirRoles = new HashSet<string>(_clbPalantirRoles.CheckedItems.Cast<string>(), StringComparer.OrdinalIgnoreCase);
-            if (reqResPal + reqSidePal > 0 && _clbPalantirRoles.Items.Count > 0 && checkedPalantirRoles.Count == 0)
+            var checkedPalantirRoles = GetCheckedGridTags(_dgvPalantirRoles);
+            var prioritizedPalantirRoles = GetPrioritizedGridTags(_dgvPalantirRoles);
+            var distributionMode = GetSelectedDraftDistributionMode();
+            if (reqResPal + reqSidePal > 0 && HasAnyGridRows(_dgvPalantirRoles) && checkedPalantirRoles.Count == 0)
             {
                 if (!silent)
                 {
-                    MessageBox.Show(this, "Please select at least one Role under Role on the Palantíri tab.", "Palantíri", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, "Please select at least one Use Role under Role on the Palantíri tab.", "Palantíri", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return false;
             }
@@ -2121,19 +2202,23 @@ namespace MECCG_Deck_Builder
                 .OrderBy(_ => Random.Shared.Next())
                 .ToList();
 
+            bool IsPriPalantir(Card c) =>
+                prioritizedPalantirRoles.Count > 0 &&
+                _filterService.GetCardTagsForCategory(c.Id, "Role").Any(r => prioritizedPalantirRoles.Contains(r));
+
             var siteTracker = new DeckCycleSiteTracker(this, (int)_numDecksBeforeCouncil.Value, _deck.Resources, allSitesInDeck);
             var palantirOverlaps = new List<string>();
 
-            var draftedResPal = DraftItemsIntoSection(palantirCandidates, _deck.Resources, reqResPal, resCapacity, usedCountsByName, siteTracker, requireAvailableCapacity: true, palantirOverlaps);
+            var draftedResPal = DraftItemsIntoSection(palantirCandidates, _deck.Resources, reqResPal, resCapacity, usedCountsByName, distributionMode, IsPriPalantir, siteTracker, requireAvailableCapacity: true, palantirOverlaps);
             resCapacity -= draftedResPal.Count;
             if (draftedResPal.Count < reqResPal && resCapacity > 0)
             {
-                var extraPal = DraftItemsIntoSection(palantirCandidates, _deck.Resources, reqResPal - draftedResPal.Count, resCapacity, usedCountsByName, siteTracker, requireAvailableCapacity: false, palantirOverlaps);
+                var extraPal = DraftItemsIntoSection(palantirCandidates, _deck.Resources, reqResPal - draftedResPal.Count, resCapacity, usedCountsByName, distributionMode, IsPriPalantir, siteTracker, requireAvailableCapacity: false, palantirOverlaps);
                 draftedResPal.AddRange(extraPal);
                 resCapacity -= extraPal.Count;
             }
 
-            var draftedSidePal = DraftItemsIntoSection(palantirCandidates, _deck.Sideboard, reqSidePal, sideCapacity, usedCountsByName);
+            var draftedSidePal = DraftItemsIntoSection(palantirCandidates, _deck.Sideboard, reqSidePal, sideCapacity, usedCountsByName, distributionMode, IsPriPalantir);
             sideCapacity -= draftedSidePal.Count;
 
             // 2. Allow Palantír Use (counts Unique Saruman once per distinct title before drafting Align/Use Palantír)
@@ -2151,9 +2236,9 @@ namespace MECCG_Deck_Builder
                 .OrderBy(_ => Random.Shared.Next())
                 .ToList();
 
-            var draftedResAllow = DraftItemsIntoSection(allowCandidates, _deck.Resources, neededResAllow, resCapacity, usedCountsByName);
+            var draftedResAllow = DraftItemsIntoSection(allowCandidates, _deck.Resources, neededResAllow, resCapacity, usedCountsByName, distributionMode);
             resCapacity -= draftedResAllow.Count;
-            var draftedSideAllow = DraftItemsIntoSection(allowCandidates, _deck.Sideboard, neededSideAllow, sideCapacity, usedCountsByName);
+            var draftedSideAllow = DraftItemsIntoSection(allowCandidates, _deck.Sideboard, neededSideAllow, sideCapacity, usedCountsByName, distributionMode);
 
             _deck.SortSections();
             if (!silent)
@@ -2255,14 +2340,16 @@ namespace MECCG_Deck_Builder
                 return true;
             }
 
-            var checkedRoles = new HashSet<string>(_clbItemRoles.CheckedItems.Cast<string>(), StringComparer.OrdinalIgnoreCase);
-            if (_clbItemRoles.Items.Count > 0 && checkedRoles.Count == 0)
+            var checkedRoles = GetCheckedGridTags(_dgvItemRoles);
+            var prioritizedRoles = GetPrioritizedGridTags(_dgvItemRoles);
+            var distributionMode = GetSelectedDraftDistributionMode();
+            if (HasAnyGridRows(_dgvItemRoles) && checkedRoles.Count == 0)
             {
                 if (!silent)
                 {
                     MessageBox.Show(
                         this,
-                        "Please select at least one Role under Role on the Items tab.",
+                        "Please select at least one Use Role under Role on the Items tab.",
                         "Items",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning);
@@ -2368,13 +2455,17 @@ namespace MECCG_Deck_Builder
             int resCapacity = Math.Max(0, (int)_numPlayDeckSize.Value - _deck.Resources.Count);
             int sideCapacity = Math.Max(0, (int)_numSideboardSize.Value - _deck.Sideboard.Count);
 
+            bool IsPriItem(Card c) =>
+                prioritizedRoles.Count > 0 &&
+                _filterService.GetCardTagsForCategory(c.Id, "Role").Any(r => prioritizedRoles.Contains(r));
+
             var siteTracker = new DeckCycleSiteTracker(this, (int)_numDecksBeforeCouncil.Value, _deck.Resources, allSitesInDeck);
             var itemOverlaps = new List<string>();
 
             // 1. Pool Minor Items (placed at Rivendell before Turn 1; no site tap)
             int effectivePoolCap = Math.Min(reqPoolMinor, poolChars.Count);
             var poolMinorCandidates = GetTierCandidates("Minor Item", checkSites: false);
-            var draftedPoolMinor = DraftItemsIntoSection(poolMinorCandidates, _deck.Pool, effectivePoolCap, effectivePoolCap, usedCountsByName);
+            var draftedPoolMinor = DraftItemsIntoSection(poolMinorCandidates, _deck.Pool, effectivePoolCap, effectivePoolCap, usedCountsByName, distributionMode, IsPriItem);
 
             var specialCandidates = GetTierCandidates("Special Item", checkSites: true);
             var greaterCandidates = GetTierCandidates("Greater Item", checkSites: true);
@@ -2382,48 +2473,48 @@ namespace MECCG_Deck_Builder
             var minorCandidates = GetTierCandidates("Minor Item", checkSites: true);
 
             // 2. Resources Items Pass 1 (within per-cycle site capacity across Special -> Greater -> Major -> Minor)
-            var draftedResSpecial = DraftItemsIntoSection(specialCandidates, _deck.Resources, reqResSpecial, resCapacity, usedCountsByName, siteTracker, requireAvailableCapacity: true, itemOverlaps);
+            var draftedResSpecial = DraftItemsIntoSection(specialCandidates, _deck.Resources, reqResSpecial, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: true, itemOverlaps);
             resCapacity -= draftedResSpecial.Count;
-            var draftedResGreater = DraftItemsIntoSection(greaterCandidates, _deck.Resources, reqResGreater, resCapacity, usedCountsByName, siteTracker, requireAvailableCapacity: true, itemOverlaps);
+            var draftedResGreater = DraftItemsIntoSection(greaterCandidates, _deck.Resources, reqResGreater, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: true, itemOverlaps);
             resCapacity -= draftedResGreater.Count;
-            var draftedResMajor = DraftItemsIntoSection(majorCandidates, _deck.Resources, reqResMajor, resCapacity, usedCountsByName, siteTracker, requireAvailableCapacity: true, itemOverlaps);
+            var draftedResMajor = DraftItemsIntoSection(majorCandidates, _deck.Resources, reqResMajor, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: true, itemOverlaps);
             resCapacity -= draftedResMajor.Count;
-            var draftedResMinor = DraftItemsIntoSection(minorCandidates, _deck.Resources, reqResMinor, resCapacity, usedCountsByName, siteTracker, requireAvailableCapacity: true, itemOverlaps);
+            var draftedResMinor = DraftItemsIntoSection(minorCandidates, _deck.Resources, reqResMinor, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: true, itemOverlaps);
             resCapacity -= draftedResMinor.Count;
 
             // 3. Resources Items Pass 2 (fallback if any tier is short)
             if (draftedResSpecial.Count < reqResSpecial && resCapacity > 0)
             {
-                var extra = DraftItemsIntoSection(specialCandidates, _deck.Resources, reqResSpecial - draftedResSpecial.Count, resCapacity, usedCountsByName, siteTracker, requireAvailableCapacity: false, itemOverlaps);
+                var extra = DraftItemsIntoSection(specialCandidates, _deck.Resources, reqResSpecial - draftedResSpecial.Count, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: false, itemOverlaps);
                 draftedResSpecial.AddRange(extra);
                 resCapacity -= extra.Count;
             }
             if (draftedResGreater.Count < reqResGreater && resCapacity > 0)
             {
-                var extra = DraftItemsIntoSection(greaterCandidates, _deck.Resources, reqResGreater - draftedResGreater.Count, resCapacity, usedCountsByName, siteTracker, requireAvailableCapacity: false, itemOverlaps);
+                var extra = DraftItemsIntoSection(greaterCandidates, _deck.Resources, reqResGreater - draftedResGreater.Count, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: false, itemOverlaps);
                 draftedResGreater.AddRange(extra);
                 resCapacity -= extra.Count;
             }
             if (draftedResMajor.Count < reqResMajor && resCapacity > 0)
             {
-                var extra = DraftItemsIntoSection(majorCandidates, _deck.Resources, reqResMajor - draftedResMajor.Count, resCapacity, usedCountsByName, siteTracker, requireAvailableCapacity: false, itemOverlaps);
+                var extra = DraftItemsIntoSection(majorCandidates, _deck.Resources, reqResMajor - draftedResMajor.Count, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: false, itemOverlaps);
                 draftedResMajor.AddRange(extra);
                 resCapacity -= extra.Count;
             }
             if (draftedResMinor.Count < reqResMinor && resCapacity > 0)
             {
-                var extra = DraftItemsIntoSection(minorCandidates, _deck.Resources, reqResMinor - draftedResMinor.Count, resCapacity, usedCountsByName, siteTracker, requireAvailableCapacity: false, itemOverlaps);
+                var extra = DraftItemsIntoSection(minorCandidates, _deck.Resources, reqResMinor - draftedResMinor.Count, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: false, itemOverlaps);
                 draftedResMinor.AddRange(extra);
             }
 
             // 4. Sideboard Items
-            var draftedSideSpecial = DraftItemsIntoSection(specialCandidates, _deck.Sideboard, reqSideSpecial, sideCapacity, usedCountsByName);
+            var draftedSideSpecial = DraftItemsIntoSection(specialCandidates, _deck.Sideboard, reqSideSpecial, sideCapacity, usedCountsByName, distributionMode, IsPriItem);
             sideCapacity -= draftedSideSpecial.Count;
-            var draftedSideGreater = DraftItemsIntoSection(greaterCandidates, _deck.Sideboard, reqSideGreater, sideCapacity, usedCountsByName);
+            var draftedSideGreater = DraftItemsIntoSection(greaterCandidates, _deck.Sideboard, reqSideGreater, sideCapacity, usedCountsByName, distributionMode, IsPriItem);
             sideCapacity -= draftedSideGreater.Count;
-            var draftedSideMajor = DraftItemsIntoSection(majorCandidates, _deck.Sideboard, reqSideMajor, sideCapacity, usedCountsByName);
+            var draftedSideMajor = DraftItemsIntoSection(majorCandidates, _deck.Sideboard, reqSideMajor, sideCapacity, usedCountsByName, distributionMode, IsPriItem);
             sideCapacity -= draftedSideMajor.Count;
-            var draftedSideMinor = DraftItemsIntoSection(minorCandidates, _deck.Sideboard, reqSideMinor, sideCapacity, usedCountsByName);
+            var draftedSideMinor = DraftItemsIntoSection(minorCandidates, _deck.Sideboard, reqSideMinor, sideCapacity, usedCountsByName, distributionMode, IsPriItem);
 
             _deck.SortSections();
             if (!silent)
@@ -2492,12 +2583,14 @@ namespace MECCG_Deck_Builder
                 return true;
             }
 
-            var checkedQuestRoles = new HashSet<string>(_clbQuestRoles.CheckedItems.Cast<string>(), StringComparer.OrdinalIgnoreCase);
-            if (_clbQuestRoles.Items.Count > 0 && checkedQuestRoles.Count == 0)
+            var checkedQuestRoles = GetCheckedGridTags(_dgvQuestRoles);
+            var prioritizedQuestRoles = GetPrioritizedGridTags(_dgvQuestRoles);
+            var distributionMode = GetSelectedDraftDistributionMode();
+            if (HasAnyGridRows(_dgvQuestRoles) && checkedQuestRoles.Count == 0)
             {
                 if (!silent)
                 {
-                    MessageBox.Show(this, "Please select at least one Role under Role on the Quests tab.", "Quests", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, "Please select at least one Use Role under Role on the Quests tab.", "Quests", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return false;
             }
@@ -2869,6 +2962,12 @@ namespace MECCG_Deck_Builder
                 oneRingDiag ??= "Cracks of Doom not in questCandidates (failed Role / Role Focus / Mount Doom / Guards).";
             }
 
+            bool IsPrioritizedQuest(Card quest)
+            {
+                if (prioritizedQuestRoles.Count == 0) return false;
+                return MatchesQuestRoleFocus(quest, prioritizedQuestRoles);
+            }
+
             void DraftQuestsIntoSection(
                 List<Card> targetSection,
                 int requestedCount,
@@ -2881,84 +2980,137 @@ namespace MECCG_Deck_Builder
             {
                 if (requestedCount <= 0 || remainingCapacity <= 0) return;
 
+                bool TryFindBestQuestPick(
+                    int? requiredCopyTier,
+                    Card forcedCard,
+                    int remCap,
+                    out Card chosenQuest,
+                    out List<Card> chosenExtras)
+                {
+                    chosenQuest = null;
+                    chosenExtras = null;
+                    int bestPri = int.MaxValue;
+                    int bestTier = int.MaxValue;
+                    int bestTie = int.MaxValue;
+
+                    foreach (var (candidate, tieBreaker) in questCandidates)
+                    {
+                        if (forcedCard != null && !CardFilterService.EqualsWithDiacriticFallback(candidate.Name, forcedCard.Name))
+                        {
+                            continue;
+                        }
+
+                        int curCount = usedCountsByName.GetValueOrDefault(candidate.Name, 0);
+                        int max = string.Equals(candidate.Unique, "Unique", StringComparison.OrdinalIgnoreCase) ? 1 : 3;
+                        if (curCount >= max) continue;
+                        if (requiredCopyTier.HasValue && curCount != requiredCopyTier.Value) continue;
+
+                        var extras = new List<Card>();
+                        var pending = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+                        {
+                            [candidate.Name] = 1
+                        };
+
+                        if (!TryResolveQuestPrereqBranch(
+                            candidate,
+                            targetSection,
+                            extras,
+                            pending,
+                            new HashSet<string>(StringComparer.OrdinalIgnoreCase)))
+                        {
+                            continue;
+                        }
+
+                        int slotsNeeded = 1 + extras.Count;
+                        if (slotsNeeded > remCap)
+                        {
+                            if (CardFilterService.EqualsWithDiacriticFallback(candidate.Name, "Cracks of Doom"))
+                            {
+                                oneRingDiag ??= $"Cracks of Doom skipped: needs {slotsNeeded} slots, only {remCap} remaining.";
+                            }
+                            continue;
+                        }
+
+                        if (requireAvailableCapacity && siteTracker != null &&
+                            !siteTracker.CanAddWithinCapacity([candidate, .. extras]))
+                        {
+                            if (CardFilterService.EqualsWithDiacriticFallback(candidate.Name, "Cracks of Doom"))
+                            {
+                                oneRingDiag ??= "Cracks of Doom skipped in Pass 1: Gold Ring exceeds non-haven site capacity for the planned deck cycle(s).";
+                            }
+                            continue;
+                        }
+
+                        int pri = IsPrioritizedQuest(candidate) ? 0 : 1;
+                        bool hasPrereqTag = _filterService.GetCardTagsForCategory(candidate.Id, "Prerequisite").Count > 0;
+                        int tier = (hasPrereqTag && extras.Count == 0) ? 1 : 2;
+                        int effTie = distributionMode == DraftDistributionMode.RandomUniform ? Random.Shared.Next() : tieBreaker;
+
+                        if (pri < bestPri ||
+                            (pri == bestPri && tier < bestTier) ||
+                            (pri == bestPri && tier == bestTier && effTie < bestTie))
+                        {
+                            bestPri = pri;
+                            bestTier = tier;
+                            bestTie = effTie;
+                            chosenQuest = candidate;
+                            chosenExtras = extras;
+                        }
+                    }
+
+                    return chosenQuest != null;
+                }
+
+                void CommitQuestPick(Card chosenQuest, List<Card> chosenExtras, ref int remCap)
+                {
+                    targetSection.Add(chosenQuest);
+                    usedCountsByName[chosenQuest.Name] = usedCountsByName.GetValueOrDefault(chosenQuest.Name, 0) + 1;
+                    draftedQuestsOut.Add(chosenQuest);
+
+                    foreach (var extra in chosenExtras)
+                    {
+                        targetSection.Add(extra);
+                        usedCountsByName[extra.Name] = usedCountsByName.GetValueOrDefault(extra.Name, 0) + 1;
+                        draftedExtrasOut.Add(extra);
+                    }
+
+                    siteTracker?.Commit([chosenQuest, .. chosenExtras], overlapsOut);
+                    remCap -= 1 + chosenExtras.Count;
+                }
+
+                if (distributionMode == DraftDistributionMode.PlaysetsFirst)
+                {
+                    while (draftedQuestsOut.Count < requestedCount && remainingCapacity > 0)
+                    {
+                        if (!TryFindBestQuestPick(null, null, remainingCapacity, out var firstQuest, out var firstExtras)) break;
+                        CommitQuestPick(firstQuest, firstExtras, ref remainingCapacity);
+
+                        while (draftedQuestsOut.Count < requestedCount &&
+                               remainingCapacity > 0 &&
+                               TryFindBestQuestPick(null, firstQuest, remainingCapacity, out var nextQuest, out var nextExtras))
+                        {
+                            CommitQuestPick(nextQuest, nextExtras, ref remainingCapacity);
+                        }
+                    }
+                    return;
+                }
+
+                if (distributionMode == DraftDistributionMode.RandomUniform)
+                {
+                    while (draftedQuestsOut.Count < requestedCount && remainingCapacity > 0)
+                    {
+                        if (!TryFindBestQuestPick(null, null, remainingCapacity, out var chosenQuest, out var chosenExtras)) break;
+                        CommitQuestPick(chosenQuest, chosenExtras, ref remainingCapacity);
+                    }
+                    return;
+                }
+
                 for (int copyTier = 0; copyTier < 3 && draftedQuestsOut.Count < requestedCount && remainingCapacity > 0; copyTier++)
                 {
                     while (draftedQuestsOut.Count < requestedCount && remainingCapacity > 0)
                     {
-                        (Card Quest, List<Card> Extras)? bestPick = null;
-                        int bestTier = int.MaxValue;
-                        int bestTie = int.MaxValue;
-
-                        foreach (var (candidate, tieBreaker) in questCandidates)
-                        {
-                            int curCount = usedCountsByName.GetValueOrDefault(candidate.Name, 0);
-                            int max = string.Equals(candidate.Unique, "Unique", StringComparison.OrdinalIgnoreCase) ? 1 : 3;
-                            if (curCount != copyTier || curCount >= max) continue;
-
-                            var extras = new List<Card>();
-                            var pending = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
-                            {
-                                [candidate.Name] = 1
-                            };
-
-                            if (!TryResolveQuestPrereqBranch(
-                                candidate,
-                                targetSection,
-                                extras,
-                                pending,
-                                new HashSet<string>(StringComparer.OrdinalIgnoreCase)))
-                            {
-                                continue;
-                            }
-
-                            int slotsNeeded = 1 + extras.Count;
-                            if (slotsNeeded > remainingCapacity)
-                            {
-                                if (CardFilterService.EqualsWithDiacriticFallback(candidate.Name, "Cracks of Doom"))
-                                {
-                                    oneRingDiag ??= $"Cracks of Doom skipped: needs {slotsNeeded} slots, only {remainingCapacity} remaining.";
-                                }
-                                continue;
-                            }
-
-                            if (requireAvailableCapacity && siteTracker != null &&
-                                !siteTracker.CanAddWithinCapacity([candidate, .. extras]))
-                            {
-                                if (CardFilterService.EqualsWithDiacriticFallback(candidate.Name, "Cracks of Doom"))
-                                {
-                                    oneRingDiag ??= "Cracks of Doom skipped in Pass 1: Gold Ring exceeds non-haven site capacity for the planned deck cycle(s).";
-                                }
-                                continue;
-                            }
-
-                            bool hasPrereqTag = _filterService.GetCardTagsForCategory(candidate.Id, "Prerequisite").Count > 0;
-                            int tier = (hasPrereqTag && extras.Count == 0) ? 1 : 2;
-
-                            if (tier < bestTier || (tier == bestTier && tieBreaker < bestTie))
-                            {
-                                bestTier = tier;
-                                bestTie = tieBreaker;
-                                bestPick = (candidate, extras);
-                            }
-                        }
-
-                        if (!bestPick.HasValue) break;
-
-                        var (chosenQuest, chosenExtras) = bestPick.Value;
-
-                        targetSection.Add(chosenQuest);
-                        usedCountsByName[chosenQuest.Name] = usedCountsByName.GetValueOrDefault(chosenQuest.Name, 0) + 1;
-                        draftedQuestsOut.Add(chosenQuest);
-
-                        foreach (var extra in chosenExtras)
-                        {
-                            targetSection.Add(extra);
-                            usedCountsByName[extra.Name] = usedCountsByName.GetValueOrDefault(extra.Name, 0) + 1;
-                            draftedExtrasOut.Add(extra);
-                        }
-
-                        siteTracker?.Commit([chosenQuest, .. chosenExtras], overlapsOut);
-                        remainingCapacity -= 1 + chosenExtras.Count;
+                        if (!TryFindBestQuestPick(copyTier, null, remainingCapacity, out var chosenQuest, out var chosenExtras)) break;
+                        CommitQuestPick(chosenQuest, chosenExtras, ref remainingCapacity);
                     }
                 }
             }
@@ -3031,12 +3183,15 @@ namespace MECCG_Deck_Builder
             int requestedCount,
             int sectionCapacity,
             Dictionary<string, int> usedCountsByName,
+            DraftDistributionMode distributionMode = DraftDistributionMode.VarietyFirst,
+            Func<Card, bool> isPrioritized = null,
             DeckCycleSiteTracker siteTracker = null,
             bool requireAvailableCapacity = false,
             List<string> overlapsOut = null)
         {
             var drafted = new List<Card>();
-            if (requestedCount <= 0 || sectionCapacity <= 0 || candidates.Count == 0)
+            int limit = Math.Min(requestedCount, sectionCapacity);
+            if (limit <= 0 || candidates.Count == 0)
             {
                 return drafted;
             }
@@ -3048,26 +3203,68 @@ namespace MECCG_Deck_Builder
                 return current < max;
             }
 
-            // Variety-first: pick distinct titles before adding duplicate non-unique copies
-            for (int copyTier = 0; copyTier < 3 && drafted.Count < requestedCount && drafted.Count < sectionCapacity; copyTier++)
+            bool CanPickNow(Card card) =>
+                CanAddCopy(card) &&
+                (!requireAvailableCapacity || siteTracker == null || siteTracker.CanAddWithinCapacity([card]));
+
+            void CommitCard(Card card)
             {
-                foreach (var item in candidates)
+                targetSection.Add(card);
+                usedCountsByName[card.Name] = usedCountsByName.GetValueOrDefault(card.Name, 0) + 1;
+                drafted.Add(card);
+                siteTracker?.Commit([card], overlapsOut);
+            }
+
+            void DraftPoolBatch(List<Card> pool)
+            {
+                if (pool.Count == 0 || drafted.Count >= limit) return;
+
+                if (distributionMode == DraftDistributionMode.PlaysetsFirst)
                 {
-                    if (drafted.Count >= requestedCount || drafted.Count >= sectionCapacity) break;
-
-                    int curCount = usedCountsByName.GetValueOrDefault(item.Name, 0);
-                    if (curCount != copyTier || !CanAddCopy(item)) continue;
-
-                    if (requireAvailableCapacity && siteTracker != null && !siteTracker.CanAddWithinCapacity([item]))
+                    foreach (var item in pool)
                     {
-                        continue;
+                        while (drafted.Count < limit && CanPickNow(item))
+                        {
+                            CommitCard(item);
+                        }
+                        if (drafted.Count >= limit) break;
                     }
-
-                    targetSection.Add(item);
-                    usedCountsByName[item.Name] = curCount + 1;
-                    drafted.Add(item);
-                    siteTracker?.Commit([item], overlapsOut);
+                    return;
                 }
+
+                if (distributionMode == DraftDistributionMode.RandomUniform)
+                {
+                    while (drafted.Count < limit)
+                    {
+                        var available = pool.Where(CanPickNow).ToList();
+                        if (available.Count == 0) break;
+                        CommitCard(available[Random.Shared.Next(available.Count)]);
+                    }
+                    return;
+                }
+
+                for (int copyTier = 0; copyTier < 3 && drafted.Count < limit; copyTier++)
+                {
+                    foreach (var item in pool)
+                    {
+                        if (drafted.Count >= limit) break;
+                        int curCount = usedCountsByName.GetValueOrDefault(item.Name, 0);
+                        if (curCount != copyTier || !CanPickNow(item)) continue;
+                        CommitCard(item);
+                    }
+                }
+            }
+
+            if (isPrioritized != null)
+            {
+                var priPool = candidates.Where(isPrioritized).ToList();
+                var nonPriPool = candidates.Where(c => !isPrioritized(c)).ToList();
+                DraftPoolBatch(priPool);
+                DraftPoolBatch(nonPriPool);
+            }
+            else
+            {
+                DraftPoolBatch(candidates);
             }
 
             return drafted;

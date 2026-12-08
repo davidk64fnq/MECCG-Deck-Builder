@@ -14,10 +14,221 @@ namespace MECCG_Deck_Builder
             "Haven", "Free-hold", "Border-hold", "Ruins & Lairs", "Shadow-hold", "Dark-hold", "Wizardhaven"
         };
 
+        private enum DraftDistributionMode
+        {
+            VarietyFirst = 0,
+            PlaysetsFirst = 1,
+            RandomUniform = 2
+        }
+
         private static readonly HashSet<string> HeroTargetSpecies = new(StringComparer.OrdinalIgnoreCase)
         {
             "Dúnadan", "Dwarf", "Elf", "Hobbit", "Man", "Wizard"
         };
+
+        private DraftDistributionMode GetSelectedDraftDistributionMode()
+        {
+            return _cmbDraftVariety?.SelectedIndex switch
+            {
+                1 => DraftDistributionMode.PlaysetsFirst,
+                2 => DraftDistributionMode.RandomUniform,
+                _ => DraftDistributionMode.VarietyFirst
+            };
+        }
+
+        private DataGridView CreateTagPriorityGrid(int x, int y, int width, int height, string labelHeader, string toolTipText)
+        {
+            var dgv = new DataGridView
+            {
+                Location = new Point(x, y),
+                Size = new Size(width, height),
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                AllowUserToResizeColumns = false,
+                RowHeadersVisible = false,
+                ColumnHeadersVisible = true,
+                ColumnHeadersHeight = 22,
+                ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
+                BackgroundColor = Color.White,
+                BorderStyle = BorderStyle.FixedSingle,
+                GridColor = Color.FromArgb(237, 242, 247),
+                CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
+                EditMode = DataGridViewEditMode.EditOnEnter,
+                MultiSelect = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                EnableHeadersVisualStyles = false,
+                ShowCellToolTips = true
+            };
+            dgv.RowTemplate.Height = 21;
+            dgv.DefaultCellStyle.SelectionBackColor = Color.White;
+            dgv.DefaultCellStyle.SelectionForeColor = SystemColors.ControlText;
+            dgv.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(242, 245, 249);
+            dgv.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(45, 55, 72);
+            dgv.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 8.0f, FontStyle.Bold);
+            dgv.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(242, 245, 249);
+            dgv.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.FromArgb(45, 55, 72);
+
+            var colUse = new DataGridViewCheckBoxColumn
+            {
+                HeaderText = "Use",
+                Width = 34,
+                Resizable = DataGridViewTriState.False,
+                ToolTipText = "Include cards with this tag."
+            };
+            var colPri = new DataGridViewCheckBoxColumn
+            {
+                HeaderText = "Pri",
+                Width = 32,
+                Resizable = DataGridViewTriState.False,
+                ToolTipText = "Prioritize this tag during drafting (first in tier, or 3x weight on auto-fill/species tabs)."
+            };
+            var colLabel = new DataGridViewTextBoxColumn
+            {
+                HeaderText = labelHeader,
+                ReadOnly = true,
+                AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+                Resizable = DataGridViewTriState.False,
+                SortMode = DataGridViewColumnSortMode.NotSortable
+            };
+            dgv.Columns.AddRange([colUse, colPri, colLabel]);
+
+            bool updating = false;
+            dgv.CurrentCellDirtyStateChanged += (s, e) =>
+            {
+                if (dgv.IsCurrentCellDirty)
+                {
+                    dgv.CommitEdit(DataGridViewDataErrorContexts.Commit);
+                }
+            };
+            dgv.CellValueChanged += (s, e) =>
+            {
+                if (updating || e.RowIndex < 0) return;
+                updating = true;
+                try
+                {
+                    var row = dgv.Rows[e.RowIndex];
+                    if (e.ColumnIndex == 0 && !Convert.ToBoolean(row.Cells[0].Value))
+                    {
+                        row.Cells[1].Value = false;
+                    }
+                    else if (e.ColumnIndex == 1 && Convert.ToBoolean(row.Cells[1].Value))
+                    {
+                        row.Cells[0].Value = true;
+                    }
+                }
+                finally
+                {
+                    updating = false;
+                }
+
+                if (IsHandleCreated)
+                {
+                    BeginInvoke(ValidateWorkbenchReadiness);
+                }
+            };
+
+            if (!string.IsNullOrWhiteSpace(toolTipText))
+            {
+                _toolTip.SetToolTip(dgv, toolTipText);
+            }
+
+            return dgv;
+        }
+
+        private static void PopulateTagPriorityGrid(
+            DataGridView dgv,
+            IEnumerable<(string Name, int Count)> items,
+            HashSet<string> excludedOverride = null,
+            HashSet<string> prioritizedOverride = null)
+        {
+            if (dgv == null) return;
+
+            var excluded = excludedOverride ?? GetExcludedGridTags(dgv).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var prioritized = prioritizedOverride ?? GetPrioritizedGridTags(dgv);
+
+            dgv.SuspendLayout();
+            dgv.Rows.Clear();
+            foreach (var (name, count) in items)
+            {
+                bool use = !excluded.Contains(name);
+                bool pri = use && prioritized.Contains(name);
+                int idx = dgv.Rows.Add(use, pri, $"{name} ({count})");
+                dgv.Rows[idx].Tag = name;
+            }
+            dgv.ClearSelection();
+            dgv.ResumeLayout();
+        }
+
+        private static bool HasAnyGridRows(DataGridView dgv) => dgv != null && dgv.Rows.Count > 0;
+
+        private static HashSet<string> GetCheckedGridTags(DataGridView dgv)
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (dgv == null) return set;
+            foreach (DataGridViewRow row in dgv.Rows)
+            {
+                if (row.Tag is string name && !string.IsNullOrWhiteSpace(name) &&
+                    row.Cells[0].Value is bool use && use)
+                {
+                    set.Add(name);
+                }
+            }
+            return set;
+        }
+
+        private static HashSet<string> GetPrioritizedGridTags(DataGridView dgv)
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (dgv == null) return set;
+            foreach (DataGridViewRow row in dgv.Rows)
+            {
+                if (row.Tag is string name && !string.IsNullOrWhiteSpace(name) &&
+                    row.Cells[0].Value is bool use && use &&
+                    row.Cells[1].Value is bool pri && pri)
+                {
+                    set.Add(name);
+                }
+            }
+            return set;
+        }
+
+        private static List<string> GetExcludedGridTags(DataGridView dgv)
+        {
+            var list = new List<string>();
+            if (dgv == null) return list;
+            foreach (DataGridViewRow row in dgv.Rows)
+            {
+                if (row.Tag is string name && !string.IsNullOrWhiteSpace(name) &&
+                    row.Cells[0].Value is bool use && !use)
+                {
+                    list.Add(name);
+                }
+            }
+            return list;
+        }
+
+        private static void SetAllGridUse(DataGridView dgv, bool use)
+        {
+            if (dgv == null) return;
+            foreach (DataGridViewRow row in dgv.Rows)
+            {
+                row.Cells[0].Value = use;
+                if (!use)
+                {
+                    row.Cells[1].Value = false;
+                }
+            }
+        }
+
+        private static void ClearAllGridPriority(DataGridView dgv)
+        {
+            if (dgv == null) return;
+            foreach (DataGridViewRow row in dgv.Rows)
+            {
+                row.Cells[1].Value = false;
+            }
+        }
 
         private sealed class DeckCycleSiteTracker
         {
@@ -475,7 +686,7 @@ namespace MECCG_Deck_Builder
             IsHeroPlayableAlignment(card.Alignment) &&
             card.Secondary != null &&
             card.Secondary.Contains("event", StringComparison.OrdinalIgnoreCase) &&
-            HasRoleTag(card, "Faction Support");
+            HasRoleTag(card, "Faction");
 
         private bool IsGeneralResourceEvent(Card card) =>
             IsResourceEventPackageCard(card) &&
@@ -1211,6 +1422,7 @@ namespace MECCG_Deck_Builder
         public int PlayDeckSize { get; set; } = 30;
         public int SideboardSize { get; set; } = 20;
         public int DecksBeforeCouncil { get; set; } = 1;
+        public string DraftVariety { get; set; } = "Variety First (Max Variety)";
         public bool TailorHazardsToCurrentDeck { get; set; }
 
         // Tab 2: Regions & Sites
@@ -1254,6 +1466,7 @@ namespace MECCG_Deck_Builder
         public int ResourceSpecialItemCount { get; set; } = 0;
         public int SideboardSpecialItemCount { get; set; } = 0;
         public List<string> ExcludedItemRoles { get; set; } = [];
+        public List<string> PrioritizedItemRoles { get; set; } = [];
 
         // Tab 8: Rings
         public int ResourceGoldRingCount { get; set; } = 0;
@@ -1273,6 +1486,7 @@ namespace MECCG_Deck_Builder
         public int ResourceWizardsRingCount { get; set; } = 0;
         public int SideboardWizardsRingCount { get; set; } = 0;
         public List<string> ExcludedRingRoles { get; set; } = [];
+        public List<string> PrioritizedRingRoles { get; set; } = [];
 
         // Tab 9: Palantiri
         public int ResourcePalantirCount { get; set; } = 0;
@@ -1280,12 +1494,14 @@ namespace MECCG_Deck_Builder
         public int ResourceAllowPalantirUseCount { get; set; } = 0;
         public int SideboardAllowPalantirUseCount { get; set; } = 0;
         public List<string> ExcludedPalantirRoles { get; set; } = [];
+        public List<string> PrioritizedPalantirRoles { get; set; } = [];
 
         // Tab 10: Quests
         public int ResourceQuestCount { get; set; } = 0;
         public int SideboardQuestCount { get; set; } = 0;
         public bool AutoDraftOneRingPackage { get; set; } = true;
         public List<string> ExcludedQuestRoles { get; set; } = [];
+        public List<string> PrioritizedQuestRoles { get; set; } = [];
 
         // Tab 11: Resource Events
         public int ResourceGatesOfMorningCount { get; set; } = 0;
@@ -1294,6 +1510,7 @@ namespace MECCG_Deck_Builder
         public int SideboardTwilightCount { get; set; } = 0;
         public int SideboardResourceEventCount { get; set; } = 4;
         public List<string> ExcludedResourceEventRoles { get; set; } = [];
+        public List<string> PrioritizedResourceEventRoles { get; set; } = [];
 
         // Tab 12: Creatures
         public int HazardNazgulCount { get; set; } = 0;
@@ -1305,6 +1522,7 @@ namespace MECCG_Deck_Builder
         public int HazardDualCreatureCount { get; set; } = 0;
         public int SideboardDualCreatureCount { get; set; } = 0;
         public List<string> ExcludedCreatureSpecies { get; set; } = [];
+        public List<string> PrioritizedCreatureSpecies { get; set; } = [];
         public List<string> SelectedCreatureRegionTypes { get; set; }
         public List<string> SelectedCreatureSiteTypes { get; set; }
 
@@ -1315,6 +1533,7 @@ namespace MECCG_Deck_Builder
         public int SideboardHazardTwilightCount { get; set; } = 0;
         public int SideboardHazardEventCount { get; set; } = 4;
         public List<string> ExcludedHazardEventRoles { get; set; } = [];
+        public List<string> PrioritizedHazardEventRoles { get; set; } = [];
         public List<string> SelectedHazardEventRegionTypes { get; set; }
         public List<string> SelectedHazardEventSiteTypes { get; set; }
     }

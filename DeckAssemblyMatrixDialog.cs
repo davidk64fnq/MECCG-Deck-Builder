@@ -56,6 +56,7 @@ namespace MECCG_Deck_Builder
         private Label _lblPipelineStatus;
         private RichTextBox _rtbDeckSummary;
         private NumericUpDown _numDecksBeforeCouncil;
+        private ComboBox _cmbDraftVariety;
         private CheckBox _chkTailorHazardsToCurrentDeck;
 
         // --- TAB 2: REGIONS & SITES ---
@@ -106,7 +107,7 @@ namespace MECCG_Deck_Builder
         private NumericUpDown _numSideboardGreaterItems;
         private NumericUpDown _numResourceSpecialItems;
         private NumericUpDown _numSideboardSpecialItems;
-        private CheckedListBox _clbItemRoles;
+        private DataGridView _dgvItemRoles;
         private RichTextBox _rtbItemStatus;
 
         // --- TAB 8: RINGS ---
@@ -127,21 +128,21 @@ namespace MECCG_Deck_Builder
         private NumericUpDown _numResWizardsRing;
         private NumericUpDown _numSideWizardsRing;
         private RichTextBox _rtbRingsStatus;
-        private CheckedListBox _clbRingRoles;
+        private DataGridView _dgvRingRoles;
 
         // --- TAB 9: PALANTIRI ---
         private NumericUpDown _numResPalantiri;
         private NumericUpDown _numSidePalantiri;
         private NumericUpDown _numResAllowPalantirUse;
         private NumericUpDown _numSideAllowPalantirUse;
-        private CheckedListBox _clbPalantirRoles;
+        private DataGridView _dgvPalantirRoles;
         private RichTextBox _rtbPalantiriStatus;
 
         // --- TAB 10: QUESTS ---
         private NumericUpDown _numResourceQuests;
         private NumericUpDown _numSideboardQuests;
         private CheckBox _chkAutoDraftOneRingPackage;
-        private CheckedListBox _clbQuestRoles;
+        private DataGridView _dgvQuestRoles;
         private RichTextBox _rtbQuestsStatus;
 
         // --- TAB 11: RESOURCE EVENTS ---
@@ -150,7 +151,7 @@ namespace MECCG_Deck_Builder
         private NumericUpDown _numResTwilight;
         private NumericUpDown _numSideTwilight;
         private NumericUpDown _numSideboardResourceEvents;
-        private CheckedListBox _clbResourceEventRoles;
+        private DataGridView _dgvResourceEventRoles;
         private RichTextBox _rtbResourceEventsStatus;
 
         // --- TAB 12: CREATURES ---
@@ -163,7 +164,7 @@ namespace MECCG_Deck_Builder
         private NumericUpDown _numHazDualCreatures;
         private NumericUpDown _numSideDualCreatures;
         private Label _lblCreatureEquivReadout;
-        private CheckedListBox _clbCreatureSpecies;
+        private DataGridView _dgvCreatureSpecies;
         private CheckedListBox _clbCreatureRegionTypes;
         private CheckedListBox _clbCreatureSiteTypes;
         private Button _btnAllCreatureKeying;
@@ -177,7 +178,7 @@ namespace MECCG_Deck_Builder
         private NumericUpDown _numHazTwilight;
         private NumericUpDown _numSideHazTwilight;
         private NumericUpDown _numSideboardHazardEvents;
-        private CheckedListBox _clbHazardEventRoles;
+        private DataGridView _dgvHazardEventRoles;
         private CheckedListBox _clbHazardEventRegionTypes;
         private CheckedListBox _clbHazardEventSiteTypes;
         private Button _btnAllHazardEventKeying;
@@ -389,7 +390,7 @@ namespace MECCG_Deck_Builder
             {
                 Text = "Target Deck Sizing && Workbench Profiles",
                 Location = new Point(16, 16),
-                Size = new Size(810, 220)
+                Size = new Size(810, 252)
             };
 
             var lblTitle = new Label { Text = "Deck Title:", Location = new Point(16, 24), Size = new Size(135, 20) };
@@ -475,11 +476,39 @@ namespace MECCG_Deck_Builder
                 ForeColor = Color.DimGray
             };
 
-            var lblHazardTargeting = new Label { Text = "Hazard Targeting:", Location = new Point(16, 152), Size = new Size(135, 20) };
+            var lblDraftVariety = new Label { Text = "Draft Variety:", Location = new Point(16, 152), Size = new Size(135, 20) };
+            _cmbDraftVariety = new ComboBox
+            {
+                Location = new Point(155, 149),
+                Size = new Size(205, 23),
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+            _cmbDraftVariety.Items.AddRange([
+                "Variety First (Max Variety)",
+                "Playsets First (Focused)",
+                "Random (Uniform)"
+            ]);
+            _cmbDraftVariety.SelectedIndex = 0;
+            _toolTip.SetToolTip(
+                _cmbDraftVariety,
+                "Variety First: Drafts 1 copy of each distinct card title before adding duplicates.\n" +
+                "Playsets First: Concentrates non-unique picks into full 3-copy playsets before moving to the next title.\n" +
+                "Random (Uniform): Draws randomly with replacement up to legal copy limits.\n" +
+                "(Does not override unique Sites/Regions, character rows, or 2d6-scored Gold Rings.)");
+
+            var lblDraftVarietyHint = new Label
+            {
+                Text = "sampling strategy across Items, Events, Creatures, and non-unique Allies/Factions/Quests.",
+                Location = new Point(368, 152),
+                Size = new Size(432, 20),
+                ForeColor = Color.DimGray
+            };
+
+            var lblHazardTargeting = new Label { Text = "Hazard Targeting:", Location = new Point(16, 184), Size = new Size(135, 20) };
             _chkTailorHazardsToCurrentDeck = new CheckBox
             {
                 Text = "Tailor Hazards to current deck (Sites, Regions && Resources)",
-                Location = new Point(155, 150),
+                Location = new Point(155, 182),
                 Size = new Size(440, 22),
                 Checked = false
             };
@@ -496,7 +525,7 @@ namespace MECCG_Deck_Builder
             var lblProfiles = new Label
             {
                 Text = "Profile Settings:",
-                Location = new Point(16, 189),
+                Location = new Point(16, 221),
                 Size = new Size(135, 20),
                 Font = new Font("Segoe UI", 9.0f, FontStyle.Bold)
             };
@@ -504,7 +533,7 @@ namespace MECCG_Deck_Builder
             var btnSaveSettings = new Button
             {
                 Text = "Save Settings...",
-                Location = new Point(155, 186),
+                Location = new Point(155, 218),
                 Size = new Size(112, 26)
             };
             btnSaveSettings.Click += (s, e) => SaveSettingsToFile();
@@ -512,7 +541,7 @@ namespace MECCG_Deck_Builder
             var btnLoadSettings = new Button
             {
                 Text = "Load Settings...",
-                Location = new Point(273, 186),
+                Location = new Point(273, 218),
                 Size = new Size(112, 26)
             };
             btnLoadSettings.Click += (s, e) => LoadSettingsFromFile();
@@ -520,7 +549,7 @@ namespace MECCG_Deck_Builder
             var btnResetDefaults = new Button
             {
                 Text = "Reset Defaults",
-                Location = new Point(391, 186),
+                Location = new Point(391, 218),
                 Size = new Size(112, 26)
             };
             btnResetDefaults.Click += (s, e) => ResetSettingsToDefaults();
@@ -529,7 +558,7 @@ namespace MECCG_Deck_Builder
             var lblProfileHint = new Label
             {
                 Text = "Save, load (.workbench.json), or reset workbench settings to defaults.",
-                Location = new Point(513, 183),
+                Location = new Point(513, 215),
                 Size = new Size(288, 34),
                 ForeColor = Color.DimGray
             };
@@ -539,6 +568,7 @@ namespace MECCG_Deck_Builder
                 lblPlaySize, _numPlayDeckSize, lblPlaySizeHint,
                 lblSideSize, _numSideboardSize, lblSideSizeHint,
                 lblDecksBeforeCouncil, _numDecksBeforeCouncil, lblDecksHint,
+                lblDraftVariety, _cmbDraftVariety, lblDraftVarietyHint,
                 lblHazardTargeting, _chkTailorHazardsToCurrentDeck,
                 lblProfiles, btnSaveSettings, btnLoadSettings, btnResetDefaults, lblProfileHint
             ]);
@@ -546,7 +576,7 @@ namespace MECCG_Deck_Builder
             var grpPipeline = new GroupBox
             {
                 Text = "Deck Assembly Pipeline && Session Snapshots",
-                Location = new Point(16, 242),
+                Location = new Point(16, 274),
                 Size = new Size(810, 138)
             };
 
@@ -608,11 +638,11 @@ namespace MECCG_Deck_Builder
             var grpSummary = new GroupBox
             {
                 Text = "Live Deck Composition Status",
-                Location = new Point(16, 386),
-                Size = new Size(810, 186)
+                Location = new Point(16, 418),
+                Size = new Size(810, 244)
             };
 
-            _rtbDeckSummary = CreateStatusRichTextBox(16, 30, 778, 146);
+            _rtbDeckSummary = CreateStatusRichTextBox(16, 30, 778, 204);
             grpSummary.Controls.Add(_rtbDeckSummary);
 
             tabGeneral.Controls.AddRange([grpGeneral, grpPipeline, grpSummary]);
@@ -1116,6 +1146,7 @@ namespace MECCG_Deck_Builder
                 PlayDeckSize = (int)_numPlayDeckSize.Value,
                 SideboardSize = (int)_numSideboardSize.Value,
                 DecksBeforeCouncil = (int)_numDecksBeforeCouncil.Value,
+                DraftVariety = _cmbDraftVariety.SelectedItem?.ToString() ?? "Variety First (Max Variety)",
 
                 SeedRegion = _cmbSeedRegion.SelectedItem?.ToString() ?? "Random",
                 RegionCount = (int)_numRegionCount.Value,
@@ -1171,10 +1202,8 @@ namespace MECCG_Deck_Builder
                 SideboardGreaterItemCount = (int)_numSideboardGreaterItems.Value,
                 ResourceSpecialItemCount = (int)_numResourceSpecialItems.Value,
                 SideboardSpecialItemCount = (int)_numSideboardSpecialItems.Value,
-                ExcludedItemRoles = [.. Enumerable.Range(0, _clbItemRoles.Items.Count)
-                    .Where(i => !_clbItemRoles.GetItemChecked(i))
-                    .Select(i => _clbItemRoles.Items[i]?.ToString() ?? string.Empty)
-                    .Where(s => !string.IsNullOrWhiteSpace(s))],
+                ExcludedItemRoles = GetExcludedGridTags(_dgvItemRoles),
+                PrioritizedItemRoles = [.. GetPrioritizedGridTags(_dgvItemRoles)],
 
                 ResourceGoldRingCount = (int)_numResGoldRings.Value,
                 SideboardGoldRingCount = (int)_numSideGoldRings.Value,
@@ -1192,37 +1221,29 @@ namespace MECCG_Deck_Builder
                 SideboardLesserRingCount = (int)_numSideLesserRings.Value,
                 ResourceWizardsRingCount = (int)_numResWizardsRing.Value,
                 SideboardWizardsRingCount = (int)_numSideWizardsRing.Value,
-                ExcludedRingRoles = [.. Enumerable.Range(0, _clbRingRoles.Items.Count)
-                    .Where(i => !_clbRingRoles.GetItemChecked(i))
-                    .Select(i => _clbRingRoles.Items[i]?.ToString() ?? string.Empty)
-                    .Where(s => !string.IsNullOrWhiteSpace(s))],
+                ExcludedRingRoles = GetExcludedGridTags(_dgvRingRoles),
+                PrioritizedRingRoles = [.. GetPrioritizedGridTags(_dgvRingRoles)],
 
                 ResourcePalantirCount = (int)_numResPalantiri.Value,
                 SideboardPalantirCount = (int)_numSidePalantiri.Value,
                 ResourceAllowPalantirUseCount = (int)_numResAllowPalantirUse.Value,
                 SideboardAllowPalantirUseCount = (int)_numSideAllowPalantirUse.Value,
-                ExcludedPalantirRoles = [.. Enumerable.Range(0, _clbPalantirRoles.Items.Count)
-                    .Where(i => !_clbPalantirRoles.GetItemChecked(i))
-                    .Select(i => _clbPalantirRoles.Items[i]?.ToString() ?? string.Empty)
-                    .Where(s => !string.IsNullOrWhiteSpace(s))],
+                ExcludedPalantirRoles = GetExcludedGridTags(_dgvPalantirRoles),
+                PrioritizedPalantirRoles = [.. GetPrioritizedGridTags(_dgvPalantirRoles)],
 
                 ResourceQuestCount = (int)_numResourceQuests.Value,
                 SideboardQuestCount = (int)_numSideboardQuests.Value,
                 AutoDraftOneRingPackage = _chkAutoDraftOneRingPackage.Checked,
-                ExcludedQuestRoles = [.. Enumerable.Range(0, _clbQuestRoles.Items.Count)
-                    .Where(i => !_clbQuestRoles.GetItemChecked(i))
-                    .Select(i => _clbQuestRoles.Items[i]?.ToString() ?? string.Empty)
-                    .Where(s => !string.IsNullOrWhiteSpace(s))],
+                ExcludedQuestRoles = GetExcludedGridTags(_dgvQuestRoles),
+                PrioritizedQuestRoles = [.. GetPrioritizedGridTags(_dgvQuestRoles)],
 
                 ResourceGatesOfMorningCount = (int)_numResGatesOfMorning.Value,
                 SideboardGatesOfMorningCount = (int)_numSideGatesOfMorning.Value,
                 ResourceTwilightCount = (int)_numResTwilight.Value,
                 SideboardTwilightCount = (int)_numSideTwilight.Value,
                 SideboardResourceEventCount = (int)_numSideboardResourceEvents.Value,
-                ExcludedResourceEventRoles = [.. Enumerable.Range(0, _clbResourceEventRoles.Items.Count)
-                    .Where(i => !_clbResourceEventRoles.GetItemChecked(i))
-                    .Select(i => _clbResourceEventRoles.Items[i]?.ToString() ?? string.Empty)
-                    .Where(s => !string.IsNullOrWhiteSpace(s))],
+                ExcludedResourceEventRoles = GetExcludedGridTags(_dgvResourceEventRoles),
+                PrioritizedResourceEventRoles = [.. GetPrioritizedGridTags(_dgvResourceEventRoles)],
 
                 TailorHazardsToCurrentDeck = _chkTailorHazardsToCurrentDeck.Checked,
                 HazardNazgulCount = (int)_numHazNazgul.Value,
@@ -1233,10 +1254,8 @@ namespace MECCG_Deck_Builder
                 SideboardStandardCreatureCount = (int)_numSideStandardCreatures.Value,
                 HazardDualCreatureCount = (int)_numHazDualCreatures.Value,
                 SideboardDualCreatureCount = (int)_numSideDualCreatures.Value,
-                ExcludedCreatureSpecies = [.. Enumerable.Range(0, _clbCreatureSpecies.Items.Count)
-                    .Where(i => !_clbCreatureSpecies.GetItemChecked(i))
-                    .Select(i => _clbCreatureSpecies.Items[i]?.ToString() ?? string.Empty)
-                    .Where(s => !string.IsNullOrWhiteSpace(s))],
+                ExcludedCreatureSpecies = GetExcludedGridTags(_dgvCreatureSpecies),
+                PrioritizedCreatureSpecies = [.. GetPrioritizedGridTags(_dgvCreatureSpecies)],
                 SelectedCreatureRegionTypes = [.. _clbCreatureRegionTypes.CheckedItems.Cast<string>()],
                 SelectedCreatureSiteTypes = [.. _clbCreatureSiteTypes.CheckedItems.Cast<string>()],
 
@@ -1245,10 +1264,8 @@ namespace MECCG_Deck_Builder
                 HazardTwilightCount = (int)_numHazTwilight.Value,
                 SideboardHazardTwilightCount = (int)_numSideHazTwilight.Value,
                 SideboardHazardEventCount = (int)_numSideboardHazardEvents.Value,
-                ExcludedHazardEventRoles = [.. Enumerable.Range(0, _clbHazardEventRoles.Items.Count)
-                    .Where(i => !_clbHazardEventRoles.GetItemChecked(i))
-                    .Select(i => _clbHazardEventRoles.Items[i]?.ToString() ?? string.Empty)
-                    .Where(s => !string.IsNullOrWhiteSpace(s))],
+                ExcludedHazardEventRoles = GetExcludedGridTags(_dgvHazardEventRoles),
+                PrioritizedHazardEventRoles = [.. GetPrioritizedGridTags(_dgvHazardEventRoles)],
                 SelectedHazardEventRegionTypes = [.. _clbHazardEventRegionTypes.CheckedItems.Cast<string>()],
                 SelectedHazardEventSiteTypes = [.. _clbHazardEventSiteTypes.CheckedItems.Cast<string>()]
             };
@@ -1316,6 +1333,8 @@ namespace MECCG_Deck_Builder
             }
 
             _numDecksBeforeCouncil.Value = Math.Clamp(config.DecksBeforeCouncil, (int)_numDecksBeforeCouncil.Minimum, (int)_numDecksBeforeCouncil.Maximum);
+            SetComboSelection(_cmbDraftVariety, config.DraftVariety);
+            if (_cmbDraftVariety.SelectedIndex < 0) _cmbDraftVariety.SelectedIndex = 0;
 
             _numResourceFactions.Value = Math.Clamp(config.ResourceFactionCount, (int)_numResourceFactions.Minimum, (int)_numResourceFactions.Maximum);
             _numSideboardFactions.Value = Math.Clamp(config.SideboardFactionCount, (int)_numSideboardFactions.Minimum, (int)_numSideboardFactions.Maximum);
@@ -1335,13 +1354,9 @@ namespace MECCG_Deck_Builder
             _numResourceSpecialItems.Value = Math.Clamp(config.ResourceSpecialItemCount, (int)_numResourceSpecialItems.Minimum, (int)_numResourceSpecialItems.Maximum);
             _numSideboardSpecialItems.Value = Math.Clamp(config.SideboardSpecialItemCount, (int)_numSideboardSpecialItems.Minimum, (int)_numSideboardSpecialItems.Maximum);
 
-            PopulateItemRolesChecklist();
-            var excludedRoles = new HashSet<string>(config.ExcludedItemRoles ?? [], StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < _clbItemRoles.Items.Count; i++)
-            {
-                string roleName = _clbItemRoles.Items[i]?.ToString() ?? string.Empty;
-                _clbItemRoles.SetItemChecked(i, !excludedRoles.Contains(roleName));
-            }
+            PopulateItemRolesChecklist(
+                new HashSet<string>(config.ExcludedItemRoles ?? [], StringComparer.OrdinalIgnoreCase),
+                new HashSet<string>(config.PrioritizedItemRoles ?? [], StringComparer.OrdinalIgnoreCase));
 
             _numResGoldRings.Value = Math.Clamp(config.ResourceGoldRingCount, (int)_numResGoldRings.Minimum, (int)_numResGoldRings.Maximum);
             _numSideGoldRings.Value = Math.Clamp(config.SideboardGoldRingCount, (int)_numSideGoldRings.Minimum, (int)_numSideGoldRings.Maximum);
@@ -1360,38 +1375,26 @@ namespace MECCG_Deck_Builder
             _numResWizardsRing.Value = Math.Clamp(config.ResourceWizardsRingCount, (int)_numResWizardsRing.Minimum, (int)_numResWizardsRing.Maximum);
             _numSideWizardsRing.Value = Math.Clamp(config.SideboardWizardsRingCount, (int)_numSideWizardsRing.Minimum, (int)_numSideWizardsRing.Maximum);
 
-            PopulateRingRolesChecklist();
-            var excludedRingRoles = new HashSet<string>(config.ExcludedRingRoles ?? [], StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < _clbRingRoles.Items.Count; i++)
-            {
-                string roleName = _clbRingRoles.Items[i]?.ToString() ?? string.Empty;
-                _clbRingRoles.SetItemChecked(i, !excludedRingRoles.Contains(roleName));
-            }
+            PopulateRingRolesChecklist(
+                new HashSet<string>(config.ExcludedRingRoles ?? [], StringComparer.OrdinalIgnoreCase),
+                new HashSet<string>(config.PrioritizedRingRoles ?? [], StringComparer.OrdinalIgnoreCase));
 
             _numResPalantiri.Value = Math.Clamp(config.ResourcePalantirCount, (int)_numResPalantiri.Minimum, (int)_numResPalantiri.Maximum);
             _numSidePalantiri.Value = Math.Clamp(config.SideboardPalantirCount, (int)_numSidePalantiri.Minimum, (int)_numSidePalantiri.Maximum);
             _numResAllowPalantirUse.Value = Math.Clamp(config.ResourceAllowPalantirUseCount, (int)_numResAllowPalantirUse.Minimum, (int)_numResAllowPalantirUse.Maximum);
             _numSideAllowPalantirUse.Value = Math.Clamp(config.SideboardAllowPalantirUseCount, (int)_numSideAllowPalantirUse.Minimum, (int)_numSideAllowPalantirUse.Maximum);
 
-            PopulatePalantirRolesChecklist();
-            var excludedPalantirRoles = new HashSet<string>(config.ExcludedPalantirRoles ?? [], StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < _clbPalantirRoles.Items.Count; i++)
-            {
-                string roleName = _clbPalantirRoles.Items[i]?.ToString() ?? string.Empty;
-                _clbPalantirRoles.SetItemChecked(i, !excludedPalantirRoles.Contains(roleName));
-            }
+            PopulatePalantirRolesChecklist(
+                new HashSet<string>(config.ExcludedPalantirRoles ?? [], StringComparer.OrdinalIgnoreCase),
+                new HashSet<string>(config.PrioritizedPalantirRoles ?? [], StringComparer.OrdinalIgnoreCase));
 
             _numResourceQuests.Value = Math.Clamp(config.ResourceQuestCount, (int)_numResourceQuests.Minimum, (int)_numResourceQuests.Maximum);
             _numSideboardQuests.Value = Math.Clamp(config.SideboardQuestCount, (int)_numSideboardQuests.Minimum, (int)_numSideboardQuests.Maximum);
             _chkAutoDraftOneRingPackage.Checked = config.AutoDraftOneRingPackage;
 
-            PopulateQuestRolesChecklist();
-            var excludedQuestRoles = new HashSet<string>(config.ExcludedQuestRoles ?? [], StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < _clbQuestRoles.Items.Count; i++)
-            {
-                string roleName = _clbQuestRoles.Items[i]?.ToString() ?? string.Empty;
-                _clbQuestRoles.SetItemChecked(i, !excludedQuestRoles.Contains(roleName));
-            }
+            PopulateQuestRolesChecklist(
+                new HashSet<string>(config.ExcludedQuestRoles ?? [], StringComparer.OrdinalIgnoreCase),
+                new HashSet<string>(config.PrioritizedQuestRoles ?? [], StringComparer.OrdinalIgnoreCase));
 
             _numResGatesOfMorning.Value = Math.Clamp(config.ResourceGatesOfMorningCount, (int)_numResGatesOfMorning.Minimum, (int)_numResGatesOfMorning.Maximum);
             _numSideGatesOfMorning.Value = Math.Clamp(config.SideboardGatesOfMorningCount, (int)_numSideGatesOfMorning.Minimum, (int)_numSideGatesOfMorning.Maximum);
@@ -1399,13 +1402,9 @@ namespace MECCG_Deck_Builder
             _numSideTwilight.Value = Math.Clamp(config.SideboardTwilightCount, (int)_numSideTwilight.Minimum, (int)_numSideTwilight.Maximum);
             _numSideboardResourceEvents.Value = Math.Clamp(config.SideboardResourceEventCount, (int)_numSideboardResourceEvents.Minimum, (int)_numSideboardResourceEvents.Maximum);
 
-            PopulateResourceEventRolesChecklist();
-            var excludedEventRoles = new HashSet<string>(config.ExcludedResourceEventRoles ?? [], StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < _clbResourceEventRoles.Items.Count; i++)
-            {
-                string roleName = _clbResourceEventRoles.Items[i]?.ToString() ?? string.Empty;
-                _clbResourceEventRoles.SetItemChecked(i, !excludedEventRoles.Contains(roleName));
-            }
+            PopulateResourceEventRolesChecklist(
+                new HashSet<string>(config.ExcludedResourceEventRoles ?? [], StringComparer.OrdinalIgnoreCase),
+                new HashSet<string>(config.PrioritizedResourceEventRoles ?? [], StringComparer.OrdinalIgnoreCase));
 
             _chkTailorHazardsToCurrentDeck.Checked = config.TailorHazardsToCurrentDeck;
             _numHazNazgul.Value = Math.Clamp(config.HazardNazgulCount, (int)_numHazNazgul.Minimum, (int)_numHazNazgul.Maximum);
@@ -1417,13 +1416,9 @@ namespace MECCG_Deck_Builder
             _numHazDualCreatures.Value = Math.Clamp(config.HazardDualCreatureCount, (int)_numHazDualCreatures.Minimum, (int)_numHazDualCreatures.Maximum);
             _numSideDualCreatures.Value = Math.Clamp(config.SideboardDualCreatureCount, (int)_numSideDualCreatures.Minimum, (int)_numSideDualCreatures.Maximum);
 
-            PopulateCreatureSpeciesChecklist();
-            var excludedSpecies = new HashSet<string>(config.ExcludedCreatureSpecies ?? [], StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < _clbCreatureSpecies.Items.Count; i++)
-            {
-                string speciesName = _clbCreatureSpecies.Items[i]?.ToString() ?? string.Empty;
-                _clbCreatureSpecies.SetItemChecked(i, !excludedSpecies.Contains(speciesName));
-            }
+            PopulateCreatureSpeciesChecklist(
+                new HashSet<string>(config.ExcludedCreatureSpecies ?? [], StringComparer.OrdinalIgnoreCase),
+                new HashSet<string>(config.PrioritizedCreatureSpecies ?? [], StringComparer.OrdinalIgnoreCase));
 
             if (config.SelectedCreatureRegionTypes != null)
             {
@@ -1449,13 +1444,9 @@ namespace MECCG_Deck_Builder
             _numSideHazTwilight.Value = Math.Clamp(config.SideboardHazardTwilightCount, (int)_numSideHazTwilight.Minimum, (int)_numSideHazTwilight.Maximum);
             _numSideboardHazardEvents.Value = Math.Clamp(config.SideboardHazardEventCount, (int)_numSideboardHazardEvents.Minimum, (int)_numSideboardHazardEvents.Maximum);
 
-            PopulateHazardEventRolesChecklist();
-            var excludedHazEventRoles = new HashSet<string>(config.ExcludedHazardEventRoles ?? [], StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < _clbHazardEventRoles.Items.Count; i++)
-            {
-                string roleName = _clbHazardEventRoles.Items[i]?.ToString() ?? string.Empty;
-                _clbHazardEventRoles.SetItemChecked(i, !excludedHazEventRoles.Contains(roleName));
-            }
+            PopulateHazardEventRolesChecklist(
+                new HashSet<string>(config.ExcludedHazardEventRoles ?? [], StringComparer.OrdinalIgnoreCase),
+                new HashSet<string>(config.PrioritizedHazardEventRoles ?? [], StringComparer.OrdinalIgnoreCase));
 
             if (config.SelectedHazardEventRegionTypes != null)
             {
@@ -1797,7 +1788,7 @@ namespace MECCG_Deck_Builder
 
             // --- Tab 7 (Items) ---
             int totalRequestedItems = (int)_numPoolMinorItems.Value + resItems + sideItems;
-            if (totalRequestedItems > 0 && _clbItemRoles.Items.Count > 0 && _clbItemRoles.CheckedItems.Count == 0)
+            if (totalRequestedItems > 0 && HasAnyGridRows(_dgvItemRoles) && GetCheckedGridTags(_dgvItemRoles).Count == 0)
             {
                 hasItemError = true;
                 SetRichPlainStatus(_rtbItemStatus, "⚠ At least one Role must be checked under Role when drafting items.", Color.Firebrick, FontStyle.Bold);
@@ -1837,7 +1828,7 @@ namespace MECCG_Deck_Builder
                 hasRingsError = true;
                 SetRichPlainStatus(_rtbRingsStatus, "⚠ The One Ring is Unique: combined Resources + Sideboard count cannot exceed 1.", Color.Firebrick, FontStyle.Bold);
             }
-            else if (totalRequestedSpecialRings > 0 && _clbRingRoles.Items.Count > 0 && _clbRingRoles.CheckedItems.Count == 0)
+            else if (totalRequestedSpecialRings > 0 && HasAnyGridRows(_dgvRingRoles) && GetCheckedGridTags(_dgvRingRoles).Count == 0)
             {
                 hasRingsError = true;
                 SetRichPlainStatus(_rtbRingsStatus, "⚠ At least one Role must be checked under Special Ring Role when drafting Special Rings.", Color.Firebrick, FontStyle.Bold);
@@ -1867,7 +1858,7 @@ namespace MECCG_Deck_Builder
 
             // --- Tab 9 (Palantiri) ---
             int totalRequestedPalantiri = (int)_numResPalantiri.Value + (int)_numSidePalantiri.Value;
-            if (totalRequestedPalantiri > 0 && _clbPalantirRoles.Items.Count > 0 && _clbPalantirRoles.CheckedItems.Count == 0)
+            if (totalRequestedPalantiri > 0 && HasAnyGridRows(_dgvPalantirRoles) && GetCheckedGridTags(_dgvPalantirRoles).Count == 0)
             {
                 hasPalantirError = true;
                 SetRichPlainStatus(_rtbPalantiriStatus, "⚠ At least one Role must be checked under Role when drafting Palantíri.", Color.Firebrick, FontStyle.Bold);
@@ -1896,7 +1887,7 @@ namespace MECCG_Deck_Builder
 
             // --- Tab 10 (Quests) ---
             int totalRequestedQuests = resQuests + sideQuests;
-            if (totalRequestedQuests > 0 && _clbQuestRoles.Items.Count > 0 && _clbQuestRoles.CheckedItems.Count == 0)
+            if (totalRequestedQuests > 0 && HasAnyGridRows(_dgvQuestRoles) && GetCheckedGridTags(_dgvQuestRoles).Count == 0)
             {
                 hasQuestsError = true;
                 SetRichPlainStatus(_rtbQuestsStatus, "⚠ At least one Role must be checked under Role when drafting quests.", Color.Firebrick, FontStyle.Bold);
@@ -1939,7 +1930,7 @@ namespace MECCG_Deck_Builder
                 hasResourceEventsError = true;
                 SetRichPlainStatus(_rtbResourceEventsStatus, "⚠ Twilight is non-unique: combined Resources + Sideboard count cannot exceed 3.", Color.Firebrick, FontStyle.Bold);
             }
-            else if (needsAutoEvents && _clbResourceEventRoles.Items.Count > 0 && _clbResourceEventRoles.CheckedItems.Count == 0)
+            else if (needsAutoEvents && HasAnyGridRows(_dgvResourceEventRoles) && GetCheckedGridTags(_dgvResourceEventRoles).Count == 0)
             {
                 hasResourceEventsError = true;
                 SetRichPlainStatus(_rtbResourceEventsStatus, "⚠ At least one Role must be checked under Role to auto-fill Resource Events.", Color.Firebrick, FontStyle.Bold);
@@ -1980,7 +1971,7 @@ namespace MECCG_Deck_Builder
                     Color.Firebrick,
                     FontStyle.Bold);
             }
-            else if (totalNonNazgulRequested > 0 && _clbCreatureSpecies.Items.Count > 0 && _clbCreatureSpecies.CheckedItems.Count == 0)
+            else if (totalNonNazgulRequested > 0 && HasAnyGridRows(_dgvCreatureSpecies) && GetCheckedGridTags(_dgvCreatureSpecies).Count == 0)
             {
                 hasCreaturesError = true;
                 SetRichPlainStatus(
@@ -2040,7 +2031,7 @@ namespace MECCG_Deck_Builder
                 hasHazardEventsError = true;
                 SetRichPlainStatus(_rtbHazardEventsStatus, $"⚠ Twilight is non-unique: combined Resources + Hazards + Sideboard count ({combinedTwiTotal}) cannot exceed 3.", Color.Firebrick, FontStyle.Bold);
             }
-            else if ((hazAutoTarget > 0 || sideHazAuto > 0) && _clbHazardEventRoles.Items.Count > 0 && _clbHazardEventRoles.CheckedItems.Count == 0)
+            else if ((hazAutoTarget > 0 || sideHazAuto > 0) && HasAnyGridRows(_dgvHazardEventRoles) && GetCheckedGridTags(_dgvHazardEventRoles).Count == 0)
             {
                 hasHazardEventsError = true;
                 SetRichPlainStatus(_rtbHazardEventsStatus, "⚠ At least one Role must be checked under Role to auto-fill Hazard Events.", Color.Firebrick, FontStyle.Bold);
