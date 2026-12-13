@@ -12,7 +12,7 @@ namespace MECCG_Deck_Builder
         private static readonly string[] HeroHavens = ["Rivendell", "Lórien", "Grey Havens", "Edhellond"];
 
         private const string StarterIdleStatusText =
-            "Total Mind limit: <= 20.\n" +
+            "Total Mind limit: <= 20. Optional Company Minimums allow overlapping traits (e.g. a Hobbit Warrior counts toward both).\n" +
             "Starting characters prioritize: 1) drafted region group (including local havens), 2) any matching character.";
 
         private const string TheaterIdleStatusText =
@@ -190,24 +190,19 @@ namespace MECCG_Deck_Builder
             var grpStarterGrid = new GroupBox
             {
                 Text = "Starting Characters (Pool - Up to 5, Total Mind <= 20)",
-                Location = new Point(16, 16),
-                Size = new Size(810, 234)
+                Location = new Point(16, 12),
+                Size = new Size(810, 200)
             };
 
             BuildCharacterGrid(
                 grpStarterGrid,
                 _starterRows,
                 5,
-                46,
-                36,
+                42,
+                30,
                 ValidateWorkbenchReadiness,
                 ValidateWorkbenchReadiness,
-                startX: 16,
-                col1Width: 165,
-                col2Width: 165,
-                col3Width: 165,
-                col4Width: 165,
-                colGap: 20);
+                includeBackupColumn: true);
 
             foreach (var row in _starterRows)
             {
@@ -215,9 +210,21 @@ namespace MECCG_Deck_Builder
                 row.TxtDI.Text = "<=4";
             }
 
+            var grpStarterMinimums = BuildMinimumsGroupBox(
+                "Company Minimums (Across Starting Pool - Overlapping Traits Allowed)",
+                16,
+                220,
+                810,
+                98,
+                maxPerItem: 5,
+                _starterMinSpecies,
+                _starterMinSkills,
+                _starterMinSpeciesLabels,
+                _starterMinSkillLabels);
+
             GroupBox grpStarterStatus;
-            (grpStarterStatus, _rtbStarterStatus) = CreateStatusGroupBox(16, 260, 810, 230, StarterIdleStatusText);
-            tabStarter.Controls.AddRange([grpStarterGrid, grpStarterStatus]);
+            (grpStarterStatus, _rtbStarterStatus) = CreateStatusGroupBox(16, 326, 810, 336, StarterIdleStatusText);
+            tabStarter.Controls.AddRange([grpStarterGrid, grpStarterMinimums, grpStarterStatus]);
 
             return tabStarter;
         }
@@ -300,59 +307,211 @@ namespace MECCG_Deck_Builder
                 lblWiz2Dest, _cmbWizard2Dest
             ]);
 
-            var grpRecruits = new GroupBox
+            _grpRecruits = new GroupBox
             {
-                Text = "Play Deck Characters (Resources - Up to 10)",
+                Text = "Play Deck Characters (Resources - 0/10)",
                 Location = new Point(16, 94),
-                Size = new Size(810, 288)
+                Size = new Size(810, 198)
             };
 
             BuildCharacterGrid(
-                grpRecruits,
+                _grpRecruits,
                 _recruitRows,
-                10,
+                5,
                 40,
                 24,
                 ValidateWorkbenchReadiness,
                 ValidateWorkbenchReadiness,
-                startX: 16,
-                col1Width: 165,
-                col2Width: 165,
-                col3Width: 165,
-                col4Width: 165,
-                colGap: 20);
+                includeBackupColumn: false);
+
+            var lblOpenRecruits = new Label
+            {
+                Text = "Open Recruits (Any):",
+                Location = new Point(16, 169),
+                Size = new Size(138, 20)
+            };
+            _numOpenRecruits = new NumericUpDown
+            {
+                Location = new Point(158, 166),
+                Size = new Size(54, 23),
+                Minimum = 0,
+                Maximum = 10,
+                Value = 0
+            };
+            _numOpenRecruits.ValueChanged += (s, e) => ValidateWorkbenchReadiness();
+            _toolTip.SetToolTip(
+                _numOpenRecruits,
+                "Additional unrestricted Play Deck recruits (combined with Starting Company Backups & active rows, max 10 total).\n" +
+                "Ideal when pairing with Company Minimums without filling separate rows.");
+
+            var lblOpenRecruitsHint = new Label
+            {
+                Text = "extra unrestricted Play Deck recruits (combined with Backups && active rows, max 10 total).",
+                Location = new Point(222, 169),
+                Size = new Size(572, 20),
+                ForeColor = Color.DimGray
+            };
+
+            _grpRecruits.Controls.AddRange([lblOpenRecruits, _numOpenRecruits, lblOpenRecruitsHint]);
+
+            var grpRecruitMinimums = BuildMinimumsGroupBox(
+                "Company Minimums (Play Deck / Resources Only - Overlapping Traits Allowed)",
+                16,
+                298,
+                810,
+                96,
+                maxPerItem: 10,
+                _recruitMinSpecies,
+                _recruitMinSkills,
+                _recruitMinSpeciesLabels,
+                _recruitMinSkillLabels);
 
             var grpReserves = new GroupBox
             {
                 Text = "Sideboard Characters (Sideboard - Up to 3)",
-                Location = new Point(16, 388),
-                Size = new Size(810, 120)
+                Location = new Point(16, 400),
+                Size = new Size(810, 114)
             };
 
             BuildCharacterGrid(
                 grpReserves,
                 _reserveRows,
                 3,
-                40,
+                38,
                 24,
                 ValidateWorkbenchReadiness,
                 ValidateWorkbenchReadiness,
-                startX: 16,
-                col1Width: 165,
-                col2Width: 165,
-                col3Width: 165,
-                col4Width: 165,
-                colGap: 20);
+                includeBackupColumn: false);
 
             GroupBox grpRecruitStatus;
-            (grpRecruitStatus, _rtbRecruitStatus) = CreateStatusGroupBox(16, 514, 810, 150);
+            (grpRecruitStatus, _rtbRecruitStatus) = CreateStatusGroupBox(16, 520, 810, 144);
 
-            tabRecruits.Controls.AddRange([grpWizards, grpRecruits, grpReserves, grpRecruitStatus]);
+            tabRecruits.Controls.AddRange([grpWizards, _grpRecruits, grpRecruitMinimums, grpReserves, grpRecruitStatus]);
 
             return tabRecruits;
         }
 
-        private static void BuildCharacterGrid(
+        private GroupBox BuildMinimumsGroupBox(
+            string title,
+            int x,
+            int y,
+            int width,
+            int height,
+            int maxPerItem,
+            Dictionary<string, NumericUpDown> speciesInputs,
+            Dictionary<string, NumericUpDown> skillInputs,
+            Dictionary<string, Label> speciesLabels,
+            Dictionary<string, Label> skillLabels)
+        {
+            var grp = new GroupBox
+            {
+                Text = title,
+                Location = new Point(x, y),
+                Size = new Size(width, height)
+            };
+
+            string[] speciesList = ["Dwarf", "Dúnadan", "Elf", "Hobbit", "Man"];
+            string[] skillList = ["Diplomat", "Ranger", "Sage", "Scout", "Warrior"];
+
+            int colWidth = 156;
+            int row1Y = 26;
+            int row2Y = 58;
+
+            for (int i = 0; i < speciesList.Length; i++)
+            {
+                string sp = speciesList[i];
+                int colX = 16 + (i * colWidth);
+
+                var lbl = new Label
+                {
+                    Text = $"{sp} (0):",
+                    Location = new Point(colX, row1Y + 3),
+                    Size = new Size(96, 18),
+                    UseMnemonic = false
+                };
+                var nud = new NumericUpDown
+                {
+                    Location = new Point(colX + 98, row1Y),
+                    Size = new Size(48, 23),
+                    Minimum = 0,
+                    Maximum = maxPerItem,
+                    Value = 0
+                };
+                nud.ValueChanged += (s, e) => ValidateWorkbenchReadiness();
+                _toolTip.SetToolTip(nud, $"Minimum number of {sp} characters across this section (0-{maxPerItem}). Overlapping traits allowed.");
+
+                speciesLabels[sp] = lbl;
+                speciesInputs[sp] = nud;
+                grp.Controls.AddRange([lbl, nud]);
+            }
+
+            for (int i = 0; i < skillList.Length; i++)
+            {
+                string sk = skillList[i];
+                int colX = 16 + (i * colWidth);
+
+                var lbl = new Label
+                {
+                    Text = $"{sk} (0):",
+                    Location = new Point(colX, row2Y + 3),
+                    Size = new Size(96, 18),
+                    UseMnemonic = false
+                };
+                var nud = new NumericUpDown
+                {
+                    Location = new Point(colX + 98, row2Y),
+                    Size = new Size(48, 23),
+                    Minimum = 0,
+                    Maximum = maxPerItem,
+                    Value = 0
+                };
+                nud.ValueChanged += (s, e) => ValidateWorkbenchReadiness();
+                _toolTip.SetToolTip(nud, $"Minimum number of {sk} characters across this section (0-{maxPerItem}). Multi-skill characters count toward each matching skill.");
+
+                skillLabels[sk] = lbl;
+                skillInputs[sk] = nud;
+                grp.Controls.AddRange([lbl, nud]);
+            }
+
+            return grp;
+        }
+
+        private void UpdateCharacterMinimumsAvailabilityCounts()
+        {
+            if (_starterMinSpeciesLabels.Count == 0 && _recruitMinSpeciesLabels.Count == 0) return;
+
+            var activeSets = _getActiveSets();
+            var distinctChars = _catalog.Cards
+                .Where(c =>
+                    string.Equals(c.Primary, "Character", StringComparison.OrdinalIgnoreCase) &&
+                    !IsAvatar(c) &&
+                    (activeSets.Count == 0 || activeSets.Contains(c.Set)))
+                .GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First())
+                .ToList();
+
+            foreach (var sp in _starterMinSpeciesLabels.Keys.ToList())
+            {
+                int count = distinctChars.Count(c => CardFilterService.MatchesCardnumCriterion(c, "Race", sp));
+                _starterMinSpeciesLabels[sp].Text = $"{sp} ({count}):";
+                if (_recruitMinSpeciesLabels.TryGetValue(sp, out var recLbl))
+                {
+                    recLbl.Text = $"{sp} ({count}):";
+                }
+            }
+
+            foreach (var sk in _starterMinSkillLabels.Keys.ToList())
+            {
+                int count = distinctChars.Count(c => CardFilterService.MatchesCardnumCriterion(c, "Skill", sk));
+                _starterMinSkillLabels[sk].Text = $"{sk} ({count}):";
+                if (_recruitMinSkillLabels.TryGetValue(sk, out var recLbl))
+                {
+                    recLbl.Text = $"{sk} ({count}):";
+                }
+            }
+        }
+
+        private void BuildCharacterGrid(
             Control page,
             List<CharacterRowControls> rowList,
             int count,
@@ -360,35 +519,67 @@ namespace MECCG_Deck_Builder
             int rowSpacing,
             Action onRowChanged,
             Action onTextFieldExit = null,
-            int startX = 16,
-            int col1Width = 145,
-            int col2Width = 145,
-            int col3Width = 145,
-            int col4Width = 135,
-            int colGap = 12)
+            bool includeBackupColumn = false)
         {
+            const int startX = 16;
+            const int colGap = 12;
+            const int skillWidth = 114;
+            const int speciesWidth = 114;
+            const int mindWidth = 94;
+            const int diWidth = 84;
+            const int prowessWidth = 94;
+            const int bodyWidth = 90;
+            const int backupWidth = 64;
+
             int x1 = startX;
-            int x2 = x1 + col1Width + colGap;
-            int x3 = x2 + col2Width + colGap;
-            int x4 = x3 + col3Width + colGap;
-            int xClear = x4 + col4Width + Math.Min(colGap, 16);
+            int x2 = x1 + skillWidth + colGap;
+            int x3 = x2 + speciesWidth + colGap;
+            int x4 = x3 + mindWidth + colGap;
+            int x5 = x4 + diWidth + colGap;
+            int x6 = x5 + prowessWidth + colGap;
+            int x7 = x6 + bodyWidth + colGap;
+            int xClear = includeBackupColumn ? (x7 + backupWidth + colGap) : x7;
 
-            var lblHdrSkill = new Label { Text = "Skill Focus", Location = new Point(x1, startY - 20), Size = new Size(col1Width, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-            var lblHdrRace = new Label { Text = "Species / Race", Location = new Point(x2, startY - 20), Size = new Size(col2Width, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-            var lblHdrMind = new Label { Text = "Mind (e.g. <=3, 2-4)", Location = new Point(x3, startY - 20), Size = new Size(col3Width, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-            var lblHdrDI = new Label { Text = "DI (e.g. <=4)", Location = new Point(x4, startY - 20), Size = new Size(col4Width, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
+            var headerFont = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+            var lblHdrSkill = new Label { Text = "Skill Focus", Location = new Point(x1, startY - 20), Size = new Size(skillWidth, 18), Font = headerFont };
+            var lblHdrRace = new Label { Text = "Species / Race", Location = new Point(x2, startY - 20), Size = new Size(speciesWidth, 18), Font = headerFont };
+            var lblHdrMind = new Label { Text = "Mind", Location = new Point(x3, startY - 20), Size = new Size(mindWidth, 18), Font = headerFont };
+            var lblHdrDI = new Label { Text = "DI", Location = new Point(x4, startY - 20), Size = new Size(diWidth, 18), Font = headerFont };
+            var lblHdrProwess = new Label { Text = "Prowess", Location = new Point(x5, startY - 20), Size = new Size(prowessWidth, 18), Font = headerFont };
+            var lblHdrBody = new Label { Text = "Body", Location = new Point(x6, startY - 20), Size = new Size(bodyWidth, 18), Font = headerFont };
 
-            page.Controls.AddRange([lblHdrSkill, lblHdrRace, lblHdrMind, lblHdrDI]);
+            _toolTip.SetToolTip(lblHdrMind, "Numeric filter or range, e.g. <=3, 2-4, >=6.");
+            _toolTip.SetToolTip(lblHdrDI, "Direct Influence filter, e.g. <=4, >=2.");
+            _toolTip.SetToolTip(lblHdrProwess, "Base Prowess filter or range, e.g. >=5, 3-6.");
+            _toolTip.SetToolTip(lblHdrBody, "Base Body filter or range, e.g. >=8, <=7.");
+
+            page.Controls.AddRange([lblHdrSkill, lblHdrRace, lblHdrMind, lblHdrDI, lblHdrProwess, lblHdrBody]);
+
+            if (includeBackupColumn)
+            {
+                var lblHdrBackup = new Label
+                {
+                    Text = "Backup",
+                    Location = new Point(x7, startY - 20),
+                    Size = new Size(backupWidth, 18),
+                    Font = headerFont,
+                    TextAlign = ContentAlignment.MiddleCenter
+                };
+                _toolTip.SetToolTip(lblHdrBackup, "Check to also draft a distinct backup character matching this row into Play Deck (Resources) on Step 3.");
+                page.Controls.Add(lblHdrBackup);
+            }
 
             for (int i = 0; i < count; i++)
             {
                 int y = startY + (i * rowSpacing);
                 var row = new CharacterRowControls
                 {
-                    CmbSkill = new ComboBox { Location = new Point(x1, y), Size = new Size(col1Width, 23), DropDownStyle = ComboBoxStyle.DropDownList },
-                    CmbSpecies = new ComboBox { Location = new Point(x2, y), Size = new Size(col2Width, 23), DropDownStyle = ComboBoxStyle.DropDownList },
-                    TxtMind = new TextBox { Location = new Point(x3, y), Size = new Size(col3Width, 23) },
-                    TxtDI = new TextBox { Location = new Point(x4, y), Size = new Size(col4Width, 23) },
+                    CmbSkill = new ComboBox { Location = new Point(x1, y), Size = new Size(skillWidth, 23), DropDownStyle = ComboBoxStyle.DropDownList },
+                    CmbSpecies = new ComboBox { Location = new Point(x2, y), Size = new Size(speciesWidth, 23), DropDownStyle = ComboBoxStyle.DropDownList },
+                    TxtMind = new TextBox { Location = new Point(x3, y), Size = new Size(mindWidth, 23) },
+                    TxtDI = new TextBox { Location = new Point(x4, y), Size = new Size(diWidth, 23) },
+                    TxtProwess = new TextBox { Location = new Point(x5, y), Size = new Size(prowessWidth, 23) },
+                    TxtBody = new TextBox { Location = new Point(x6, y), Size = new Size(bodyWidth, 23) },
                     BtnClear = new Button { Text = "✕", Location = new Point(xClear, y - 1), Size = new Size(28, 25), ForeColor = Color.DimGray }
                 };
 
@@ -407,17 +598,39 @@ namespace MECCG_Deck_Builder
                     {
                         row.TxtMind.Leave += (s, e) => onTextFieldExit();
                         row.TxtDI.Leave += (s, e) => onTextFieldExit();
+                        row.TxtProwess.Leave += (s, e) => onTextFieldExit();
+                        row.TxtBody.Leave += (s, e) => onTextFieldExit();
                     }
                     else
                     {
                         row.TxtMind.TextChanged += (s, e) => onRowChanged();
                         row.TxtDI.TextChanged += (s, e) => onRowChanged();
+                        row.TxtProwess.TextChanged += (s, e) => onRowChanged();
+                        row.TxtBody.TextChanged += (s, e) => onRowChanged();
                     }
                 }
                 else if (onTextFieldExit != null)
                 {
                     row.TxtMind.Leave += (s, e) => onTextFieldExit();
                     row.TxtDI.Leave += (s, e) => onTextFieldExit();
+                    row.TxtProwess.Leave += (s, e) => onTextFieldExit();
+                    row.TxtBody.Leave += (s, e) => onTextFieldExit();
+                }
+
+                if (includeBackupColumn)
+                {
+                    row.ChkBackup = new CheckBox
+                    {
+                        Location = new Point(x7 + ((backupWidth - 16) / 2), y + 3),
+                        Size = new Size(18, 18),
+                        Checked = false
+                    };
+                    _toolTip.SetToolTip(row.ChkBackup, "Also draft a distinct character matching this row into Play Deck (Resources) on Step 3.");
+                    if (onRowChanged != null)
+                    {
+                        row.ChkBackup.CheckedChanged += (s, e) => onRowChanged();
+                    }
+                    page.Controls.Add(row.ChkBackup);
                 }
 
                 row.BtnClear.Click += (s, e) =>
@@ -427,7 +640,7 @@ namespace MECCG_Deck_Builder
                 };
 
                 rowList.Add(row);
-                page.Controls.AddRange([row.CmbSkill, row.CmbSpecies, row.TxtMind, row.TxtDI, row.BtnClear]);
+                page.Controls.AddRange([row.CmbSkill, row.CmbSpecies, row.TxtMind, row.TxtDI, row.TxtProwess, row.TxtBody, row.BtnClear]);
             }
         }
 
@@ -1120,10 +1333,7 @@ namespace MECCG_Deck_Builder
                 .Where(h => !string.IsNullOrWhiteSpace(h.Region) && draftedRegions.Contains(h.Region.Trim()))
                 .ToList();
 
-            var tier1PerRow = new List<List<Card>>(activeRows.Count);
-            var tier2PerRow = new List<List<Card>>(activeRows.Count);
-            var allPerRow = new List<List<Card>>(activeRows.Count);
-
+            var slotSpecs = new List<CharacterSlotSpec>(activeRows.Count);
             for (int i = 0; i < activeRows.Count; i++)
             {
                 var t1 = GetCandidatesForCharacterRow(activeRows[i], allCards, activeSets, draftedRegions, localHavens);
@@ -1133,11 +1343,8 @@ namespace MECCG_Deck_Builder
                     .Where(c => !t1Ids.Contains(c.Id))
                     .ToList();
 
-                var combined = new List<Card>(t1.Count + t2.Count);
-                combined.AddRange(t1);
-                combined.AddRange(t2);
-
-                if (combined.Count == 0)
+                int combinedCount = t1.Count + t2.Count;
+                if (combinedCount == 0)
                 {
                     if (!silent)
                     {
@@ -1151,14 +1358,11 @@ namespace MECCG_Deck_Builder
                     return false;
                 }
 
-                tier1PerRow.Add(t1);
-                tier2PerRow.Add(t2);
-                allPerRow.Add(combined);
+                int rowMinMind = t1.Concat(t2).Min(c => ParseCardMind(c.Mind));
+                slotSpecs.Add(new CharacterSlotSpec(i, t1, t2, rowMinMind));
             }
 
-            var minRowMind = allPerRow.Select(list => list.Min(c => ParseCardMind(c.Mind))).ToArray();
-            int minPossibleMindSum = minRowMind.Sum();
-
+            int minPossibleMindSum = slotSpecs.Sum(s => s.MinMind);
             if (minPossibleMindSum > 20)
             {
                 if (!silent)
@@ -1174,6 +1378,13 @@ namespace MECCG_Deck_Builder
                 return false;
             }
 
+            var minSpecies = _starterMinSpecies
+                .Where(kv => kv.Value.Value > 0)
+                .ToDictionary(kv => kv.Key, kv => (int)kv.Value.Value, StringComparer.OrdinalIgnoreCase);
+            var minSkills = _starterMinSkills
+                .Where(kv => kv.Value.Value > 0)
+                .ToDictionary(kv => kv.Key, kv => (int)kv.Value.Value, StringComparer.OrdinalIgnoreCase);
+
             var baseUsedTitles = new HashSet<string>(
                 _deck.Resources.Where(c => string.Equals(c.Primary, "Character", StringComparison.OrdinalIgnoreCase)).Select(c => c.Name)
                 .Concat(_deck.Sideboard.Where(c => string.Equals(c.Primary, "Character", StringComparison.OrdinalIgnoreCase)).Select(c => c.Name)),
@@ -1187,75 +1398,35 @@ namespace MECCG_Deck_Builder
 
             for (int attempt = 0; attempt < 100; attempt++)
             {
-                var rowIndices = Enumerable.Range(0, activeRows.Count)
-                    .OrderBy(_ => Random.Shared.Next())
-                    .ToList();
-
-                var picked = new List<Card>(activeRows.Count);
                 var usedTitles = new HashSet<string>(baseUsedTitles, StringComparer.OrdinalIgnoreCase);
-                int currentMind = 0;
-                int remainingMinMind = minPossibleMindSum;
-
-                int t1Count = 0;
-                int t2Count = 0;
-                bool validPermutation = true;
-
-                foreach (int rowIdx in rowIndices)
+                if (!TryPickQuotaGuidedCharacterGroup(
+                    slotSpecs,
+                    minSpecies,
+                    minSkills,
+                    usedTitles,
+                    maxTotalMind: 20,
+                    allowDuplicateNonUnique: false,
+                    out var picked,
+                    out int t1Count,
+                    out int t2Count))
                 {
-                    remainingMinMind -= minRowMind[rowIdx];
-                    int maxAllowedMind = 20 - currentMind - remainingMinMind;
-
-                    var eligibleT1 = tier1PerRow[rowIdx]
-                        .Where(c => !usedTitles.Contains(c.Name) && ParseCardMind(c.Mind) <= maxAllowedMind)
-                        .ToList();
-
-                    Card chosen = null;
-                    if (eligibleT1.Count > 0)
-                    {
-                        chosen = eligibleT1[Random.Shared.Next(eligibleT1.Count)];
-                        t1Count++;
-                    }
-                    else
-                    {
-                        var eligibleT2 = tier2PerRow[rowIdx]
-                            .Where(c => !usedTitles.Contains(c.Name) && ParseCardMind(c.Mind) <= maxAllowedMind)
-                            .ToList();
-
-                        if (eligibleT2.Count > 0)
-                        {
-                            chosen = eligibleT2[Random.Shared.Next(eligibleT2.Count)];
-                            t2Count++;
-                        }
-                    }
-
-                    if (chosen == null)
-                    {
-                        validPermutation = false;
-                        break;
-                    }
-
-                    picked.Add(chosen);
-                    usedTitles.Add(chosen.Name);
-                    currentMind += ParseCardMind(chosen.Mind);
+                    continue;
                 }
 
                 int score = t1Count;
-                if (validPermutation && currentMind <= 20)
+                if (score > bestScore)
                 {
-                    if (score > bestScore)
-                    {
-                        bestCompany = picked;
-                        bestScore = score;
-                        tiedBestCount = 1;
-                        bestT1Count = t1Count;
-                        bestT2Count = t2Count;
-                    }
-                    else if (score == bestScore && Random.Shared.Next(++tiedBestCount) == 0)
-                    {
-                        bestCompany = picked;
-                        bestT1Count = t1Count;
-                        bestT2Count = t2Count;
-                    }
+                    bestCompany = picked;
+                    bestScore = score;
+                    tiedBestCount = 1;
+                    bestT1Count = t1Count;
+                    bestT2Count = t2Count;
+                }
+                else if (score == bestScore && Random.Shared.Next(++tiedBestCount) == 0)
+                {
+                    bestCompany = picked;
+                    bestT1Count = t1Count;
+                    bestT2Count = t2Count;
                 }
             }
 
@@ -1265,8 +1436,8 @@ namespace MECCG_Deck_Builder
                 {
                     MessageBox.Show(
                         this,
-                        "Unable to find a valid starting company combination totaling 20 Mind or less (after 100 attempts).\n\n" +
-                        "Try broadening skills/species, allowing lower-mind characters (Mind 1–3), or clearing a row.",
+                        "Unable to find a valid starting company combination matching your rows, Company Minimums, and <= 20 Mind limit (after 100 attempts).\n\n" +
+                        "Try broadening filters, lowering Mind thresholds, or reducing Company Minimums.",
                         "Starting Company",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning);
@@ -1300,6 +1471,14 @@ namespace MECCG_Deck_Builder
                 ("Starting Pool:", companyNames)
             };
 
+            var activeMinimumSummaries = minSpecies.Select(kv => $"{kv.Key} >= {kv.Value}")
+                .Concat(minSkills.Select(kv => $"{kv.Key} >= {kv.Value}"))
+                .ToList();
+            if (activeMinimumSummaries.Count > 0)
+            {
+                bullets.Add(("Minimums Met:", string.Join(", ", activeMinimumSummaries)));
+            }
+
             SetRichBulletedStatus(
                 _rtbStarterStatus,
                 $"Drafted {bestCompany.Count} starting {(bestCompany.Count == 1 ? "character" : "characters")} (Total Mind: {finalMind}/20){tierNote}:",
@@ -1311,23 +1490,30 @@ namespace MECCG_Deck_Builder
         {
             int wiz1Count = GetSelectedWizard1Count();
             int wiz2Count = GetSelectedWizard2Count();
+            var backupStarterRows = _starterRows
+                .Select((Row, Index) => (Row, RowNumber: Index + 1))
+                .Where(x => x.Row.IsActive && x.Row.ChkBackup?.Checked == true)
+                .ToList();
             var activeRecruitRows = _recruitRows.Where(r => r.IsActive).ToList();
+            int openRecruitCount = (int)_numOpenRecruits.Value;
             var activeReserveRows = _reserveRows.Where(r => r.IsActive).ToList();
 
-            if (wiz1Count == 0 && wiz2Count == 0 && activeRecruitRows.Count == 0 && activeReserveRows.Count == 0)
+            int totalResourcesRecruits = backupStarterRows.Count + activeRecruitRows.Count + openRecruitCount;
+
+            if (wiz1Count == 0 && wiz2Count == 0 && totalResourcesRecruits == 0 && activeReserveRows.Count == 0)
             {
                 SetRichPlainStatus(_rtbRecruitStatus, "No Wizards or additional characters configured (0 characters drafted).", Color.FromArgb(74, 85, 104), FontStyle.Italic);
                 return true;
             }
 
-            if (activeRecruitRows.Count > 10)
+            if (totalResourcesRecruits > 10)
             {
                 ValidateWorkbenchReadiness();
                 if (!silent)
                 {
                     MessageBox.Show(
                         this,
-                        $"Selection exceeds the 10-character limit for Play Deck Characters ({activeRecruitRows.Count}/10).",
+                        $"Selection exceeds the 10-character limit for Play Deck Characters ({totalResourcesRecruits}/10).",
                         "Wizards & Recruits",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning);
@@ -1395,7 +1581,7 @@ namespace MECCG_Deck_Builder
                 .Where(c => string.Equals(c.Primary, "Site", StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
-            if (allSitesInDeck.Count == 0 && (activeRecruitRows.Count > 0 || activeReserveRows.Count > 0))
+            if (allSitesInDeck.Count == 0 && (totalResourcesRecruits > 0 || activeReserveRows.Count > 0))
             {
                 if (!silent)
                 {
@@ -1415,9 +1601,10 @@ namespace MECCG_Deck_Builder
                     (!string.IsNullOrWhiteSpace(s.Region) && draftedRegions.Contains(s.Region.Trim())))
                 .ToList();
 
-            var rowSpecs = new List<(bool IsReserve, int RowNum, List<Card> Tier1, List<Card> Tier2)>();
+            var resourcesSlotSpecs = new List<CharacterSlotSpec>();
+            var reserveRowSpecs = new List<(int RowNum, List<Card> Tier1, List<Card> Tier2)>();
 
-            void AddRowSpec(CharacterRowControls row, bool isReserve, int rowNum)
+            (List<Card> T1, List<Card> T2) BuildSlotCandidates(CharacterRowControls row)
             {
                 var t1 = tier1Sites.Count > 0
                     ? GetCandidatesForCharacterRow(row, allCards, activeSets, null, tier1Sites)
@@ -1430,35 +1617,103 @@ namespace MECCG_Deck_Builder
                     .Where(c => !t1Ids.Contains(c.Id) && SatisfiesRecruitSiteRequirement(c, allSitesInDeck))
                     .ToList();
 
-                rowSpecs.Add((isReserve, rowNum, t1, t2));
+                return (t1, t2);
+            }
+
+            foreach (var (row, rowNum) in backupStarterRows)
+            {
+                var (t1, t2) = BuildSlotCandidates(row);
+                if (t1.Count == 0 && t2.Count == 0)
+                {
+                    if (!silent)
+                    {
+                        MessageBox.Show(
+                            this,
+                            $"No matching characters found for Starting Company Backup Row {rowNum} whose Site Requirement is satisfied by the drafted Site deck.",
+                            "Wizards & Recruits",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                    }
+                    return false;
+                }
+                resourcesSlotSpecs.Add(new CharacterSlotSpec(resourcesSlotSpecs.Count, t1, t2, 0));
             }
 
             for (int i = 0; i < activeRecruitRows.Count; i++)
             {
-                AddRowSpec(activeRecruitRows[i], false, i + 1);
-            }
-            for (int i = 0; i < activeReserveRows.Count; i++)
-            {
-                AddRowSpec(activeReserveRows[i], true, i + 1);
+                var (t1, t2) = BuildSlotCandidates(activeRecruitRows[i]);
+                if (t1.Count == 0 && t2.Count == 0)
+                {
+                    if (!silent)
+                    {
+                        MessageBox.Show(
+                            this,
+                            $"No matching characters found for Play Deck Character Row {i + 1} whose Site Requirement is satisfied by the drafted Site deck.",
+                            "Wizards & Recruits",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                    }
+                    return false;
+                }
+                resourcesSlotSpecs.Add(new CharacterSlotSpec(resourcesSlotSpecs.Count, t1, t2, 0));
             }
 
-            var emptyRow = rowSpecs.FirstOrDefault(r => r.Tier1.Count == 0 && r.Tier2.Count == 0);
-            if (emptyRow.Tier1 != null)
+            if (openRecruitCount > 0)
             {
-                if (!silent)
+                var openRow = new CharacterRowControls
                 {
-                    string label = emptyRow.IsReserve
-                        ? $"Sideboard Character Row {emptyRow.RowNum}"
-                        : $"Play Deck Character Row {emptyRow.RowNum}";
-                    MessageBox.Show(
-                        this,
-                        $"No matching characters found for {label} whose Site Requirement is satisfied by the drafted Site deck.",
-                        "Wizards & Recruits",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
+                    CmbSkill = new ComboBox { Items = { "Any" }, SelectedIndex = 0 },
+                    CmbSpecies = new ComboBox { Items = { "Any" }, SelectedIndex = 0 },
+                    TxtMind = new TextBox(),
+                    TxtDI = new TextBox(),
+                    TxtProwess = new TextBox(),
+                    TxtBody = new TextBox()
+                };
+                var (openT1, openT2) = BuildSlotCandidates(openRow);
+                if (openT1.Count == 0 && openT2.Count == 0)
+                {
+                    if (!silent)
+                    {
+                        MessageBox.Show(
+                            this,
+                            "No eligible non-Avatar characters found for Open Recruits whose Site Requirement is satisfied by the drafted Site deck.",
+                            "Wizards & Recruits",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                    }
+                    return false;
                 }
-                return false;
+                for (int i = 0; i < openRecruitCount; i++)
+                {
+                    resourcesSlotSpecs.Add(new CharacterSlotSpec(resourcesSlotSpecs.Count, openT1, openT2, 0));
+                }
             }
+
+            for (int i = 0; i < activeReserveRows.Count; i++)
+            {
+                var (t1, t2) = BuildSlotCandidates(activeReserveRows[i]);
+                if (t1.Count == 0 && t2.Count == 0)
+                {
+                    if (!silent)
+                    {
+                        MessageBox.Show(
+                            this,
+                            $"No matching characters found for Sideboard Character Row {i + 1} whose Site Requirement is satisfied by the drafted Site deck.",
+                            "Wizards & Recruits",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                    }
+                    return false;
+                }
+                reserveRowSpecs.Add((i + 1, t1, t2));
+            }
+
+            var recruitMinSpecies = _recruitMinSpecies
+                .Where(kv => kv.Value.Value > 0)
+                .ToDictionary(kv => kv.Key, kv => (int)kv.Value.Value, StringComparer.OrdinalIgnoreCase);
+            var recruitMinSkills = _recruitMinSkills
+                .Where(kv => kv.Value.Value > 0)
+                .ToDictionary(kv => kv.Key, kv => (int)kv.Value.Value, StringComparer.OrdinalIgnoreCase);
 
             List<Card> finalRecruits = null;
             List<Card> finalReserves = null;
@@ -1511,20 +1766,44 @@ namespace MECCG_Deck_Builder
                     usedTitles.Add(wiz2Card.Name);
                 }
 
-                var orderedSpecs = rowSpecs.OrderBy(_ => Random.Shared.Next()).ToList();
+                int resT1 = 0;
+                int resT2 = 0;
+                if (resourcesSlotSpecs.Count > 0)
+                {
+                    if (!TryPickQuotaGuidedCharacterGroup(
+                        resourcesSlotSpecs,
+                        recruitMinSpecies,
+                        recruitMinSkills,
+                        usedTitles,
+                        maxTotalMind: null,
+                        allowDuplicateNonUnique: true,
+                        out var pickedRecruits,
+                        out resT1,
+                        out resT2))
+                    {
+                        lastFailureReason = "Not enough distinct matching characters to satisfy Play Deck Character rows and Resources Company Minimums.";
+                        continue;
+                    }
+                    attemptRecruits.AddRange(pickedRecruits);
+                }
+                else if (recruitMinSpecies.Count > 0 || recruitMinSkills.Count > 0)
+                {
+                    lastFailureReason = "Resources Company Minimums are set with 0 Play Deck Character slots.";
+                    continue;
+                }
 
-                int t1Count = 0;
-                int t2Count = 0;
-                bool failed = false;
+                int resvT1 = 0;
+                int resvT2 = 0;
+                bool failedReserve = false;
 
-                foreach (var (IsReserve, RowNum, Tier1, Tier2) in orderedSpecs)
+                foreach (var (RowNum, Tier1, Tier2) in reserveRowSpecs.OrderBy(_ => Random.Shared.Next()))
                 {
                     var availT1 = Tier1.Where(c => !usedTitles.Contains(c.Name)).ToList();
                     Card chosen = null;
                     if (availT1.Count > 0)
                     {
                         chosen = availT1[Random.Shared.Next(availT1.Count)];
-                        t1Count++;
+                        resvT1++;
                     }
                     else
                     {
@@ -1532,46 +1811,43 @@ namespace MECCG_Deck_Builder
                         if (availT2.Count > 0)
                         {
                             chosen = availT2[Random.Shared.Next(availT2.Count)];
-                            t2Count++;
+                            resvT2++;
                         }
                     }
 
                     if (chosen == null)
                     {
-                        string label = IsReserve ? $"Sideboard Character Row {RowNum}" : $"Play Deck Character Row {RowNum}";
-                        lastFailureReason = $"Not enough distinct matching characters to fill {label}.";
-                        failed = true;
+                        lastFailureReason = $"Not enough distinct matching characters to fill Sideboard Character Row {RowNum}.";
+                        failedReserve = true;
                         break;
                     }
 
-                    if (IsReserve) attemptReserves.Add(chosen);
-                    else attemptRecruits.Add(chosen);
-
+                    attemptReserves.Add(chosen);
                     if (string.Equals(chosen.Unique, "Unique", StringComparison.OrdinalIgnoreCase))
                     {
                         usedTitles.Add(chosen.Name);
                     }
                 }
 
-                int score = t1Count;
-                if (!failed)
+                if (failedReserve) continue;
+
+                int totalT1 = resT1 + resvT1;
+                int totalT2 = resT2 + resvT2;
+                if (totalT1 > bestScore)
                 {
-                    if (score > bestScore)
-                    {
-                        finalRecruits = attemptRecruits;
-                        finalReserves = attemptReserves;
-                        bestScore = score;
-                        tiedBestCount = 1;
-                        bestT1Count = t1Count;
-                        bestT2Count = t2Count;
-                    }
-                    else if (score == bestScore && Random.Shared.Next(++tiedBestCount) == 0)
-                    {
-                        finalRecruits = attemptRecruits;
-                        finalReserves = attemptReserves;
-                        bestT1Count = t1Count;
-                        bestT2Count = t2Count;
-                    }
+                    finalRecruits = attemptRecruits;
+                    finalReserves = attemptReserves;
+                    bestScore = totalT1;
+                    tiedBestCount = 1;
+                    bestT1Count = totalT1;
+                    bestT2Count = totalT2;
+                }
+                else if (totalT1 == bestScore && Random.Shared.Next(++tiedBestCount) == 0)
+                {
+                    finalRecruits = attemptRecruits;
+                    finalReserves = attemptReserves;
+                    bestT1Count = totalT1;
+                    bestT2Count = totalT2;
                 }
             }
 
@@ -1602,12 +1878,13 @@ namespace MECCG_Deck_Builder
             string reserveNames = finalReserves.Count > 0 ? FormatCardCountList(finalReserves) : "(None)";
 
             int draftedWizCount = finalRecruits.Concat(finalReserves).Count(IsAvatar);
+            int totalRecruitSlotCount = resourcesSlotSpecs.Count + reserveRowSpecs.Count;
             var bracketParts = new List<string>();
             if (draftedWizCount > 0)
             {
                 bracketParts.Add($"{draftedWizCount} {(draftedWizCount == 1 ? "Wizard" : "Wizards")}");
             }
-            if (rowSpecs.Count > 0)
+            if (totalRecruitSlotCount > 0)
             {
                 if (bestT1Count > 0)
                 {
@@ -1652,6 +1929,14 @@ namespace MECCG_Deck_Builder
                 ("Sideboard:", reserveNames)
             };
 
+            var activeMinimumSummaries = recruitMinSpecies.Select(kv => $"{kv.Key} >= {kv.Value}")
+                .Concat(recruitMinSkills.Select(kv => $"{kv.Key} >= {kv.Value}"))
+                .ToList();
+            if (activeMinimumSummaries.Count > 0)
+            {
+                bullets.Add(("Resources Minimums Met:", string.Join(", ", activeMinimumSummaries)));
+            }
+
             if (wizardNotes.Count > 0)
             {
                 bullets.Add(("Note:", string.Join(" ", wizardNotes)));
@@ -1663,6 +1948,204 @@ namespace MECCG_Deck_Builder
                 [bullets]);
 
             return true;
+        }
+
+        private sealed record CharacterSlotSpec(
+            int OriginalIndex,
+            List<Card> Tier1,
+            List<Card> Tier2,
+            int MinMind);
+
+        private static bool TryPickQuotaGuidedCharacterGroup(
+            List<CharacterSlotSpec> slotSpecs,
+            Dictionary<string, int> minSpecies,
+            Dictionary<string, int> minSkills,
+            HashSet<string> usedTitles,
+            int? maxTotalMind,
+            bool allowDuplicateNonUnique,
+            out List<Card> picked,
+            out int t1Count,
+            out int t2Count)
+        {
+            picked = new List<Card>(slotSpecs.Count);
+            t1Count = 0;
+            t2Count = 0;
+
+            bool hasQuotas = minSpecies.Values.Any(v => v > 0) || minSkills.Values.Any(v => v > 0);
+
+            // When quotas are active, fill narrower/constrained rows first so open rows adapt around them
+            var orderedSpecs = hasQuotas
+                ? slotSpecs.OrderBy(s => s.Tier1.Count + s.Tier2.Count).ThenBy(_ => Random.Shared.Next()).ToList()
+                : slotSpecs.OrderBy(_ => Random.Shared.Next()).ToList();
+
+            var unmetSpecies = minSpecies
+                .Where(kv => kv.Value > 0)
+                .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+
+            var unmetSkills = minSkills
+                .Where(kv => kv.Value > 0)
+                .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+
+            int currentMind = 0;
+            int remainingMinMind = orderedSpecs.Sum(s => s.MinMind);
+
+            for (int stepIdx = 0; stepIdx < orderedSpecs.Count; stepIdx++)
+            {
+                var spec = orderedSpecs[stepIdx];
+                int remainingSlots = orderedSpecs.Count - stepIdx;
+                remainingMinMind -= spec.MinMind;
+                int maxAllowedMind = maxTotalMind.HasValue
+                    ? (maxTotalMind.Value - currentMind - remainingMinMind)
+                    : int.MaxValue;
+
+                bool IsEligibleNow(Card c) =>
+                    !usedTitles.Contains(c.Name) &&
+                    (!maxTotalMind.HasValue || ParseCardMind(c.Mind) <= maxAllowedMind);
+
+                var availT1 = spec.Tier1.Where(IsEligibleNow).ToList();
+                var availT2 = spec.Tier2.Where(IsEligibleNow).ToList();
+
+                int totalUnmetSpecies = unmetSpecies.Values.Sum();
+                bool mustPickUnmetSpecies = totalUnmetSpecies >= remainingSlots;
+                var urgentSkills = unmetSkills
+                    .Where(kv => kv.Value >= remainingSlots)
+                    .Select(kv => kv.Key)
+                    .ToList();
+
+                if (mustPickUnmetSpecies || urgentSkills.Count > 0)
+                {
+                    bool PassesUrgencyGuards(Card c)
+                    {
+                        if (mustPickUnmetSpecies &&
+                            !unmetSpecies.Keys.Any(sp => CardFilterService.MatchesCardnumCriterion(c, "Race", sp)))
+                        {
+                            return false;
+                        }
+
+                        foreach (var sk in urgentSkills)
+                        {
+                            if (!CardFilterService.MatchesCardnumCriterion(c, "Skill", sk))
+                            {
+                                return false;
+                            }
+                        }
+
+                        return true;
+                    }
+
+                    availT1 = [.. availT1.Where(PassesUrgencyGuards)];
+                    availT2 = [.. availT2.Where(PassesUrgencyGuards)];
+                }
+
+                if (availT1.Count == 0 && availT2.Count == 0)
+                {
+                    return false;
+                }
+
+                int QuotaProgressScore(Card c)
+                {
+                    int score = 0;
+                    foreach (var (sp, need) in unmetSpecies)
+                    {
+                        if (need > 0 && CardFilterService.MatchesCardnumCriterion(c, "Race", sp))
+                        {
+                            score += (need * 10) + 1;
+                        }
+                    }
+                    foreach (var (sk, need) in unmetSkills)
+                    {
+                        if (need > 0 && CardFilterService.MatchesCardnumCriterion(c, "Skill", sk))
+                        {
+                            score += (need * 10) + 1;
+                        }
+                    }
+                    return score;
+                }
+
+                static Card PickWeightedByScore(List<Card> candidates, Func<Card, int> scoreFn)
+                {
+                    int totalWeight = candidates.Sum(scoreFn);
+                    if (totalWeight <= 0) return candidates[Random.Shared.Next(candidates.Count)];
+
+                    int roll = Random.Shared.Next(totalWeight);
+                    int cum = 0;
+                    foreach (var c in candidates)
+                    {
+                        cum += scoreFn(c);
+                        if (roll < cum) return c;
+                    }
+                    return candidates[^1];
+                }
+
+                Card chosen = null;
+                bool pickedFromT1 = false;
+                bool hasAnyUnmet = unmetSpecies.Count > 0 || unmetSkills.Count > 0;
+
+                if (hasAnyUnmet)
+                {
+                    var progT1 = availT1.Where(c => QuotaProgressScore(c) > 0).ToList();
+                    if (progT1.Count > 0)
+                    {
+                        chosen = PickWeightedByScore(progT1, QuotaProgressScore);
+                        pickedFromT1 = true;
+                    }
+                    else
+                    {
+                        var progT2 = availT2.Where(c => QuotaProgressScore(c) > 0).ToList();
+                        if (progT2.Count > 0)
+                        {
+                            chosen = PickWeightedByScore(progT2, QuotaProgressScore);
+                        }
+                    }
+                }
+
+                if (chosen == null)
+                {
+                    if (availT1.Count > 0)
+                    {
+                        chosen = availT1[Random.Shared.Next(availT1.Count)];
+                        pickedFromT1 = true;
+                    }
+                    else
+                    {
+                        chosen = availT2[Random.Shared.Next(availT2.Count)];
+                    }
+                }
+
+                if (pickedFromT1) t1Count++;
+                else t2Count++;
+
+                foreach (var sp in unmetSpecies.Keys.ToList())
+                {
+                    if (CardFilterService.MatchesCardnumCriterion(chosen, "Race", sp))
+                    {
+                        int rem = unmetSpecies[sp] - 1;
+                        if (rem <= 0) unmetSpecies.Remove(sp);
+                        else unmetSpecies[sp] = rem;
+                    }
+                }
+
+                foreach (var sk in unmetSkills.Keys.ToList())
+                {
+                    if (CardFilterService.MatchesCardnumCriterion(chosen, "Skill", sk))
+                    {
+                        int rem = unmetSkills[sk] - 1;
+                        if (rem <= 0) unmetSkills.Remove(sk);
+                        else unmetSkills[sk] = rem;
+                    }
+                }
+
+                picked.Add(chosen);
+                if (!allowDuplicateNonUnique || string.Equals(chosen.Unique, "Unique", StringComparison.OrdinalIgnoreCase))
+                {
+                    usedTitles.Add(chosen.Name);
+                }
+                currentMind += ParseCardMind(chosen.Mind);
+            }
+
+            return unmetSpecies.Count == 0 &&
+                   unmetSkills.Count == 0 &&
+                   (!maxTotalMind.HasValue || currentMind <= maxTotalMind.Value);
         }
 
         private static void ExpandClusterToTarget(
@@ -1749,6 +2232,16 @@ namespace MECCG_Deck_Builder
                 if (!string.IsNullOrWhiteSpace(row.TxtDI.Text))
                 {
                     if (!DeckGenerationService.EvaluateNumericAttributeComparison(c, "Direct", row.TxtDI.Text.Trim(), "0")) return false;
+                }
+
+                if (!string.IsNullOrWhiteSpace(row.TxtProwess?.Text))
+                {
+                    if (!DeckGenerationService.EvaluateNumericAttributeComparison(c, "Prowess", row.TxtProwess.Text.Trim())) return false;
+                }
+
+                if (!string.IsNullOrWhiteSpace(row.TxtBody?.Text))
+                {
+                    if (!DeckGenerationService.EvaluateNumericAttributeComparison(c, "Body", row.TxtBody.Text.Trim())) return false;
                 }
 
                 if (checkRegions || checkSites)

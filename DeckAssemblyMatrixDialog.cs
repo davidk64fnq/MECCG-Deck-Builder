@@ -71,6 +71,10 @@ namespace MECCG_Deck_Builder
 
         // --- TAB 3: STARTING COMPANY ---
         private readonly List<CharacterRowControls> _starterRows = [];
+        private readonly Dictionary<string, NumericUpDown> _starterMinSpecies = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, NumericUpDown> _starterMinSkills = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, Label> _starterMinSpeciesLabels = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, Label> _starterMinSkillLabels = new(StringComparer.OrdinalIgnoreCase);
         private RichTextBox _rtbStarterStatus;
 
         // --- TAB 4: WIZARDS & RECRUITS ---
@@ -81,7 +85,13 @@ namespace MECCG_Deck_Builder
         private ComboBox _cmbWizard2Dest;
         private bool _isUpdatingWizardControls;
 
+        private GroupBox _grpRecruits;
+        private NumericUpDown _numOpenRecruits;
         private readonly List<CharacterRowControls> _recruitRows = [];
+        private readonly Dictionary<string, NumericUpDown> _recruitMinSpecies = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, NumericUpDown> _recruitMinSkills = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, Label> _recruitMinSpeciesLabels = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, Label> _recruitMinSkillLabels = new(StringComparer.OrdinalIgnoreCase);
         private readonly List<CharacterRowControls> _reserveRows = [];
         private RichTextBox _rtbRecruitStatus;
 
@@ -354,6 +364,7 @@ namespace MECCG_Deck_Builder
                 if (Visible)
                 {
                     PopulateSeedRegionDropdown();
+                    UpdateCharacterMinimumsAvailabilityCounts();
                     PopulateItemRolesChecklist();
                     PopulateRingRolesChecklist();
                     PopulatePalantirRolesChecklist();
@@ -369,6 +380,7 @@ namespace MECCG_Deck_Builder
             };
 
             PopulateSeedRegionDropdown();
+            UpdateCharacterMinimumsAvailabilityCounts();
             PopulateItemRolesChecklist();
             PopulateRingRolesChecklist();
             PopulatePalantirRolesChecklist();
@@ -498,7 +510,7 @@ namespace MECCG_Deck_Builder
 
             var lblDraftVarietyHint = new Label
             {
-                Text = "sampling strategy across Items, Events, Creatures, and non-unique Allies/Factions/Quests.",
+                Text = "sampling across Items, Events, Creatures, and non-unique cards.",
                 Location = new Point(368, 152),
                 Size = new Size(432, 20),
                 ForeColor = Color.DimGray
@@ -1125,7 +1137,7 @@ namespace MECCG_Deck_Builder
                 });
             }
 
-            for (int i = 0; i < 10; i++)
+            for (int i = 0; i < 5; i++)
             {
                 settings.RecruitRows.Add(new CharacterRowSettings());
             }
@@ -1160,29 +1172,41 @@ namespace MECCG_Deck_Builder
                     Skill = r.CmbSkill.SelectedItem?.ToString() ?? "Any",
                     Species = r.CmbSpecies.SelectedItem?.ToString() ?? "Any",
                     Mind = r.TxtMind.Text,
-                    DI = r.TxtDI.Text
+                    DI = r.TxtDI.Text,
+                    Prowess = r.TxtProwess?.Text ?? string.Empty,
+                    Body = r.TxtBody?.Text ?? string.Empty,
+                    BackupInResources = r.ChkBackup?.Checked == true
                 })],
+                StarterMinSpecies = _starterMinSpecies.ToDictionary(kv => kv.Key, kv => (int)kv.Value.Value, StringComparer.OrdinalIgnoreCase),
+                StarterMinSkills = _starterMinSkills.ToDictionary(kv => kv.Key, kv => (int)kv.Value.Value, StringComparer.OrdinalIgnoreCase),
 
                 PrimaryWizard = _cmbWizard1.SelectedItem?.ToString() ?? "(None)",
                 PrimaryWizardCopies = int.TryParse(_cmbWizard1Copies.SelectedItem?.ToString(), out int c1) ? c1 : 1,
                 SecondaryWizard = _cmbWizard2.SelectedItem?.ToString() ?? "(None)",
                 SecondaryWizardCopies = int.TryParse(_cmbWizard2Copies.SelectedItem?.ToString(), out int c2) ? c2 : 1,
                 SecondaryWizardDestination = _cmbWizard2Dest.SelectedItem?.ToString() ?? "Sideboard",
+                OpenRecruitCount = (int)_numOpenRecruits.Value,
 
                 RecruitRows = [.. _recruitRows.Select(r => new CharacterRowSettings
                 {
                     Skill = r.CmbSkill.SelectedItem?.ToString() ?? "Any",
                     Species = r.CmbSpecies.SelectedItem?.ToString() ?? "Any",
                     Mind = r.TxtMind.Text,
-                    DI = r.TxtDI.Text
+                    DI = r.TxtDI.Text,
+                    Prowess = r.TxtProwess?.Text ?? string.Empty,
+                    Body = r.TxtBody?.Text ?? string.Empty
                 })],
+                RecruitMinSpecies = _recruitMinSpecies.ToDictionary(kv => kv.Key, kv => (int)kv.Value.Value, StringComparer.OrdinalIgnoreCase),
+                RecruitMinSkills = _recruitMinSkills.ToDictionary(kv => kv.Key, kv => (int)kv.Value.Value, StringComparer.OrdinalIgnoreCase),
 
                 ReserveRows = [.. _reserveRows.Select(r => new CharacterRowSettings
                 {
                     Skill = r.CmbSkill.SelectedItem?.ToString() ?? "Any",
                     Species = r.CmbSpecies.SelectedItem?.ToString() ?? "Any",
                     Mind = r.TxtMind.Text,
-                    DI = r.TxtDI.Text
+                    DI = r.TxtDI.Text,
+                    Prowess = r.TxtProwess?.Text ?? string.Empty,
+                    Body = r.TxtBody?.Text ?? string.Empty
                 })],
 
                 ResourceFactionCount = (int)_numResourceFactions.Value,
@@ -1307,12 +1331,25 @@ namespace MECCG_Deck_Builder
                 }
             }
 
+            foreach (var (sp, nud) in _starterMinSpecies)
+            {
+                int val = (config.StarterMinSpecies != null && config.StarterMinSpecies.TryGetValue(sp, out int v)) ? v : 0;
+                nud.Value = Math.Clamp(val, (int)nud.Minimum, (int)nud.Maximum);
+            }
+            foreach (var (sk, nud) in _starterMinSkills)
+            {
+                int val = (config.StarterMinSkills != null && config.StarterMinSkills.TryGetValue(sk, out int v)) ? v : 0;
+                nud.Value = Math.Clamp(val, (int)nud.Minimum, (int)nud.Maximum);
+            }
+
             SetComboSelection(_cmbWizard1, config.PrimaryWizard);
             SetComboSelection(_cmbWizard1Copies, config.PrimaryWizardCopies.ToString());
             SetComboSelection(_cmbWizard2, config.SecondaryWizard);
             SetComboSelection(_cmbWizard2Copies, config.SecondaryWizardCopies.ToString());
             SetComboSelection(_cmbWizard2Dest, config.SecondaryWizardDestination);
             WizardSelection_Changed(null, null);
+
+            _numOpenRecruits.Value = Math.Clamp(config.OpenRecruitCount, (int)_numOpenRecruits.Minimum, (int)_numOpenRecruits.Maximum);
 
             foreach (var row in _recruitRows) row.Clear();
             if (config.RecruitRows != null)
@@ -1323,6 +1360,17 @@ namespace MECCG_Deck_Builder
                 }
             }
 
+            foreach (var (sp, nud) in _recruitMinSpecies)
+            {
+                int val = (config.RecruitMinSpecies != null && config.RecruitMinSpecies.TryGetValue(sp, out int v)) ? v : 0;
+                nud.Value = Math.Clamp(val, (int)nud.Minimum, (int)nud.Maximum);
+            }
+            foreach (var (sk, nud) in _recruitMinSkills)
+            {
+                int val = (config.RecruitMinSkills != null && config.RecruitMinSkills.TryGetValue(sk, out int v)) ? v : 0;
+                nud.Value = Math.Clamp(val, (int)nud.Minimum, (int)nud.Maximum);
+            }
+
             foreach (var row in _reserveRows) row.Clear();
             if (config.ReserveRows != null)
             {
@@ -1331,6 +1379,8 @@ namespace MECCG_Deck_Builder
                     ApplyRowSettings(_reserveRows[i], config.ReserveRows[i]);
                 }
             }
+
+            UpdateCharacterMinimumsAvailabilityCounts();
 
             _numDecksBeforeCouncil.Value = Math.Clamp(config.DecksBeforeCouncil, (int)_numDecksBeforeCouncil.Minimum, (int)_numDecksBeforeCouncil.Maximum);
             SetComboSelection(_cmbDraftVariety, config.DraftVariety);
@@ -1482,7 +1532,8 @@ namespace MECCG_Deck_Builder
             if (_btnRunPipeline == null || _rtbStarterStatus == null || _rtbRecruitStatus == null || _rtbTheaterStatus == null ||
                 _rtbFactionStatus == null || _rtbAllyStatus == null || _rtbItemStatus == null ||
                 _rtbRingsStatus == null || _rtbPalantiriStatus == null || _rtbQuestsStatus == null ||
-                _rtbResourceEventsStatus == null || _rtbCreaturesStatus == null || _rtbHazardEventsStatus == null)
+                _rtbResourceEventsStatus == null || _rtbCreaturesStatus == null || _rtbHazardEventsStatus == null ||
+                _numOpenRecruits == null || _grpRecruits == null)
             {
                 return;
             }
@@ -1500,12 +1551,31 @@ namespace MECCG_Deck_Builder
             bool hasCreaturesError = false;
             bool hasHazardEventsError = false;
 
+            foreach (var row in _starterRows)
+            {
+                if (row.ChkBackup != null)
+                {
+                    if (!row.IsActive && row.ChkBackup.Checked)
+                    {
+                        row.ChkBackup.Checked = false;
+                    }
+                    row.ChkBackup.Enabled = row.IsActive;
+                }
+            }
+
             int wizInRes = GetSelectedWizard1Count() + (IsWizard2InSideboard() ? 0 : GetSelectedWizard2Count());
             int wizInSide = IsWizard2InSideboard() ? GetSelectedWizard2Count() : 0;
 
-            int companionCount = _recruitRows.Count(r => r.IsActive);
+            int backupCount = _starterRows.Count(r => r.IsActive && r.ChkBackup?.Checked == true);
+            int explicitRecruitCount = _recruitRows.Count(r => r.IsActive);
+            int openRecruitCount = (int)_numOpenRecruits.Value;
+            int companionCount = backupCount + explicitRecruitCount + openRecruitCount;
             int reserveCount = _reserveRows.Count(r => r.IsActive);
             int totalSideboardChars = reserveCount + wizInSide;
+
+            _grpRecruits.Text = backupCount > 0
+                ? $"Play Deck Characters (Resources - {companionCount}/10, incl. {backupCount} backup)"
+                : $"Play Deck Characters (Resources - {companionCount}/10)";
 
             int resFactions = (int)_numResourceFactions.Value;
             int sideFactions = (int)_numSideboardFactions.Value;
@@ -1604,10 +1674,17 @@ namespace MECCG_Deck_Builder
                 .Where(x => x.Row.IsActive)
                 .ToList();
 
-            if (activeStarterRows.Count > 0)
+            string starterErrorMsg = null;
+            int starterSlots = activeStarterRows.Count;
+            int starterMinSpeciesSum = _starterMinSpecies.Values.Sum(n => (int)n.Value);
+            int starterMaxSingleSpecies = _starterMinSpecies.Count > 0 ? _starterMinSpecies.Values.Max(n => (int)n.Value) : 0;
+            int starterMaxSingleSkill = _starterMinSkills.Count > 0 ? _starterMinSkills.Values.Max(n => (int)n.Value) : 0;
+
+            if (starterSlots > 0)
             {
                 var zeroMatchRows = new List<int>();
                 int minMindSum = 0;
+                var starterUnionPool = new Dictionary<string, Card>(StringComparer.OrdinalIgnoreCase);
 
                 foreach (var (row, rowNum) in activeStarterRows)
                 {
@@ -1619,52 +1696,150 @@ namespace MECCG_Deck_Builder
                     else
                     {
                         minMindSum += candidates.Min(c => ParseCardMind(c.Mind));
+                        foreach (var c in candidates)
+                        {
+                            starterUnionPool.TryAdd(c.Name, c);
+                        }
                     }
                 }
 
                 if (zeroMatchRows.Count > 0)
                 {
-                    hasStarterError = true;
                     string rowLabel = zeroMatchRows.Count == 1
                         ? $"Row {zeroMatchRows[0]} matches"
                         : $"Row(s) {string.Join(", ", zeroMatchRows)} match";
-                    SetRichPlainStatus(
-                        _rtbStarterStatus,
+                    starterErrorMsg =
                         $"⚠ {rowLabel} 0 non-Avatar characters in your active sets (note: Mind must be >= 1; leave a box blank for Any).\n" +
-                        "Adjust the row filter(s) or clear the row.",
-                        Color.Firebrick,
-                        FontStyle.Bold);
+                        "Adjust the row filter(s) or clear the row.";
                 }
                 else if (minMindSum > 20)
                 {
-                    hasStarterError = true;
-                    SetRichPlainStatus(
-                        _rtbStarterStatus,
+                    starterErrorMsg =
                         $"⚠ Minimum possible Mind sum ({minMindSum}) exceeds the 20-Mind starting pool limit.\n" +
-                        "Lower your Mind thresholds or clear one of the rows.",
-                        Color.Firebrick,
-                        FontStyle.Bold);
+                        "Lower your Mind thresholds or clear one of the rows.";
                 }
-                else if (_rtbStarterStatus.ForeColor == Color.Firebrick &&
-                         (_rtbStarterStatus.Text.StartsWith("⚠ Row", StringComparison.Ordinal) ||
-                          _rtbStarterStatus.Text.StartsWith("⚠ Minimum possible Mind", StringComparison.Ordinal)))
+                else if (starterMaxSingleSpecies > starterSlots || starterMaxSingleSkill > starterSlots)
                 {
-                    SetRichPlainStatus(_rtbStarterStatus, StarterIdleStatusText, idleColor, FontStyle.Italic);
+                    starterErrorMsg =
+                        $"⚠ A Company Minimum exceeds your active Starting Character slots ({starterSlots}).\n" +
+                        "Lower Company Minimums or activate more Starting Character rows.";
+                }
+                else if (starterMinSpeciesSum > starterSlots)
+                {
+                    starterErrorMsg =
+                        $"⚠ Sum of Min Species ({starterMinSpeciesSum}) exceeds your active Starting Character slots ({starterSlots}).\n" +
+                        "Lower Min Species counts or activate more Starting Character rows.";
+                }
+                else
+                {
+                    var unionCards = starterUnionPool.Values.ToList();
+                    foreach (var (sp, nud) in _starterMinSpecies)
+                    {
+                        int req = (int)nud.Value;
+                        if (req <= 0) continue;
+                        int avail = unionCards.Count(c => CardFilterService.MatchesCardnumCriterion(c, "Race", sp));
+                        if (avail < req)
+                        {
+                            starterErrorMsg =
+                                $"⚠ Only {avail} distinct {sp} character(s) match your active Starting Company rows in active sets (need {req}).\n" +
+                                "Broaden row filters, enable more sets, or lower Min Species.";
+                            break;
+                        }
+                    }
+
+                    if (starterErrorMsg == null)
+                    {
+                        foreach (var (sk, nud) in _starterMinSkills)
+                        {
+                            int req = (int)nud.Value;
+                            if (req <= 0) continue;
+                            int avail = unionCards.Count(c => CardFilterService.MatchesCardnumCriterion(c, "Skill", sk));
+                            if (avail < req)
+                            {
+                                starterErrorMsg =
+                                    $"⚠ Only {avail} distinct {sk} character(s) match your active Starting Company rows in active sets (need {req}).\n" +
+                                    "Broaden row filters, enable more sets, or lower Min Skills.";
+                                break;
+                            }
+                        }
+                    }
                 }
             }
-            else if (_rtbStarterStatus.ForeColor == Color.Firebrick &&
-                     (_rtbStarterStatus.Text.StartsWith("⚠ Row", StringComparison.Ordinal) ||
-                      _rtbStarterStatus.Text.StartsWith("⚠ Minimum possible Mind", StringComparison.Ordinal)))
+            else if (starterMinSpeciesSum > 0 || starterMaxSingleSkill > 0)
+            {
+                starterErrorMsg =
+                    "⚠ Company Minimums are set, but 0 Starting Character rows are active.\n" +
+                    "Activate enough Starting Character rows or reset Company Minimums to 0.";
+            }
+
+            if (starterErrorMsg != null)
+            {
+                hasStarterError = true;
+                SetRichPlainStatus(_rtbStarterStatus, starterErrorMsg, Color.Firebrick, FontStyle.Bold);
+            }
+            else if (_rtbStarterStatus.ForeColor == Color.Firebrick)
             {
                 SetRichPlainStatus(_rtbStarterStatus, StarterIdleStatusText, idleColor, FontStyle.Italic);
             }
 
             // --- Tab 4 Validation ---
-            var zeroMatchRecruitRows = _recruitRows
+            var backupStarterRows = _starterRows
                 .Select((Row, Index) => (Row, RowNumber: Index + 1))
-                .Where(x => x.Row.IsActive && GetCandidatesForCharacterRow(x.Row, _catalog.Cards, activeSetsForStarter, null, null).Count == 0)
-                .Select(x => x.RowNumber)
+                .Where(x => x.Row.IsActive && x.Row.ChkBackup?.Checked == true)
                 .ToList();
+
+            var allActiveWizards = _catalog.Cards
+                .Where(c =>
+                    string.Equals(c.Primary, "Character", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(c.Race, "Wizard", StringComparison.OrdinalIgnoreCase) &&
+                    (activeSetsForStarter.Count == 0 || activeSetsForStarter.Contains(c.Set)))
+                .ToList();
+            int distinctActiveWizardsCount = allActiveWizards
+                .Select(w => w.Name)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Count();
+
+            string backupCollisionMsg = null;
+            var recruitUnionPool = new Dictionary<string, Card>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var (row, rowNum) in backupStarterRows)
+            {
+                var cands = GetCandidatesForCharacterRow(row, _catalog.Cards, activeSetsForStarter, null, null);
+                var distinctTitles = cands.Select(c => c.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                if (distinctTitles.Count == 0)
+                {
+                    backupCollisionMsg ??= $"⚠ Starting Company Row {rowNum} has Backup checked, but matches 0 characters in active sets.";
+                }
+                else if (distinctTitles.Count == 1 &&
+                         cands.All(c => string.Equals(c.Unique, "Unique", StringComparison.OrdinalIgnoreCase)))
+                {
+                    backupCollisionMsg ??=
+                        $"⚠ Starting Company Row {rowNum} has Backup checked, but only 1 unique character ({distinctTitles[0]}) matches its filters in active sets.\n" +
+                        "Broaden Row " + rowNum + " filters so a distinct backup exists for Resources, or uncheck Backup.";
+                }
+
+                foreach (var c in cands)
+                {
+                    recruitUnionPool.TryAdd(c.Name, c);
+                }
+            }
+
+            var zeroMatchRecruitRows = new List<int>();
+            foreach (var (row, rowNum) in _recruitRows.Select((Row, Index) => (Row, RowNumber: Index + 1)).Where(x => x.Row.IsActive))
+            {
+                var cands = GetCandidatesForCharacterRow(row, _catalog.Cards, activeSetsForStarter, null, null);
+                if (cands.Count == 0)
+                {
+                    zeroMatchRecruitRows.Add(rowNum);
+                }
+                else
+                {
+                    foreach (var c in cands)
+                    {
+                        recruitUnionPool.TryAdd(c.Name, c);
+                    }
+                }
+            }
 
             var zeroMatchReserveRows = _reserveRows
                 .Select((Row, Index) => (Row, RowNumber: Index + 1))
@@ -1672,29 +1847,85 @@ namespace MECCG_Deck_Builder
                 .Select(x => x.RowNumber)
                 .ToList();
 
-            if (companionCount > 10)
+            var allNonAvatarPool = _catalog.Cards
+                .Where(c =>
+                    string.Equals(c.Primary, "Character", StringComparison.OrdinalIgnoreCase) &&
+                    !IsAvatar(c) &&
+                    (activeSetsForStarter.Count == 0 || activeSetsForStarter.Contains(c.Set)))
+                .GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First())
+                .ToList();
+
+            if (openRecruitCount > 0)
             {
-                hasRecruitError = true;
-                SetRichPlainStatus(
-                    _rtbRecruitStatus,
-                    $"⚠ Selection exceeds the 10-character limit for Play Deck Characters (Resources): {companionCount}/10 configured.\n" +
-                    $"Clear {companionCount - 10} row(s) to proceed.",
-                    Color.Firebrick,
-                    FontStyle.Bold);
+                foreach (var c in allNonAvatarPool)
+                {
+                    recruitUnionPool.TryAdd(c.Name, c);
+                }
+            }
+
+            int recruitMinSpeciesSum = _recruitMinSpecies.Values.Sum(n => (int)n.Value);
+            int recruitMaxSingleSpecies = _recruitMinSpecies.Count > 0 ? _recruitMinSpecies.Values.Max(n => (int)n.Value) : 0;
+            int recruitMaxSingleSkill = _recruitMinSkills.Count > 0 ? _recruitMinSkills.Values.Max(n => (int)n.Value) : 0;
+
+            string wizardSetErrorMsg = null;
+            int wiz1SelCount = GetSelectedWizard1Count();
+            int wiz2SelCount = GetSelectedWizard2Count();
+            if (wiz1SelCount + wiz2SelCount > 0 && distinctActiveWizardsCount == 0)
+            {
+                wizardSetErrorMsg =
+                    "⚠ Wizard(s) selected, but 0 Wizards exist in your active expansion sets.\n" +
+                    "Enable a set containing Wizards (e.g. The Wizards) or set Primary Wizard to (None).";
+            }
+            else if (wiz1SelCount > 0 && _cmbWizard1.SelectedIndex > 1)
+            {
+                string w1Name = _cmbWizard1.SelectedItem.ToString();
+                if (!allActiveWizards.Any(w => CardFilterService.EqualsWithDiacriticFallback(w.Name, w1Name)))
+                {
+                    wizardSetErrorMsg = $"⚠ Primary Wizard '{w1Name}' was not found in your active expansion sets.";
+                }
+            }
+
+            if (wizardSetErrorMsg == null && wiz2SelCount > 0)
+            {
+                if (distinctActiveWizardsCount < 2)
+                {
+                    wizardSetErrorMsg =
+                        "⚠ Both Primary and Secondary Wizards are selected, but fewer than 2 distinct Wizards exist in your active expansion sets.";
+                }
+                else if (_cmbWizard2.SelectedIndex > 1)
+                {
+                    string w2Name = _cmbWizard2.SelectedItem.ToString();
+                    if (!allActiveWizards.Any(w => CardFilterService.EqualsWithDiacriticFallback(w.Name, w2Name)))
+                    {
+                        wizardSetErrorMsg = $"⚠ Secondary Wizard '{w2Name}' was not found in your active expansion sets.";
+                    }
+                }
+            }
+
+            string recruitErrorMsg = null;
+            if (wizardSetErrorMsg != null)
+            {
+                recruitErrorMsg = wizardSetErrorMsg;
+            }
+            else if (companionCount > 10)
+            {
+                recruitErrorMsg =
+                    $"⚠ Selection exceeds the 10-character limit for Play Deck Characters (Resources): {companionCount}/10 configured ({backupCount} backup, {explicitRecruitCount} row, {openRecruitCount} open).\n" +
+                    $"Reduce by {companionCount - 10} character(s) to proceed.";
             }
             else if (totalSideboardChars > sideboardLimit)
             {
-                hasRecruitError = true;
-                SetRichPlainStatus(
-                    _rtbRecruitStatus,
+                recruitErrorMsg =
                     $"⚠ Sideboard characters ({totalSideboardChars}: {reserveCount} Sideboard row(s){(wizInSide > 0 ? $" + {wizInSide} Wizard" : "")}) exceed the Sideboard Size limit ({sideboardLimit}) set in General Settings.\n" +
-                    "Increase Sideboard Size, change Secondary Wizard destination, or clear a Sideboard row.",
-                    Color.Firebrick,
-                    FontStyle.Bold);
+                    "Increase Sideboard Size, change Secondary Wizard destination, or clear a Sideboard row.";
+            }
+            else if (backupCollisionMsg != null)
+            {
+                recruitErrorMsg = backupCollisionMsg;
             }
             else if (zeroMatchRecruitRows.Count > 0 || zeroMatchReserveRows.Count > 0)
             {
-                hasRecruitError = true;
                 var badParts = new List<string>();
                 if (zeroMatchRecruitRows.Count > 0)
                 {
@@ -1710,12 +1941,65 @@ namespace MECCG_Deck_Builder
                 }
 
                 string verb = (zeroMatchRecruitRows.Count + zeroMatchReserveRows.Count) == 1 ? "matches" : "match";
-                SetRichPlainStatus(
-                    _rtbRecruitStatus,
+                recruitErrorMsg =
                     $"⚠ {string.Join(" and ", badParts)} {verb} 0 non-Avatar characters in your active sets (note: Mind must be >= 1; leave a box blank for Any).\n" +
-                    "Adjust the row filter(s) or clear the row.",
-                    Color.Firebrick,
-                    FontStyle.Bold);
+                    "Adjust the row filter(s) or clear the row.";
+            }
+            else if (openRecruitCount > 0 && allNonAvatarPool.Count == 0)
+            {
+                recruitErrorMsg = "⚠ Open Recruits > 0, but 0 non-Avatar characters exist in your active expansion sets.";
+            }
+            else if (recruitMaxSingleSpecies > companionCount || recruitMaxSingleSkill > companionCount)
+            {
+                recruitErrorMsg =
+                    $"⚠ A Resources Company Minimum exceeds your configured Play Deck Characters ({companionCount}).\n" +
+                    "Increase Open Recruits / recruit rows (or Backup checkboxes) or lower Company Minimums.";
+            }
+            else if (recruitMinSpeciesSum > companionCount)
+            {
+                recruitErrorMsg =
+                    $"⚠ Sum of Resources Min Species ({recruitMinSpeciesSum}) exceeds your configured Play Deck Characters ({companionCount}).\n" +
+                    "Increase Open Recruits / recruit rows (or Backup checkboxes) or lower Min Species.";
+            }
+            else if (companionCount > 0 && (recruitMinSpeciesSum > 0 || recruitMaxSingleSkill > 0))
+            {
+                var unionCards = recruitUnionPool.Values.ToList();
+                foreach (var (sp, nud) in _recruitMinSpecies)
+                {
+                    int req = (int)nud.Value;
+                    if (req <= 0) continue;
+                    int avail = unionCards.Count(c => CardFilterService.MatchesCardnumCriterion(c, "Race", sp));
+                    if (avail < req)
+                    {
+                        recruitErrorMsg =
+                            $"⚠ Only {avail} distinct {sp} character(s) match your configured Resources recruit slots in active sets (need {req}).\n" +
+                            "Increase Open Recruits, broaden row filters, enable more sets, or lower Min Species.";
+                        break;
+                    }
+                }
+
+                if (recruitErrorMsg == null)
+                {
+                    foreach (var (sk, nud) in _recruitMinSkills)
+                    {
+                        int req = (int)nud.Value;
+                        if (req <= 0) continue;
+                        int avail = unionCards.Count(c => CardFilterService.MatchesCardnumCriterion(c, "Skill", sk));
+                        if (avail < req)
+                        {
+                            recruitErrorMsg =
+                                $"⚠ Only {avail} distinct {sk} character(s) match your configured Resources recruit slots in active sets (need {req}).\n" +
+                                "Increase Open Recruits, broaden row filters, enable more sets, or lower Min Skills.";
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (recruitErrorMsg != null)
+            {
+                hasRecruitError = true;
+                SetRichPlainStatus(_rtbRecruitStatus, recruitErrorMsg, Color.Firebrick, FontStyle.Bold);
             }
             else if (_rtbRecruitStatus.ForeColor == Color.Firebrick ||
                      string.IsNullOrWhiteSpace(_rtbRecruitStatus.Text) ||
@@ -1723,9 +2007,12 @@ namespace MECCG_Deck_Builder
             {
                 string wizResText = wizInRes > 0 ? $", {wizInRes} Wizard(s)" : "";
                 string wizSideText = wizInSide > 0 ? $" + {wizInSide} Wizard" : "";
+                string resBreakdown = backupCount > 0 || openRecruitCount > 0
+                    ? $" ({backupCount} backup, {explicitRecruitCount} row, {openRecruitCount} open)"
+                    : string.Empty;
                 SetRichPlainStatus(
                     _rtbRecruitStatus,
-                    $"Configured: {companionCount}/10 Resources{wizResText}  |  {reserveCount}/3 Sideboard{wizSideText}.\n" +
+                    $"Configured: {companionCount}/10 Resources{resBreakdown}{wizResText}  |  {reserveCount}/3 Sideboard{wizSideText}.\n" +
                     "Recruits prioritize: 1) local sites (including local havens), 2) any eligible character.",
                     idleColor,
                     FontStyle.Italic);

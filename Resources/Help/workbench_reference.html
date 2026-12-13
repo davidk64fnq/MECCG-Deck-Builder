@@ -16,10 +16,10 @@
 
     <h1>Modular Workbench Tab &amp; Rules Reference</h1>
     <p>
-        The <strong>Modular Deck Assembly Workbench</strong> (<strong>Deck &gt; Assemble from Components...</strong> [<kbd>Ctrl+M</kbd>]) builds cohesive, tournament-legal Hero decks using a fixed 12-step pipeline navigated from a left-hand sidebar (<strong>General Settings</strong> plus Steps 1&ndash;12). Rather than drafting cards in isolation, each step inspects what earlier steps placed into the five deck sections&mdash;Pool (main window <strong>Pool</strong> tab), Resources (<strong>Res</strong> tab), Hazards (<strong>Haz</strong> tab), Sideboard (<strong>Side</strong> tab), and Sites (<strong>Site</strong> tab)&mdash;ensuring legal site paths, satisfied prerequisites, and zero dead cards.
+        The <strong>Modular Deck Assembly Workbench</strong> (<strong>Deck &gt; Assemble from Components...</strong> [<kbd>Ctrl+M</kbd>]) builds cohesive, tournament-legal Hero decks using a fixed 12-step pipeline navigated from a left-hand sidebar (<strong>General Settings</strong> plus Steps 1&ndash;12). Rather than drafting cards in isolation, each step inspects what earlier steps placed into the five deck sections&mdash;Pool, Resources, Hazards, Sideboard, and Sites&mdash;ensuring legal site paths, satisfied prerequisites, and zero dead cards.
     </p>
     <p>
-        Use this reference to see exactly which official database attributes, custom taxonomy categories, eligibility guards, and priority tiers each step uses&mdash;and to understand why specific cards were (or were not) drafted.
+        Use this reference to see exactly which official attributes, custom tags, requirements, and priority order each step follows&mdash;and why specific cards were (or were not) chosen.
     </p>
 
     <!-- QUICK JUMP BAR -->
@@ -134,29 +134,29 @@
     </p>
     <h4>Attributes &amp; Categories Read</h4>
     <ul>
-        <li><span class="lead-in">Official Attributes:</span> <code>Primary</code>, <code>Secondary</code>, <code>Race</code>, and <code>MPs</code> (for the live composition breakdown and Marshalling Point readout).</li>
-        <li><span class="lead-in">Custom Categories:</span> None directly; monitors status labels and checklist selections across all drafting tabs.</li>
+        <li><span class="lead-in">Official Attributes:</span> <code>Primary</code>, <code>Secondary</code>, <code>Race</code>, <code>Site</code>, <code>Mind</code>, and <code>MPs</code> (for the live composition breakdown and Marshalling Point readout).</li>
+        <li><span class="lead-in">Custom Categories:</span> None directly (reads <code>Role</code>, <code>Special Ability</code>, and <code>Target Species</code> on already-drafted cards to group the live deck summary).</li>
     </ul>
-    <h4>Coded Rules &amp; Pipeline Logic</h4>
+    <h4>Rules &amp; Pipeline Behavior</h4>
     <ul>
         <li>
-            <span class="lead-in">Hard Pre-Run Validation:</span> <strong>Run Pipeline</strong> is disabled whenever a configuration violates hard tournament or budget limits:
+            <span class="lead-in">Pre-Run Validation:</span> <strong>Run Pipeline</strong> is disabled whenever a configuration violates tournament or budget limits:
             <ul>
                 <li><strong>Play Deck Size</strong> (20&ndash;60, default 30): Total configured Resources cards (characters + factions + allies + items + rings + palant&iacute;ri + quests + environment events) or configured Hazards cards cannot exceed <strong>Play Deck Size</strong>.</li>
-                <li><strong>Sideboard Size</strong> (0&ndash;30, default 20): Total configured Sideboard cards across all tabs cannot exceed <strong>Sideboard Size</strong>.</li>
+                <li><strong>Sideboard Size</strong> (0&ndash;30, default 20): Total configured Sideboard cards across all steps cannot exceed <strong>Sideboard Size</strong>.</li>
                 <li><span class="lead-in">Character &amp; Copy Caps:</span> Play Deck non-Avatar characters &le; 10; Avatars &le; 3 (up to 2 distinct Wizards across Resources + Sideboard); <em>The One Ring</em> &le; 1; <em>Nazg&ucirc;l</em> &le; 9; <em>Gates of Morning</em> &le; 3; <em>Doors of Night</em> &le; 3; <em>Twilight</em> &le; 3 combined across Resources + Hazards + Sideboard.</li>
-                <li><span class="lead-in">Checklist Guards:</span> Required checklists (such as <strong>Region Terrains</strong> and <strong>Site Holds</strong> on the <strong>Regions &amp; Sites</strong> tab, or <strong>Role</strong>, <strong>Special Ring Role</strong>, <strong>Creature Race</strong>, and <strong>Keying Filters</strong> on active drafting tabs) cannot be left completely unchecked when cards governed by them are requested.</li>
+                <li><span class="lead-in">Required Checklists:</span> Required checklists (such as <strong>Region Terrains</strong> and <strong>Site Holds</strong> on the <strong>Regions &amp; Sites</strong> tab, or <strong>Role</strong>, <strong>Special Ring Role</strong>, <strong>Creature Race</strong>, and <strong>Keying Filters</strong> on active drafting tabs) cannot be left completely unchecked when cards governed by them are requested.</li>
             </ul>
         </li>
-        <li><strong>Decks Before Council</strong> (1&ndash;4, default 1): Sets the per-site tap capacity across Steps 4&ndash;9 (<strong>Factions</strong>, <strong>Allies</strong>, <strong>Rings</strong>, <strong>Palant&iacute;ri</strong>, <strong>Items</strong>, and <strong>Quests</strong> tabs). Each non-haven site in Sites supports up to <em>N</em> site-tapping cards in Resources (1 per planned deck cycle, since tapped sites untap on deck exhaust), while havens never tap and have unlimited capacity. Any Pass 2 overflow emits one grouped &#9888; warning per contested site bottleneck (showing a <em>Shared site pool</em> line when earlier tabs share sites with the current tab).</li>
+        <li><strong>Decks Before Council</strong> (1&ndash;4, default 1): Sets how many times each non-haven site in Sites can be tapped by Resources cards across Steps 4&ndash;9 (<strong>Factions</strong>, <strong>Allies</strong>, <strong>Rings</strong>, <strong>Palant&iacute;ri</strong>, <strong>Items</strong>, and <strong>Quests</strong>)&mdash;1 tap per planned deck cycle, since tapped sites untap when you reshuffle your play deck (havens never tap and have unlimited capacity). These steps try to spread picks across available sites within this limit; if too many cards compete for the same site(s), the cards are still drafted and a &#9888; warning lists the overlapping cards and sites.</li>
         <li><strong>Draft Variety</strong> (default <strong>Variety First (Max Variety)</strong>): Sets the copy sampling strategy across Items, Events, Creatures, and non-unique Factions, Allies, Rings, Palant&iacute;ri, and Quests&mdash;choosing between <strong>Variety First (Max Variety)</strong> (1 copy of each distinct title before duplicates), <strong>Playsets First (Focused)</strong> (up to 3 copies per chosen non-unique title before moving on), and <strong>Random (Uniform)</strong> (random draws with replacement up to legal limits). Does not override unique Sites/Regions, explicit character rows, or 2d6-scored Gold Rings.</li>
         <li><strong>Tailor Hazards to current deck</strong> (default unchecked): Switches Steps 11&ndash;12 (<strong>Creatures</strong> and <strong>Hazard Events</strong> tabs) between <em>Unknown Opponent</em> mode (manual keying filters) and <em>Target Current Deck</em> mode (keying against your drafted Sites, Pool, and Resources).</li>
         <li>
-            <span class="lead-in">25-Attempt Retry Loop:</span> Clicking <strong>Run Pipeline (F5)</strong> (or pressing <kbd>F5</kbd> from any workbench tab) clears all five deck sections and executes Steps 1&ndash;12 in sequence up to 25 times:
+            <span class="lead-in">Automatic Retries (Up to 25 Attempts):</span> Clicking <strong>Run Pipeline (F5)</strong> (or pressing <kbd>F5</kbd> from any workbench tab) clears all five deck sections and executes Steps 1&ndash;12 in sequence up to 25 times:
             <ul>
                 <li>Stops immediately if Step 1 fails on attempt 1, or as soon as all 12 steps complete with zero &#9888; warnings.</li>
-                <li>If every attempt produces at least one &#9888; warning, keeps the latest run with the <em>fewest warning tabs</em> (without biasing toward larger site counts or multi-card packages).</li>
-                <li>If all 25 attempts hit a hard lock, runs one diagnostic pass displaying the blocking error message.</li>
+                <li>If every attempt produces at least one &#9888; warning, keeps the run with the <em>fewest steps with warnings</em>.</li>
+                <li>If a step cannot complete at all (for example, no valid 20-Mind starting company or missing required sites for a recruit), popup errors are suppressed during the 25 automatic retries. If all 25 attempts fail to produce a complete deck, the workbench runs one final pass with popups enabled to show the exact step error.</li>
             </ul>
         </li>
         <li><span class="lead-in">Live MP Summary:</span> Sums non-Hazard MPs across Pool, Resources, Sideboard, and Sites. Parenthesized values like <code>(2)</code> or <code>4(6)</code> are tracked as <em>Base(Conditional)</em> totals (with Resources always displaying <em>Base(Conditional)</em>).</li>
@@ -183,12 +183,12 @@
         <li><span class="lead-in">Official Attributes:</span> <code>Primary</code> (<code>Region</code>, <code>Site</code>), <code>Site</code> (<code>Haven</code> vs. site hold types), <code>Region</code>, <code>Alignment</code>, <code>Name</code>, <code>Set</code>.</li>
         <li><span class="lead-in">Custom Categories:</span> <code>Adjacent Regions</code> (used to build a map of the regions), <code>Region Type</code>.</li>
     </ul>
-    <h4>Coded Rules &amp; Selection Logic</h4>
+    <h4>Selection Rules</h4>
     <ul>
         <li><span class="lead-in">Automatic Hero havens:</span> Always drafts <em>Rivendell</em>, <em>L&oacute;rien</em>, <em>Grey Havens</em>, and <em>Edhellond</em>.</li>
         <li><span class="lead-in">Terrain &amp; Seed Filtering:</span> Only regions whose <code>Region Type</code> matches a checked item in <strong>Region Terrains</strong> are listed in the <strong>Seed Region</strong> dropdown and eligible for drafting. If an already-selected or profile-loaded <strong>Seed Region</strong> becomes excluded by unchecking its terrain, it remains selected with a &#9888; validation error and disables <strong>Run Pipeline</strong> until its terrain is re-checked or another seed is chosen.</li>
         <li><span class="lead-in">Region group must contain a haven</span> (unchecked by default): When checked, requires the drafted region group to include at least one Hero haven's region (<em>Rivendell</em>, <em>L&oacute;rien</em>, <em>Grey Havens</em>, or <em>Edhellond</em>) reachable through checked <strong>Region Terrains</strong> within <strong>Region Count</strong> regions (counting both the seed and the haven region). If no haven region matches checked terrains, or if a named <strong>Seed Region</strong> needs more than <strong>Region Count</strong> regions to reach one, <strong>Run Pipeline</strong> is disabled with a &#9888; validation error.</li>
-        <li><span class="lead-in">Region Group Search</span> (50 trials): Builds a region group&mdash;where every region shares a border with at least one other region in the group&mdash;up to <strong>Region Count</strong> (4&ndash;12, default 5). Stops on the first group that hits <strong>Region Count</strong> with 1 to <strong>Max Sites</strong> (1&ndash;50, default 12) matching sites&mdash;or, if every roll exceeds the cap, keeps a random group and trims its sites randomly to <strong>Max Sites</strong>.</li>
+        <li><span class="lead-in">Region Group Search</span> (up to 50 attempts): Builds a region group&mdash;where every region shares a border with at least one other region in the group&mdash;up to <strong>Region Count</strong> (4&ndash;12, default 5). Stops on the first group that hits <strong>Region Count</strong> with 1 to <strong>Max Sites</strong> (1&ndash;50, default 12) matching sites&mdash;or, if every roll exceeds the cap, keeps a random group and trims its sites randomly to <strong>Max Sites</strong>.</li>
         <li><span class="lead-in">Site Filtering &amp; Cap:</span> Drafts sites inside the chosen region group whose <code>Site</code> hold is checked in <strong>Site Holds</strong> and whose <code>Region Type</code> is checked in <strong>Region Terrains</strong>. If more than <strong>Max Sites</strong> match, a random subset up to the cap is kept. Duplicate titles in Sites are never added.</li>
     </ul>
     <h4>Warnings &amp; Edge Cases</h4>
@@ -212,25 +212,27 @@
         <strong>Card Scope:</strong> <span class="scope-pill">Character (Non-Avatar)</span>
     </div>
     <p>
-        Fills up to five starting character slots (defaulting to <code>Mind &gt;= 1</code> and <code>DI &lt;= 4</code>) while strictly respecting the official 20-Mind starting company limit.
+        Fills up to five starting character slots (defaulting to <code>Mind &gt;= 1</code> and <code>DI &lt;= 4</code>, with optional <strong>Prowess</strong>, <strong>Body</strong>, and <strong>Backup</strong> controls) plus optional <strong>Company Minimums</strong> across the Pool while strictly respecting the official 20-Mind starting company limit.
     </p>
     <h4>Attributes &amp; Categories Read</h4>
     <ul>
-        <li><span class="lead-in">Official Attributes:</span> <code>Primary</code> (<code>Character</code>), <code>Secondary</code> (<code>Character</code> &mdash; non-Avatar), <code>Skill</code>, <code>Race</code>, <code>Mind</code>, <code>Direct</code> (blank treated as <code>0</code> for non-Avatar characters), <code>Home</code>, <code>Name</code>, <code>Set</code>.</li>
+        <li><span class="lead-in">Official Attributes:</span> <code>Primary</code> (<code>Character</code>), <code>Secondary</code> (<code>Character</code> &mdash; non-Avatar), <code>Skill</code>, <code>Race</code>, <code>Mind</code>, <code>Direct</code> (blank treated as <code>0</code> for non-Avatar characters), <code>Prowess</code>, <code>Body</code>, <code>Home</code>, <code>Name</code>, <code>Set</code>.</li>
         <li><span class="lead-in">Custom Categories:</span> <code>Home Region</code>.</li>
         <li><span class="lead-in">Intentionally Ignored:</span> Character <code>Site Requirement</code> tags are ignored here because starting characters deploy at <em>Rivendell</em> regardless of home-site recruitment restrictions (allowing Hobbits to start in Pool without <em>Bag End</em> in Sites).</li>
     </ul>
-    <h4>Coded Rules &amp; Priority Tiers</h4>
+    <h4>Selection Rules &amp; Priority Order</h4>
     <ul>
-        <li><span class="lead-in">Row &amp; Mind Validation:</span> On exiting a <strong>Mind</strong> or <strong>DI</strong> box (or changing <strong>Skill Focus</strong> / <strong>Species / Race</strong>), checks that every active row matches at least one character in active sets and that the lowest <code>Mind</code> sum across active rows is <code>&lt;= 20</code>; otherwise disables <strong>Run Pipeline</strong> with a warning.</li>
+        <li><span class="lead-in">Company Minimums (Trait Coverage):</span> Optional Species and Skill minimums (0&ndash;5, displaying active-set distinct character counts) let you specify unbound pool goals&mdash;such as 2 Hobbits, 1 Warrior, 1 Ranger, and 1 Diplomat&mdash;without binding a specific race to a specific skill upfront. Multi-trait characters count toward every matching minimum (for example, a Hobbit Warrior counts toward both Hobbit and Warrior).</li>
+        <li><span class="lead-in">Backup Column:</span> Checking <strong>Backup</strong> on an active row automatically duplicates that row's filter criteria into <strong>Wizards &amp; Recruits</strong> so a second distinct character filling that same role is drafted into Resources as a contingency backup (requires at least 2 matching distinct characters in active sets if the match is unique).</li>
+        <li><span class="lead-in">Row &amp; Mind Validation:</span> On exiting a <strong>Mind</strong>, <strong>DI</strong>, <strong>Prowess</strong>, or <strong>Body</strong> box (or changing <strong>Skill Focus</strong>, <strong>Species / Race</strong>, <strong>Backup</strong>, or <strong>Company Minimums</strong>), checks that every active row matches at least one character in active sets, the lowest <code>Mind</code> sum across active rows is <code>&lt;= 20</code>, and enough distinct characters exist across active rows to satisfy all minimums; otherwise disables <strong>Run Pipeline</strong> with a warning.</li>
         <li>
             <span class="lead-in">Geographic Priority:</span>
-            <ul>
-                <li><span class="lead-in">Tier 1 (Local Region Group):</span> Characters whose home site is in one of the drafted regions (including any haven inside those regions).</li>
-                <li><span class="lead-in">Tier 2 (Other Eligible):</span> Any remaining matching character.</li>
-            </ul>
+            <ol>
+                <li><span class="lead-in">Local Region Group:</span> Characters whose home site is in one of the drafted regions (including any haven inside those regions).</li>
+                <li><span class="lead-in">Other Eligible:</span> Any remaining matching character.</li>
+            </ol>
         </li>
-        <li><span class="lead-in">Company Assembly Search:</span> Runs 100 trials to find a company matching the requirements, selecting the combination with the most Tier 1 matches and breaking remaining ties randomly, without duplicating titles across Pool, Resources, or Sideboard.</li>
+        <li><span class="lead-in">Quota-Guided Assembly Search:</span> Tests up to 100 combinations (filling narrower rows first when minimums are set, enforcing species/skill deficit feasibility guards, and preferring local region matches while breaking ties randomly) without duplicating titles across Pool, Resources, or Sideboard.</li>
     </ul>
     <div class="back-to-top">
         <a href="#tab-directory">&#9650; Back to Tab Directory</a> &bull;
@@ -247,26 +249,27 @@
         <strong>Card Scope:</strong> <span class="scope-pill">Character (Avatar &amp; Non-Avatar)</span>
     </div>
     <p>
-        Drafts tournament-legal Wizard (Avatar) configurations plus up to 10 Play Deck recruits and up to 3 Sideboard contingency characters.
+        Drafts tournament-legal Wizard (Avatar) configurations plus up to 10 Play Deck recruits in Resources (combining <strong>Backup</strong> rows from <strong>Starting Company</strong>, up to 5 explicit recruit rows, and <strong>Open Recruits (Any)</strong>, guided by optional <strong>Company Minimums</strong>) and up to 3 Sideboard contingency characters.
     </p>
     <h4>Attributes &amp; Categories Read</h4>
     <ul>
-        <li><span class="lead-in">Official Attributes:</span> <code>Primary</code> (<code>Character</code>), <code>Secondary</code> (<code>Avatar</code> for Wizards; <code>Character</code> &mdash; non-Avatar for recruits), <code>Race</code>, <code>Skill</code>, <code>Mind</code>, <code>Direct</code> (blank treated as <code>0</code> for non-Avatar characters), <code>Home</code>, <code>Unique</code>, <code>Name</code>, <code>Set</code>.</li>
+        <li><span class="lead-in">Official Attributes:</span> <code>Primary</code> (<code>Character</code>), <code>Secondary</code> (<code>Avatar</code> for Wizards; <code>Character</code> &mdash; non-Avatar for recruits), <code>Race</code>, <code>Skill</code>, <code>Mind</code>, <code>Direct</code> (blank treated as <code>0</code> for non-Avatar characters), <code>Prowess</code>, <code>Body</code>, <code>Home</code>, <code>Unique</code>, <code>Name</code>, <code>Set</code>.</li>
         <li><span class="lead-in">Custom Categories:</span> <code>Home Region</code>, <code>Site Requirement</code> (strictly enforced for non-Avatar recruits).</li>
     </ul>
-    <h4>Coded Rules &amp; Priority Tiers</h4>
+    <h4>Selection Rules &amp; Priority Order</h4>
     <ul>
         <li><span class="lead-in">Tournament Avatar Allowance:</span> Supports 1&ndash;3 copies of <strong>Primary Wizard</strong> in Resources. When <strong>Primary Wizard</strong> has fewer than 3 copies, a distinct <strong>Secondary Wizard</strong> (1&ndash;2 copies, capped at 3 Wizards total) can be routed to either Sideboard or Resources. By default, 2 copies of a random <strong>Primary Wizard</strong> go to Resources and 1 copy of a distinct random <strong>Secondary Wizard</strong> goes to Sideboard.</li>
-        <li><span class="lead-in">Row Validation:</span> On exiting a <strong>Mind</strong> or <strong>DI</strong> box (or changing <strong>Skill Focus</strong> / <strong>Species / Race</strong>) on any <strong>Play Deck Characters</strong> or <strong>Sideboard Characters</strong> row, checks that the row matches at least one non-Avatar character in active sets; otherwise disables <strong>Run Pipeline</strong> with a warning.</li>
-        <li><span class="lead-in">Recruit <code>Site Requirement</code> Guard:</span> Unlike the <strong>Starting Company</strong> tab, every recruit and Sideboard character must have its <code>Site Requirement</code> (if any) satisfied in Sites. For example, Hobbits (<code>Site Requirement: Bag End</code>) and <em>Fram Framson</em> (METD; <code>Site Requirement: Framsburg</code>) only draft here if those sites are in the drafted Site deck.</li>
+        <li><span class="lead-in">Resources Recruit Slots &amp; Minimums:</span> Total Play Deck non-Avatar recruits (0&ndash;10) equal checked <strong>Backup</strong> rows from <strong>Starting Company</strong> plus active <strong>Play Deck Characters</strong> rows plus <strong>Open Recruits (Any)</strong>. Optional <strong>Company Minimums</strong> (0&ndash;10, showing active-set distinct character counts) apply across all non-Avatar Resources recruits (overlapping traits allowed; Wizards and Sideboard characters are excluded).</li>
+        <li><span class="lead-in">Row &amp; Active-Set Validation:</span> On exiting any stat box or changing dropdowns, <strong>Open Recruits (Any)</strong>, or <strong>Company Minimums</strong>, checks that configured Wizards exist in active sets, every active row (including inherited <strong>Backup</strong> rows) has valid matches, and non-Avatar recruits fit within 10 slots and all minimums; otherwise disables <strong>Run Pipeline</strong> with a warning.</li>
+        <li><span class="lead-in">Recruit <code>Site Requirement</code> Check:</span> Unlike the <strong>Starting Company</strong> step, every recruit and Sideboard character must have its <code>Site Requirement</code> (if any) satisfied in Sites. For example, Hobbits (<code>Site Requirement: Bag End</code>) and <em>Fram Framson</em> (METD; <code>Site Requirement: Framsburg</code>) only draft here if those sites are in the drafted Site deck.</li>
         <li>
             <span class="lead-in">Geographic Priority:</span>
-            <ul>
-                <li><span class="lead-in">Tier 1 (Drafted Sites &amp; Local Havens):</span> Characters whose home site is a drafted site or a haven inside the drafted region group.</li>
-                <li><span class="lead-in">Tier 2 (Other Eligible):</span> Any remaining matching character (whose <code>Site Requirement</code>, if any, is satisfied in Sites).</li>
-            </ul>
+            <ol>
+                <li><span class="lead-in">Drafted Sites &amp; Local Havens:</span> Characters whose home site is a drafted site or a haven inside the drafted region group.</li>
+                <li><span class="lead-in">Other Eligible:</span> Any remaining matching character (whose <code>Site Requirement</code>, if any, is satisfied in Sites).</li>
+            </ol>
         </li>
-        <li><span class="lead-in">Recruit Assembly Search:</span> Runs 100 trials to fill all rows without duplicating unique characters across Pool, Resources, and Sideboard, selecting the combination with the most Tier 1 matches and breaking remaining ties randomly.</li>
+        <li><span class="lead-in">Recruit Assembly Search:</span> Tests up to 100 quota-guided combinations to fill all Resources recruits and Sideboard rows without duplicating unique characters across Pool, Resources, and Sideboard, preferring the combination with the most local site matches and breaking ties randomly.</li>
         <li><span class="lead-in">Wizard Home Site Note:</span> Displays an informational note (not a warning) if <em>Saruman</em> is drafted without <em>Isengard</em> in Sites, or <em>Radagast</em> without <em>Rhosgobel</em> (both deploy normally at any haven).</li>
     </ul>
     <div class="back-to-top">
@@ -291,16 +294,16 @@
         <li><span class="lead-in">Official Attributes:</span> <code>Primary</code> (<code>Resource</code>), <code>Secondary</code> (<code>Faction</code>, plus events for <strong>Faction Support (Events)</strong>), <code>Alignment</code> (<code>Hero</code>, <code>Neutral</code>, <code>Dual</code>, or blank), <code>Race</code>, <code>Skill</code>, <code>Specific</code>, <code>Unique</code>, <code>Name</code>, <code>Set</code>.</li>
         <li><span class="lead-in">Custom Categories:</span> <code>Site Requirement</code> (required for factions), <code>Prerequisite</code> (<code>;</code> = OR branches, <code>&amp;&amp;</code> = AND terms), <code>Faction Bonus</code> (read from drafted characters), <code>Role</code> (<code>Faction</code>), <code>Region Requirement</code>, <code>Target Species</code>.</li>
     </ul>
-    <h4>Coded Rules &amp; 4-Tier Ranking</h4>
+    <h4>Requirements &amp; Priority Order</h4>
     <ul>
-        <li><span class="lead-in">Hard Eligibility Guards:</span> Candidate must be Hero-playable, have a <code>Site Requirement</code> matched in Sites, satisfy <code>Specific</code> (if set) against drafted characters (Pool + Resources + Sideboard), and have any required <code>Prerequisite</code> cards (and anything those cards require) also satisfy their own <code>Site Requirement</code> and <code>Specific</code> checks.</li>
+        <li><span class="lead-in">Playability Requirements:</span> Candidate must be Hero-playable, have a <code>Site Requirement</code> matched in Sites, satisfy <code>Specific</code> (if set) against drafted characters (Pool + Resources + Sideboard), and have any required <code>Prerequisite</code> cards (and anything those cards require) also satisfy their own <code>Site Requirement</code> and <code>Specific</code> checks.</li>
         <li>
-            <span class="lead-in">4-Tier Priority Order:</span>
+            <span class="lead-in">Priority Order:</span>
             <ol>
-                <li><span class="lead-in">Tier 1:</span> Matches a drafted character's <code>Faction Bonus</code> tag <em>or</em> matches a drafted character via <code>Specific</code> (such as <em>Army of the Dead</em> with <em>Aragorn II</em>), tie-broken by Pool &gt; Resources &gt; Sideboard.</li>
-                <li><span class="lead-in">Tier 2:</span> Matches a drafted character's <code>Race</code> (Pool &gt; Resources &gt; Sideboard).</li>
-                <li><span class="lead-in">Tier 3:</span> Playable at a local site or local haven inside the drafted region group.</li>
-                <li><span class="lead-in">Tier 4:</span> Remaining eligible factions (such as those at outside havens).</li>
+                <li><span class="lead-in">Bonus or Specific Match:</span> Matches a drafted character's <code>Faction Bonus</code> tag <em>or</em> matches a drafted character via <code>Specific</code> (such as <em>Army of the Dead</em> with <em>Aragorn II</em>), tie-broken by Pool &gt; Resources &gt; Sideboard.</li>
+                <li><span class="lead-in">Race Match:</span> Matches a drafted character's <code>Race</code> (Pool &gt; Resources &gt; Sideboard).</li>
+                <li><span class="lead-in">Local Geography:</span> Playable at a local site or local haven inside the drafted region group.</li>
+                <li><span class="lead-in">Other Eligible:</span> Remaining eligible factions (such as those at outside havens).</li>
             </ol>
         </li>
         <li><span class="lead-in">Auto-Drafting &amp; Copy Limits:</span> Drafts Resources before Sideboard (variety-first, enforcing <code>Unique</code> = 1 / non-unique = 3 combined). Missing <code>Prerequisite</code> cards (e.g., <em>Paths of the Dead</em>) are automatically added to the same section if capacity allows.</li>
@@ -329,14 +332,14 @@
         <li><span class="lead-in">Official Attributes:</span> <code>Primary</code> (<code>Resource</code>), <code>Secondary</code> (<code>Ally</code>), <code>Alignment</code> (<code>Hero</code>, <code>Neutral</code>, <code>Dual</code>, or blank), <code>Specific</code>, <code>Unique</code>, <code>Name</code>, <code>Set</code>.</li>
         <li><span class="lead-in">Custom Categories:</span> <code>Site Requirement</code> (required), <code>Prerequisite</code>.</li>
     </ul>
-    <h4>Coded Rules &amp; Priority Tiers</h4>
+    <h4>Requirements &amp; Priority Order</h4>
     <ul>
-        <li><span class="lead-in">Hard Eligibility Guards:</span> Must be Hero-playable, satisfy <code>Specific</code> against drafted characters, have a <code>Site Requirement</code> matched in Sites, and have any required <code>Prerequisite</code> cards (and anything those cards require) also satisfy their own <code>Site Requirement</code> and <code>Specific</code> checks (auto-drafting missing prerequisites into the same section if capacity allows).</li>
+        <li><span class="lead-in">Playability Requirements:</span> Must be Hero-playable, satisfy <code>Specific</code> against drafted characters, have a <code>Site Requirement</code> matched in Sites, and have any required <code>Prerequisite</code> cards (and anything those cards require) also satisfy their own <code>Site Requirement</code> and <code>Specific</code> checks (auto-drafting missing prerequisites into the same section if capacity allows).</li>
         <li>
-            <span class="lead-in">2-Tier Geographic Priority:</span>
+            <span class="lead-in">Geographic Priority Order:</span>
             <ol>
-                <li><span class="lead-in">Tier 1:</span> Playable at local sites or local havens inside the drafted region group.</li>
-                <li><span class="lead-in">Tier 2:</span> Playable at havens outside the drafted region group.</li>
+                <li><span class="lead-in">Local Geography:</span> Playable at local sites or local havens inside the drafted region group.</li>
+                <li><span class="lead-in">Outside Havens:</span> Playable at havens outside the drafted region group.</li>
             </ol>
         </li>
         <li><span class="lead-in">Per-Cycle Site-Capacity Matching:</span> Prefers allies (including any site-tapping <code>Prerequisite</code> cards) that fit within <strong>Decks Before Council</strong> tap capacity across non-haven sites in Sites alongside all site-tapping cards already in Resources (1 Resources play per cycle; havens unlimited). If none fit within remaining capacity, it still drafts an eligible ally and logs a grouped &#9888; warning naming the contested site(s) and blocking card(s).</li>
@@ -365,13 +368,13 @@
         <li><span class="lead-in">Official Attributes:</span> <code>Primary</code> (<code>Resource</code>), <code>Secondary</code> (<code>Gold Ring Item</code>, <code>Special Item</code>, events, or standard item tiers), <code>Alignment</code> (<code>Hero</code>, <code>Neutral</code>, <code>Dual</code>, or blank), <code>Text</code> (2d6 roll-table parsing), <code>Race</code>, <code>Skill</code>, <code>GoldRing</code> (<code>yes</code>), <code>Specific</code>, <code>Unique</code>, <code>Name</code>, <code>Set</code>.</li>
         <li><span class="lead-in">Custom Categories:</span> <code>Special Ability</code> (<code>Gold Ring: Allow Test</code>, <code>Gold Ring: Aid Test</code>, <code>Gold Ring: Exclude One Ring</code>), <code>Role</code> (filtered by <strong>Special Ring Role</strong>), <code>Site Requirement</code>, <code>Region Requirement</code>, <code>Prerequisite</code>, <code>Target Species</code>.</li>
     </ul>
-    <h4>Coded Rules &amp; Cross-Tab Interactions</h4>
+    <h4>Rules &amp; Cross-Step Interactions</h4>
     <ul>
-        <li><span class="lead-in"><code>GoldRing = yes</code> Site Gate:</span> Gold Rings, Ring Tests, <em>The One Ring</em>, Dwarven Rings, Magic Rings, and Lesser Rings require at least one <code>GoldRing = yes</code> site in Sites. If none exists, those slots are skipped with a &#9888; warning. (<em>Wizard's Ring</em> only requires a haven via <code>Site Requirement</code> plus a <code>Wizard</code> in the deck.)</li>
+        <li><span class="lead-in"><code>GoldRing = yes</code> Site Check:</span> Gold Rings, Ring Tests, <em>The One Ring</em>, Dwarven Rings, Magic Rings, and Lesser Rings require at least one <code>GoldRing = yes</code> site in Sites. If none exists, those slots are skipped with a &#9888; warning. (<em>Wizard's Ring</em> only requires a haven via <code>Site Requirement</code> plus a <code>Wizard</code> in the deck.)</li>
         <li><span class="lead-in">2d6 Roll-Table Scoring:</span> When any Special Ring (One, Dwarven, or Magic) is requested, Gold Rings are scored by parsing their printed 2d6 outcomes in <code>Text</code> (<code>5 &times; One Ring ways + 2 &times; Dwarven Ring ways + 1 &times; Magic/Spirit Ring ways</code>) and drafted playset-first. Otherwise, Gold Rings draft variety-first.</li>
-        <li><span class="lead-in">Total Test Counting &amp; <em>Ringlore</em> Exclusion:</span> The <strong>Allow Ring Test</strong> and <strong>Aid Ring Test</strong> spinners represent <em>totals</em>. Cards already drafted in earlier tabs (such as <em>Gandalf</em> for <code>Gold Ring: Allow Test</code>, counted at most once per unique title per section) are counted first before drafting additional test cards, and <strong>Aid Ring Test</strong> drafts <em>Scroll of Isildur</em> directly here ahead of the <strong>Items</strong> tab. If <em>The One Ring</em> is requested without other tested Special Rings in that section, testers tagged <code>Gold Ring: Exclude One Ring</code> (<em>Ringlore</em>) are excluded; otherwise they are ranked behind unrestricted testers.</li>
-        <li><span class="lead-in">Special Ring Guards &amp; Priority:</span> <em>The One Ring</em> is capped at &le; 1 combined (Resources + Sideboard). Dwarven Rings do <em>not</em> enforce <code>Target Species: Dwarf</code> (any character can bear them). Non-One Special Rings must carry a checked <strong>Use</strong> tag in <strong>Special Ring Role</strong> (shown with distinct-title counts <em>(N)</em> in active sets); checking <strong>Pri</strong> drafts matching Special Rings first within each spinner using the global <strong>Draft Variety</strong> setting. All cards check <code>Region Requirement</code>, <code>Site Requirement</code>, <code>Specific</code>, existing <code>Prerequisite</code>, and <code>Skill</code>/<code>Race</code> locks.</li>
-        <li><span class="lead-in">Per-Cycle Site-Capacity Matching:</span> Resources Gold Rings and site-tapping <strong>Aid Ring Test</strong> items (<em>Scroll of Isildur</em>) run Pass 1 within remaining <strong>Decks Before Council</strong> non-haven site capacity before Pass 2 fills any shortfall with a grouped &#9888; warning (including a <em>Shared site pool</em> breakdown if earlier steps share sites). Special Rings (which replace Gold Rings on test, or play at a haven for <em>Wizard's Ring</em>) and Ring Test events do not consume site tap slots.</li>
+        <li><span class="lead-in">Total Test Counting &amp; <em>Ringlore</em> Exclusion:</span> The <strong>Allow Ring Test</strong> and <strong>Aid Ring Test</strong> spinners represent <em>totals</em>. Cards already drafted in earlier steps (such as <em>Gandalf</em> for <code>Gold Ring: Allow Test</code>, counted at most once per unique title per section) are counted first before drafting additional test cards, and <strong>Aid Ring Test</strong> drafts <em>Scroll of Isildur</em> directly here ahead of the <strong>Items</strong> step. If <em>The One Ring</em> is requested without other tested Special Rings in that section, testers tagged <code>Gold Ring: Exclude One Ring</code> (<em>Ringlore</em>) are excluded; otherwise they are ranked behind unrestricted testers.</li>
+        <li><span class="lead-in">Special Ring Rules &amp; Priority:</span> <em>The One Ring</em> is capped at &le; 1 combined (Resources + Sideboard). Dwarven Rings do <em>not</em> enforce <code>Target Species: Dwarf</code> (any character can bear them). Non-One Special Rings must carry a checked <strong>Use</strong> tag in <strong>Special Ring Role</strong> (shown with distinct-title counts <em>(N)</em> in active sets); checking <strong>Pri</strong> drafts matching Special Rings first within each spinner using the global <strong>Draft Variety</strong> setting. All cards check <code>Region Requirement</code>, <code>Site Requirement</code>, <code>Specific</code>, existing <code>Prerequisite</code>, and <code>Skill</code>/<code>Race</code> locks.</li>
+        <li><span class="lead-in">Per-Cycle Site-Capacity Matching:</span> Resources Gold Rings and site-tapping <strong>Aid Ring Test</strong> items (<em>Scroll of Isildur</em>) prefer open sites within remaining <strong>Decks Before Council</strong> non-haven site capacity; if none fit within remaining capacity, they still draft eligible cards and log a &#9888; warning listing the overlapping cards and sites. Special Rings (which replace Gold Rings on test, or play at a haven for <em>Wizard's Ring</em>) and Ring Test events do not consume site tap slots.</li>
     </ul>
     <div class="back-to-top">
         <a href="#tab-directory">&#9650; Back to Tab Directory</a> &bull;
@@ -395,12 +398,12 @@
         <li><span class="lead-in">Official Attributes:</span> <code>Primary</code> (<code>Resource</code>), <code>Race</code> (<code>Palant&iacute;r</code>), <code>Alignment</code> (<code>Hero</code>, <code>Neutral</code>, <code>Dual</code>, or blank), <code>Skill</code> (<code>Sage</code>), <code>GreaterItem</code> (<code>yes</code>), <code>Palantiri</code> (<code>yes</code>), <code>Hoard</code> (<code>yes</code>), <code>Specific</code>, <code>Unique</code>, <code>Name</code>, <code>Set</code>.</li>
         <li><span class="lead-in">Custom Categories:</span> <code>Special Ability</code> (<code>Palant&iacute;r: Allow Use</code>), <code>Role</code> (filtered by <strong>Role</strong>), <code>Site Requirement</code>, <code>Region Requirement</code>, <code>Prerequisite</code>, <code>Target Species</code>.</li>
     </ul>
-    <h4>Coded Rules &amp; Guards</h4>
+    <h4>Requirements &amp; Rules</h4>
     <ul>
         <li><span class="lead-in">Palant&iacute;r Item Playability:</span> A Palant&iacute;r is eligible if its <code>Site Requirement</code> (e.g., <em>Isengard</em>, <em>Minas Tirith</em>, <em>The White Towers</em>) matches Sites, or&mdash;when no <code>Site Requirement</code> is tagged&mdash;if Sites contains a location with <code>GreaterItem = yes</code> or <code>Palantiri = yes</code> (such as <em>Lossadan Cairn</em>, respecting <code>Hoard</code>).</li>
-        <li><span class="lead-in">Item Guards &amp; Priority:</span> Enforces checked <strong>Use</strong> tags in <strong>Role</strong> (shown with distinct-title counts <em>(N)</em> in active sets), <code>Region Requirement</code>, <code>Specific</code>, existing <code>Prerequisite</code>, <code>Skill</code>, and <code>Target Species</code> (<em>Palant&iacute;r of Elostirion</em> requires an <code>Elf</code> or <code>Wizard</code> in the deck). Checking <strong>Pri</strong> drafts matching Palant&iacute;ri first using the global <strong>Draft Variety</strong> setting.</li>
+        <li><span class="lead-in">Item Requirements &amp; Priority:</span> Enforces checked <strong>Use</strong> tags in <strong>Role</strong> (shown with distinct-title counts <em>(N)</em> in active sets), <code>Region Requirement</code>, <code>Specific</code>, existing <code>Prerequisite</code>, <code>Skill</code>, and <code>Target Species</code> (<em>Palant&iacute;r of Elostirion</em> requires an <code>Elf</code> or <code>Wizard</code> in the deck). Checking <strong>Pri</strong> drafts matching Palant&iacute;ri first using the global <strong>Draft Variety</strong> setting.</li>
         <li><span class="lead-in">Total Allow Palant&iacute;r Use Counting:</span> Counts existing <code>Special Ability: Palant&iacute;r: Allow Use</code> cards in Resources / Sideboard (such as <em>Saruman</em>, counted once per unique title) before drafting <em>Align Palant&iacute;r</em> or <em>Use Palant&iacute;r</em> (which require a <code>Sage</code>).</li>
-        <li><span class="lead-in">Per-Cycle Site-Capacity Matching:</span> Running ahead of <strong>Items</strong> gives Palant&iacute;ri priority on scarce <code>GreaterItem</code> / <code>Palantiri</code> site slots. Resources Palant&iacute;r items run Pass 1 within remaining <strong>Decks Before Council</strong> non-haven site capacity (avoiding collisions with earlier Factions, Allies, or Rings) before Pass 2 falls back with a grouped &#9888; warning.</li>
+        <li><span class="lead-in">Per-Cycle Site-Capacity Matching:</span> Running ahead of <strong>Items</strong> gives Palant&iacute;ri priority on scarce <code>GreaterItem</code> / <code>Palantiri</code> site slots. Resources Palant&iacute;r items prefer open sites within remaining <strong>Decks Before Council</strong> non-haven site capacity (avoiding collisions with earlier Factions, Allies, or Rings); if none fit within remaining capacity, they still draft an eligible Palant&iacute;r and log a &#9888; warning listing the overlapping cards and sites.</li>
     </ul>
     <div class="back-to-top">
         <a href="#tab-directory">&#9650; Back to Tab Directory</a> &bull;
@@ -417,23 +420,23 @@
         <strong>Card Scope:</strong> <span class="scope-pill">Resource (Standard &amp; Non-Ring/Non-Palant&iacute;r Special Items)</span>
     </div>
     <p>
-        Drafts Minor, Major, Greater, and non-specialized Special Items using flat hard eligibility guards and checked <strong>Role</strong> filters, running after <strong>Rings</strong> and <strong>Palant&iacute;ri</strong> so Pass 1 steers around sites already claimed by Gold Rings and Palant&iacute;ri.
+        Drafts Minor, Major, Greater, and non-specialized Special Items that meet all playability requirements and checked <strong>Role</strong> filters, running after <strong>Rings</strong> and <strong>Palant&iacute;ri</strong> so item drafting steers around sites already claimed by Gold Rings and Palant&iacute;ri.
     </p>
     <h4>Attributes &amp; Categories Read</h4>
     <ul>
         <li><span class="lead-in">Official Attributes:</span> <code>Primary</code> (<code>Resource</code>), <code>Secondary</code> (<code>Minor Item</code>, <code>Major Item</code>, <code>Greater Item</code>, <code>Special Item</code>), <code>Alignment</code> (<code>Hero</code>, <code>Neutral</code>, <code>Dual</code>, or blank), <code>Race</code> (detects <code>Scroll</code> for site playability; excludes <code>Palant&iacute;r</code>), <code>MinorItem</code> (<code>yes</code>), <code>MajorItem</code> (<code>yes</code>), <code>GreaterItem</code> (<code>yes</code>), <code>Scroll</code> (<code>yes</code>), <code>Hoard</code> (<code>yes</code>), <code>Specific</code>, <code>Unique</code>, <code>Name</code>, <code>Set</code>.</li>
         <li><span class="lead-in">Custom Categories:</span> <code>Role</code> (filtered by <strong>Role</strong>), <code>Site Requirement</code>, <code>Region Requirement</code>, <code>Prerequisite</code>, <code>Target Species</code>.</li>
     </ul>
-    <h4>Exclusions &amp; Cross-Tab Interactions</h4>
+    <h4>Exclusions &amp; Cross-Step Interactions</h4>
     <ul>
         <li><span class="lead-in">Reserved Item Exclusions:</span> Excludes <code>Gold Ring Item</code> cards, Ring <code>Special Item</code> cards (<em>The One Ring</em>, Dwarven, Magic, Lesser, <em>Wizard's Ring</em>), <code>Palant&iacute;r</code> items, and any item tagged <code>Role: Quest</code> (such as <em>Book of Mazarbul</em> or <em>Sapling of the White Tree</em>), leaving them to the <strong>Rings</strong>, <strong>Palant&iacute;ri</strong>, and <strong>Quests</strong> tabs.</li>
         <li><span class="lead-in"><em>Scroll of Isildur</em>:</span> If <strong>Rings</strong> already drafted <em>Scroll of Isildur</em> for <strong>Aid Ring Test</strong>, <code>Items</code> skips duplicating it (since it is <code>Unique</code>) and picks another Greater Item; otherwise it remains eligible here as a <code>Greater Item</code> playable at <code>GreaterItem = yes</code> or <code>Scroll = yes</code> sites (such as <em>Tolfalas</em>).</li>
     </ul>
-    <h4>Coded Rules &amp; Hard Guards</h4>
+    <h4>Requirements &amp; Rules</h4>
     <ul>
         <li><span class="lead-in">Draft Order &amp; Priority:</span> Pool Minor Items (0&ndash;2, capped by Pool character count; skips site check because starting items deploy with the starting company) &rarr; <code>Special Item</code> &rarr; <code>Greater Item</code> &rarr; <code>Major Item</code> &rarr; <code>Minor Item</code> (Resources before Sideboard). Within each tier, items carrying a checked <strong>Pri</strong> tag in <strong>Role</strong> are drafted ahead of other checked <strong>Use</strong> tags using the global <strong>Draft Variety</strong> setting.</li>
         <li>
-            <span class="lead-in">Eligibility Guards:</span>
+            <span class="lead-in">Playability Requirements:</span>
             <ul>
                 <li>Must carry at least one checked <strong>Use</strong> tag under <strong>Role</strong> (shown with distinct-title counts <em>(N)</em> in active sets).</li>
                 <li><code>Region Requirement</code> (if tagged) must match a drafted Region name or <code>Region Type</code>.</li>
@@ -442,7 +445,7 @@
                 <li><code>Target Species</code> is enforced only for Hero character races (<code>D&uacute;nadan</code>, <code>Dwarf</code>, <code>Elf</code>, <code>Hobbit</code>, <code>Man</code>, <code>Wizard</code>). Creature-targeted tags (such as <code>Orc</code> on <em>Glamdring</em> or <code>Animal; Spider; Undead; Wolf</code> on <em>Star-glass</em>) are ignored here.</li>
             </ul>
         </li>
-        <li><span class="lead-in">Per-Cycle Site-Capacity Matching:</span> For Resources items, Pass 1 runs across all four tiers (<code>Special Item</code> &rarr; <code>Greater Item</code> &rarr; <code>Major Item</code> &rarr; <code>Minor Item</code>) within remaining <strong>Decks Before Council</strong> non-haven site capacity&mdash;automatically preferring items playable at remaining open sites before Pass 2 fills any shortfall with a grouped &#9888; warning. Pool starting Minor Items (deployed at <em>Rivendell</em> before Turn 1) and Sideboard items are unrestricted.</li>
+        <li><span class="lead-in">Per-Cycle Site-Capacity Matching:</span> For Resources items, drafting checks all four tiers (<code>Special Item</code> &rarr; <code>Greater Item</code> &rarr; <code>Major Item</code> &rarr; <code>Minor Item</code>) against remaining <strong>Decks Before Council</strong> non-haven site capacity, preferring items playable at remaining open sites; if none fit within remaining capacity, it still drafts eligible items and logs a &#9888; warning listing the overlapping cards and sites. Pool starting Minor Items (deployed at <em>Rivendell</em> before Turn 1) and Sideboard items are unrestricted.</li>
     </ul>
     <div class="back-to-top">
         <a href="#tab-directory">&#9650; Back to Tab Directory</a> &bull;
@@ -466,15 +469,15 @@
         <li><span class="lead-in">Official Attributes:</span> <code>Primary</code> (<code>Resource</code>), <code>Secondary</code> (<code>Gold Ring Item</code>, <code>Special Item</code>, standard item tiers, events), <code>Alignment</code> (<code>Hero</code>, <code>Neutral</code>, <code>Dual</code>, or blank), <code>Skill</code>, <code>Specific</code>, <code>Unique</code>, <code>GoldRing</code> (<code>yes</code>), discrete item flags (<code>MinorItem</code>, <code>MajorItem</code>, <code>GreaterItem</code>, <code>Scroll</code>, <code>Hoard</code> for Quest items without explicit <code>Site Requirement</code>), <code>Name</code>, <code>Set</code>.</li>
         <li><span class="lead-in">Custom Categories:</span> <code>Role</code> (<code>Quest</code> plus secondary roles), <code>Prerequisite</code> (<code>;</code> = OR, <code>&amp;&amp;</code> = AND), <code>Site Requirement</code> (supports <code>&amp;&amp;</code> multi-site clauses such as <code>Bag End &amp;&amp; L&oacute;rien</code>), <code>Region Requirement</code>, <code>Target Species</code>, <code>Special Ability</code> (<code>Gold Ring: Allow Test</code>, <code>Gold Ring: Exclude One Ring</code>).</li>
     </ul>
-    <h4>Coded Rules &amp; Priority Tiers</h4>
+    <h4>Requirements &amp; Priority Order</h4>
     <ul>
         <li><span class="lead-in">Role &amp; Priority</span> (<strong>Quest (Only)</strong> vs. Hybrid Quests): Pure Quests carrying only <code>Role: Quest</code> match <strong>Quest (Only)</strong>; Quests carrying additional <code>Role</code> tags match if any of those secondary roles has <strong>Use</strong> checked (shown with distinct-title counts <em>(N)</em> in active sets). Checking <strong>Pri</strong> drafts matching Quests ahead of non-prioritized Quests, following the global <strong>Draft Variety</strong> setting.</li>
-        <li><span class="lead-in">Eligibility Guards:</span> Enforces <code>Region Requirement</code>, <code>Site Requirement</code> (all terms in <code>&amp;&amp;</code> clauses must exist in Sites), <code>Specific</code>, <code>Skill</code>/<code>Race</code>, and <code>Target Species</code> (e.g., <code>D&uacute;nadan</code> on <em>And&uacute;ril, the Flame of the West</em>, <code>Hobbit</code> on <em>Red Book of Westmarch</em>).</li>
+        <li><span class="lead-in">Playability Requirements:</span> Enforces <code>Region Requirement</code>, <code>Site Requirement</code> (all terms in <code>&amp;&amp;</code> clauses must exist in Sites), <code>Specific</code>, <code>Skill</code>/<code>Race</code>, and <code>Target Species</code> (e.g., <code>D&uacute;nadan</code> on <em>And&uacute;ril, the Flame of the West</em>, <code>Hobbit</code> on <em>Red Book of Westmarch</em>).</li>
         <li>
-            <span class="lead-in">2-Tier Prerequisite Resolution:</span> Checks all <code>Prerequisite</code> options (and anything those cards require) for eligibility, selecting the valid option needing the fewest new cards:
+            <span class="lead-in">Prerequisite Priority:</span> Checks all <code>Prerequisite</code> options (and anything those cards require) for playability, selecting the valid option needing the fewest new cards:
             <ol>
-                <li><span class="lead-in">Tier 1 (Already Satisfied):</span> Quests whose <code>Prerequisite</code> is already in the deck (0 extra cards needed).</li>
-                <li><span class="lead-in">Tier 2 (Standalone / Self-Contained):</span> Quests with no <code>Prerequisite</code>, or Quests whose missing prerequisite cards pass all guards and fit in remaining section capacity (auto-drafted into the same section).</li>
+                <li><span class="lead-in">Already Satisfied:</span> Quests whose <code>Prerequisite</code> is already in the deck (0 extra cards needed).</li>
+                <li><span class="lead-in">Standalone / Self-Contained:</span> Quests with no <code>Prerequisite</code>, or Quests whose missing prerequisite cards meet all requirements and fit in remaining section capacity (auto-drafted into the same section).</li>
             </ol>
         </li>
         <li><span class="lead-in">Optional One Ring Package</span> (<strong>Auto-draft One Ring package</strong>): When checked and a Quest requires <em>The One Ring</em> (<em>Cracks of Doom</em>, <em>Gollum's Fate</em>) that is not yet in the deck, checks for a <code>GoldRing = yes</code> site in Sites and automatically bundles <em>The One Ring</em>, an optimal Gold Ring (if missing), and an unrestricted <code>Gold Ring: Allow Test</code> card (excluding <code>Gold Ring: Exclude One Ring</code>, and accounting for prior Special Rings consuming single-use <code>Short-event</code> testers).</li>
@@ -502,11 +505,11 @@
         <li><span class="lead-in">Official Attributes:</span> <code>Primary</code> (<code>Resource</code>), <code>Secondary</code> (<code>Short-event</code>, <code>Long-event</code>, <code>Permanent-event</code>), <code>Alignment</code> (<code>Hero</code>, <code>Neutral</code>, <code>Dual</code>, or blank), <code>Skill</code>, <code>Specific</code>, <code>Unique</code>, <code>Name</code> (<em>Gates of Morning</em>, <em>Twilight</em>), <code>Set</code>.</li>
         <li><span class="lead-in">Custom Categories:</span> <code>Role</code> (filtered by <strong>Role</strong>), <code>Special Ability</code> (excludes <code>Gold Ring: Allow Test</code> and <code>Palant&iacute;r: Allow Use</code>), <code>Site Requirement</code>, <code>Region Requirement</code>, <code>Prerequisite</code>, <code>Target Species</code>.</li>
     </ul>
-    <h4>Exclusions &amp; Coded Rules</h4>
+    <h4>Exclusions &amp; Rules</h4>
     <ul>
-        <li><span class="lead-in">Reserved Exclusions:</span> Excludes <em>Gates of Morning</em>, <em>Twilight</em>, <code>Role = Quest</code> events, <code>Role = Faction</code> events, <code>Gold Ring: Allow Test</code> events, and <code>Palant&iacute;r: Allow Use</code> events from the general auto-fill pool so earlier tabs and the environment spinners remain authoritative.</li>
+        <li><span class="lead-in">Reserved Exclusions:</span> Excludes <em>Gates of Morning</em>, <em>Twilight</em>, <code>Role = Quest</code> events, <code>Role = Faction</code> events, <code>Gold Ring: Allow Test</code> events, and <code>Palant&iacute;r: Allow Use</code> events from the general auto-fill pool so earlier steps and the environment spinners stay in control.</li>
         <li><span class="lead-in">Environment Cards First:</span> Drafts requested <em>Gates of Morning</em> (&le; 3) and <em>Twilight</em> (preferring <code>Neutral</code> printing; &le; 3 combined across the entire deck) before auto-fill runs.</li>
-        <li><span class="lead-in">Proportionate Role Allocation &amp; Priority:</span> Computes eligible events passing all guards (checked <strong>Use</strong> tags in <strong>Role</strong> with distinct-title counts <em>(N)</em>, <code>Region Requirement</code>, <code>Site Requirement</code>, <code>Specific</code>, existing <code>Prerequisite</code> in Pool + Resources + Sideboard, <code>Skill</code>/<code>Race</code>, and <code>Target Species</code>). Allocates slots proportionately to eligible cards per role (guaranteeing at least 1 per eligible role when enough slots exist; roles checked as <strong>Pri</strong> receive 3x quota weight and are drafted first), using the global <strong>Draft Variety</strong> setting inside each bucket.</li>
+        <li><span class="lead-in">Proportionate Role Allocation &amp; Priority:</span> Finds eligible events that meet all requirements (checked <strong>Use</strong> tags in <strong>Role</strong> with distinct-title counts <em>(N)</em>, <code>Region Requirement</code>, <code>Site Requirement</code>, <code>Specific</code>, existing <code>Prerequisite</code> in Pool + Resources + Sideboard, <code>Skill</code>/<code>Race</code>, and <code>Target Species</code>). Allocates slots proportionately to eligible cards per role (guaranteeing at least 1 per eligible role when enough slots exist; roles checked as <strong>Pri</strong> receive 3x quota weight and are drafted first), using the global <strong>Draft Variety</strong> setting inside each bucket.</li>
     </ul>
     <div class="back-to-top">
         <a href="#tab-directory">&#9650; Back to Tab Directory</a> &bull;
@@ -586,11 +589,11 @@
         <li><span class="lead-in">Official Attributes:</span> <code>Primary</code> (<code>Hazard</code>), <code>Secondary</code> (<code>Short-event</code>, <code>Long-event</code>, <code>Permanent-event</code>; checks <code>Long-event</code> for <code>Duration</code>), <code>Alignment</code> (<code>Hero</code>, <code>Neutral</code>, <code>Dual</code>, or blank), <code>Specific</code>, <code>Unique</code>, <code>Name</code> (<em>Doors of Night</em>, <em>Twilight</em>), <code>Set</code>.</li>
         <li><span class="lead-in">Custom Categories:</span> <code>Role</code> (filtered by <strong>Role</strong>), <code>Region Requirement</code>, <code>Site Requirement</code>, <code>Target Item</code>, <code>Target Species</code>, <code>Prerequisite</code>, <code>Automatic Attack</code>, <code>Region Type</code>.</li>
     </ul>
-    <h4>Exclusions &amp; Coded Rules</h4>
+    <h4>Exclusions &amp; Rules</h4>
     <ul>
         <li><span class="lead-in">Reserved Exclusions:</span> Excludes <em>Doors of Night</em>, <em>Twilight</em>, and all cards belonging to Step 11 (<strong>Creatures</strong> tab: Nazg&ucirc;l, Nazg&ucirc;l Support, Standard Creatures, and Dual-Mode Half-Creatures).</li>
         <li><span class="lead-in">Shared <em>Twilight</em> Cap:</span> Drafts <em>Doors of Night</em> (&le; 3) and <em>Twilight</em> first; <em>Twilight</em> strictly shares a single 3-copy limit across Resources + Hazards + Sideboard.</li>
-        <li><span class="lead-in">Proportionate Role Auto-Fill &amp; <code>Duration</code> Gate:</span> Distributes remaining Hazards and Sideboard event slots proportionately across checked <strong>Use</strong> buckets in <strong>Role</strong> (shown with distinct-title counts <em>(N)</em>; roles checked as <strong>Pri</strong> receive 3x quota weight and are drafted first), using the global <strong>Draft Variety</strong> setting inside each bucket. Events tagged <code>Role: Duration</code> (<em>The Will of Sauron</em>) remain held in the last bucket and are only drafted if at least one Hazard <code>Long-event</code> is already present in Hazards + Sideboard.</li>
+        <li><span class="lead-in">Proportionate Role Auto-Fill &amp; <code>Duration</code> Requirement:</span> Distributes remaining Hazards and Sideboard event slots proportionately across checked <strong>Use</strong> buckets in <strong>Role</strong> (shown with distinct-title counts <em>(N)</em>; roles checked as <strong>Pri</strong> receive 3x quota weight and are drafted first), using the global <strong>Draft Variety</strong> setting inside each bucket. Events tagged <code>Role: Duration</code> (<em>The Will of Sauron</em>) remain held in the last bucket and are only drafted if at least one Hazard <code>Long-event</code> is already present in Hazards + Sideboard.</li>
     </ul>
     <h4>Targeting Mode Behavior (Controlled on General Settings)</h4>
     <table>

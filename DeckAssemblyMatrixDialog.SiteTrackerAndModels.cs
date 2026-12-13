@@ -1381,6 +1381,9 @@ namespace MECCG_Deck_Builder
             SetComboSelection(row.CmbSpecies, settings.Species);
             row.TxtMind.Text = settings.Mind ?? string.Empty;
             row.TxtDI.Text = settings.DI ?? string.Empty;
+            if (row.TxtProwess != null) row.TxtProwess.Text = settings.Prowess ?? string.Empty;
+            if (row.TxtBody != null) row.TxtBody.Text = settings.Body ?? string.Empty;
+            if (row.ChkBackup != null) row.ChkBackup.Checked = settings.BackupInResources && row.IsActive;
         }
     }
 
@@ -1390,13 +1393,18 @@ namespace MECCG_Deck_Builder
         public ComboBox CmbSpecies { get; set; }
         public TextBox TxtMind { get; set; }
         public TextBox TxtDI { get; set; }
+        public TextBox TxtProwess { get; set; }
+        public TextBox TxtBody { get; set; }
+        public CheckBox ChkBackup { get; set; }
         public Button BtnClear { get; set; }
 
         public bool IsActive =>
             CmbSkill.SelectedIndex > 0 ||
             CmbSpecies.SelectedIndex > 0 ||
             !string.IsNullOrWhiteSpace(TxtMind.Text) ||
-            !string.IsNullOrWhiteSpace(TxtDI.Text);
+            !string.IsNullOrWhiteSpace(TxtDI.Text) ||
+            !string.IsNullOrWhiteSpace(TxtProwess?.Text) ||
+            !string.IsNullOrWhiteSpace(TxtBody?.Text);
 
         public void Clear()
         {
@@ -1404,6 +1412,9 @@ namespace MECCG_Deck_Builder
             CmbSpecies.SelectedIndex = 0;
             TxtMind.Text = string.Empty;
             TxtDI.Text = string.Empty;
+            if (TxtProwess != null) TxtProwess.Text = string.Empty;
+            if (TxtBody != null) TxtBody.Text = string.Empty;
+            if (ChkBackup != null) ChkBackup.Checked = false;
         }
     }
 
@@ -1413,6 +1424,9 @@ namespace MECCG_Deck_Builder
         public string Species { get; set; } = "Any";
         public string Mind { get; set; } = string.Empty;
         public string DI { get; set; } = string.Empty;
+        public string Prowess { get; set; } = string.Empty;
+        public string Body { get; set; } = string.Empty;
+        public bool BackupInResources { get; set; }
     }
 
     public sealed class DeckAssemblySettings
@@ -1435,6 +1449,8 @@ namespace MECCG_Deck_Builder
 
         // Tab 3: Starting Company
         public List<CharacterRowSettings> StarterRows { get; set; } = [];
+        public Dictionary<string, int> StarterMinSpecies { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, int> StarterMinSkills { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
         // Tab 4: Wizards & Recruits
         public string PrimaryWizard { get; set; } = "Random";
@@ -1442,7 +1458,10 @@ namespace MECCG_Deck_Builder
         public string SecondaryWizard { get; set; } = "Random";
         public int SecondaryWizardCopies { get; set; } = 1;
         public string SecondaryWizardDestination { get; set; } = "Sideboard";
+        public int OpenRecruitCount { get; set; }
         public List<CharacterRowSettings> RecruitRows { get; set; } = [];
+        public Dictionary<string, int> RecruitMinSpecies { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, int> RecruitMinSkills { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         public List<CharacterRowSettings> ReserveRows { get; set; } = [];
 
         // Tab 5: Factions

@@ -468,12 +468,12 @@
             TabControlDeck.Controls.Add(TabPageHazards);
             TabControlDeck.Controls.Add(TabPageSideboard);
             TabControlDeck.Controls.Add(TabPageSites);
-            TabControlDeck.ItemSize = new System.Drawing.Size(58, 20);
             TabControlDeck.Location = new System.Drawing.Point(924, 37);
             TabControlDeck.Name = "TabControlDeck";
+            TabControlDeck.Padding = new System.Drawing.Point(5, 3);
             TabControlDeck.SelectedIndex = 0;
             TabControlDeck.Size = new System.Drawing.Size(306, 505);
-            TabControlDeck.SizeMode = System.Windows.Forms.TabSizeMode.Fixed;
+            TabControlDeck.SizeMode = System.Windows.Forms.TabSizeMode.Normal;
             TabControlDeck.TabIndex = 3;
             // 
             // TabPagePool
@@ -513,7 +513,7 @@
             TabPageResources.Padding = new System.Windows.Forms.Padding(3);
             TabPageResources.Size = new System.Drawing.Size(298, 477);
             TabPageResources.TabIndex = 1;
-            TabPageResources.Text = "Res";
+            TabPageResources.Text = "Resources";
             TabPageResources.UseVisualStyleBackColor = true;
             // 
             // ListBoxResources
@@ -542,7 +542,7 @@
             TabPageHazards.Padding = new System.Windows.Forms.Padding(3);
             TabPageHazards.Size = new System.Drawing.Size(298, 477);
             TabPageHazards.TabIndex = 2;
-            TabPageHazards.Text = "Haz";
+            TabPageHazards.Text = "Hazards";
             TabPageHazards.UseVisualStyleBackColor = true;
             // 
             // ListBoxHazards
@@ -571,7 +571,7 @@
             TabPageSideboard.Padding = new System.Windows.Forms.Padding(3);
             TabPageSideboard.Size = new System.Drawing.Size(298, 477);
             TabPageSideboard.TabIndex = 3;
-            TabPageSideboard.Text = "Side";
+            TabPageSideboard.Text = "Sideboard";
             TabPageSideboard.UseVisualStyleBackColor = true;
             // 
             // ListBoxSideboard
@@ -600,7 +600,7 @@
             TabPageSites.Padding = new System.Windows.Forms.Padding(3);
             TabPageSites.Size = new System.Drawing.Size(298, 477);
             TabPageSites.TabIndex = 4;
-            TabPageSites.Text = "Site";
+            TabPageSites.Text = "Sites";
             TabPageSites.UseVisualStyleBackColor = true;
             // 
             // ListBoxSites
