@@ -993,21 +993,22 @@ namespace MECCG_Deck_Builder
 
         private bool RunRegionsAndSitesDraft(bool silent = false)
         {
+            bool FailTheater(string msg)
+            {
+                SetRichPlainStatus(_rtbTheaterStatus, $"⚠ {msg}", Color.Firebrick, FontStyle.Bold);
+                if (!silent)
+                {
+                    MessageBox.Show(this, msg, "Regions & Sites", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                return false;
+            }
+
             var checkedTerrains = _clbRegionTypes.CheckedItems.Cast<string>().ToList();
             var checkedHolds = _clbSiteTypes.CheckedItems.Cast<string>().ToList();
 
             if (checkedTerrains.Count == 0 || checkedHolds.Count == 0)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(
-                        this,
-                        "Please select at least one Region Terrain and at least one Site Hold under Terrain & Hold Classifications.",
-                        "Regions & Sites",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailTheater("Please select at least one Region Terrain and at least one Site Hold under Terrain & Hold Classifications.");
             }
 
             var activeSets = _getActiveSets();
@@ -1032,11 +1033,7 @@ namespace MECCG_Deck_Builder
 
             if (allowedRegions.Count == 0)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(this, "No regions match the checked Region Terrains.", "Regions & Sites", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailTheater("No regions match the checked Region Terrains.");
             }
 
             string seedChoice = _cmbSeedRegion.SelectedItem?.ToString() ?? "Random";
@@ -1052,25 +1049,12 @@ namespace MECCG_Deck_Builder
 
             if (candidateSeeds.Count == 0)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(this, "No regions in your active expansion sets match the checked Region Terrains.", "Regions & Sites", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailTheater("No regions in your active expansion sets match the checked Region Terrains.");
             }
 
             if (!isRandomSeed && !allowedRegions.Contains(seedChoice))
             {
-                if (!silent)
-                {
-                    MessageBox.Show(
-                        this,
-                        $"Selected Seed Region '{seedChoice}' is excluded by the checked Region Terrains.",
-                        "Regions & Sites",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailTheater($"Selected Seed Region '{seedChoice}' is excluded by the checked Region Terrains.");
             }
 
             bool requireHaven = _chkRequireHavenInRegionGroup.Checked;
@@ -1083,16 +1067,7 @@ namespace MECCG_Deck_Builder
 
                 if (allowedHavenRegions.Count == 0)
                 {
-                    if (!silent)
-                    {
-                        MessageBox.Show(
-                            this,
-                            "'Region group must contain a haven' is checked, but no Hero haven's region matches the checked Region Terrains.",
-                            "Regions & Sites",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Warning);
-                    }
-                    return false;
+                    return FailTheater("'Region group must contain a haven' is checked, but no Hero haven's region matches the checked Region Terrains.");
                 }
 
                 if (isRandomSeed)
@@ -1105,16 +1080,7 @@ namespace MECCG_Deck_Builder
 
                     if (candidateSeeds.Count == 0)
                     {
-                        if (!silent)
-                        {
-                            MessageBox.Show(
-                                this,
-                                $"No active region can reach an allowed haven region within Region Count ({targetRegions}).",
-                                "Regions & Sites",
-                                MessageBoxButtons.OK,
-                                MessageBoxIcon.Warning);
-                        }
-                        return false;
+                        return FailTheater($"No active region can reach an allowed haven region within Region Count ({targetRegions}).");
                     }
                 }
                 else
@@ -1122,16 +1088,7 @@ namespace MECCG_Deck_Builder
                     var checkPath = FindShortestAllowedRegionPath(graph, seedChoice, allowedHavenRegions, allowedRegions);
                     if (checkPath.Count == 0 || checkPath.Count > targetRegions)
                     {
-                        if (!silent)
-                        {
-                            MessageBox.Show(
-                                this,
-                                $"Seed Region '{seedChoice}' cannot reach an allowed haven region within Region Count ({targetRegions}).",
-                                "Regions & Sites",
-                                MessageBoxButtons.OK,
-                                MessageBoxIcon.Warning);
-                        }
-                        return false;
+                        return FailTheater($"Seed Region '{seedChoice}' cannot reach an allowed haven region within Region Count ({targetRegions}).");
                     }
                 }
             }
@@ -1286,7 +1243,7 @@ namespace MECCG_Deck_Builder
 
             SetRichBulletedStatus(
                 _rtbTheaterStatus,
-                $"Drafted {draftedSitesAndRegions.Count} cards ({finalHavens} Havens, {finalRegions} Regions, {finalAdvSites} {(finalAdvSites == 1 ? "Site" : "Sites")}{capNote}). Seed: {bestSeed}",
+                $"Drafted {draftedSitesAndRegions.Count} {Plural(draftedSitesAndRegions.Count, "card")} ({finalHavens} {Plural(finalHavens, "Haven")}, {finalRegions} {Plural(finalRegions, "Region")}, {finalAdvSites} {Plural(finalAdvSites, "Site")}{capNote}). Seed: {bestSeed}",
                 [bullets],
                 warnings);
             return true;
@@ -1294,6 +1251,16 @@ namespace MECCG_Deck_Builder
 
         private bool RunStartingCompanyDraft(bool silent = false)
         {
+            bool FailStarter(string msg, string caption = "Starting Company")
+            {
+                SetRichPlainStatus(_rtbStarterStatus, $"⚠ {msg}", Color.Firebrick, FontStyle.Bold);
+                if (!silent)
+                {
+                    MessageBox.Show(this, msg, caption, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                return false;
+            }
+
             var activeRows = _starterRows.Where(r => r.IsActive).ToList();
             if (activeRows.Count == 0)
             {
@@ -1317,16 +1284,7 @@ namespace MECCG_Deck_Builder
 
             if (draftedRegions.Count == 0 && havenSites.Count == 0)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(
-                        this,
-                        "Starting Company requires regions/havens in the Site deck (run Regions & Sites first).",
-                        "Starting Company",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailStarter("Starting Company requires regions/havens in the Site deck (run Regions & Sites first).");
             }
 
             var localHavens = havenSites
@@ -1346,16 +1304,7 @@ namespace MECCG_Deck_Builder
                 int combinedCount = t1.Count + t2.Count;
                 if (combinedCount == 0)
                 {
-                    if (!silent)
-                    {
-                        MessageBox.Show(
-                            this,
-                            $"No matching characters found for Starting Company Row {i + 1} in your active expansion sets.",
-                            "Starting Company",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Warning);
-                    }
-                    return false;
+                    return FailStarter($"No matching characters found for Starting Company Row {i + 1} in your active expansion sets.");
                 }
 
                 int rowMinMind = t1.Concat(t2).Min(c => ParseCardMind(c.Mind));
@@ -1365,17 +1314,10 @@ namespace MECCG_Deck_Builder
             int minPossibleMindSum = slotSpecs.Sum(s => s.MinMind);
             if (minPossibleMindSum > 20)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(
-                        this,
-                        $"Cannot draft starting company: The minimum possible Mind sum for your selected rows is {minPossibleMindSum}, which exceeds the official 20-Mind starting pool limit.\n\n" +
-                        "Please lower your Mind thresholds or clear one of the rows.",
-                        "Starting Company (20-Mind Limit)",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailStarter(
+                    $"Cannot draft starting company: The minimum possible Mind sum for your selected rows is {minPossibleMindSum}, which exceeds the official 20-Mind starting pool limit.\n\n" +
+                    "Please lower your Mind thresholds or clear one of the rows.",
+                    "Starting Company (20-Mind Limit)");
             }
 
             var minSpecies = _starterMinSpecies
@@ -1432,17 +1374,9 @@ namespace MECCG_Deck_Builder
 
             if (bestCompany == null)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(
-                        this,
-                        "Unable to find a valid starting company combination matching your rows, Company Minimums, and <= 20 Mind limit (after 100 attempts).\n\n" +
-                        "Try broadening filters, lowering Mind thresholds, or reducing Company Minimums.",
-                        "Starting Company",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailStarter(
+                    "Unable to find a valid starting company combination matching your rows, Company Minimums, and <= 20 Mind limit (after 100 attempts).\n\n" +
+                    "Try broadening filters, lowering Mind thresholds, or reducing Company Minimums.");
             }
 
             _deck.Pool.Clear();
@@ -1460,7 +1394,7 @@ namespace MECCG_Deck_Builder
                 .Select(c => $"{c.Name} ({c.Mind} Mind)"));
 
             var tierParts = new List<string>();
-            if (bestT1Count > 0) tierParts.Add($"{bestT1Count} local region(s)");
+            if (bestT1Count > 0) tierParts.Add($"{bestT1Count} {Plural(bestT1Count, "local region")}");
             if (bestT2Count > 0) tierParts.Add($"{bestT2Count} other");
             string tierNote = bestT2Count == 0
                 ? " [All from drafted regions]"
@@ -1488,6 +1422,16 @@ namespace MECCG_Deck_Builder
 
         private bool RunNonStartingCharactersDraft(bool silent = false)
         {
+            bool FailRecruits(string msg, string caption = "Wizards & Recruits")
+            {
+                SetRichPlainStatus(_rtbRecruitStatus, $"⚠ {msg}", Color.Firebrick, FontStyle.Bold);
+                if (!silent)
+                {
+                    MessageBox.Show(this, msg, caption, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                return false;
+            }
+
             int wiz1Count = GetSelectedWizard1Count();
             int wiz2Count = GetSelectedWizard2Count();
             var backupStarterRows = _starterRows
@@ -1509,16 +1453,7 @@ namespace MECCG_Deck_Builder
             if (totalResourcesRecruits > 10)
             {
                 ValidateWorkbenchReadiness();
-                if (!silent)
-                {
-                    MessageBox.Show(
-                        this,
-                        $"Selection exceeds the 10-character limit for Play Deck Characters ({totalResourcesRecruits}/10).",
-                        "Wizards & Recruits",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailRecruits($"Selection exceeds the 10-character limit for Play Deck Characters ({totalResourcesRecruits}/10).");
             }
 
             int wizInSide = IsWizard2InSideboard() ? wiz2Count : 0;
@@ -1526,16 +1461,9 @@ namespace MECCG_Deck_Builder
             if (totalSideboardChars > (int)_numSideboardSize.Value)
             {
                 ValidateWorkbenchReadiness();
-                if (!silent)
-                {
-                    MessageBox.Show(
-                        this,
-                        $"Sideboard characters ({totalSideboardChars}) exceed the Sideboard Size limit ({(int)_numSideboardSize.Value}) set in General Settings.",
-                        "Sideboard Size Limit",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailRecruits(
+                    $"Sideboard characters ({totalSideboardChars}) exceed the Sideboard Size limit ({(int)_numSideboardSize.Value}) set in General Settings.",
+                    "Sideboard Size Limit");
             }
 
             var activeSets = _getActiveSets();
@@ -1555,20 +1483,12 @@ namespace MECCG_Deck_Builder
             if (wiz1Count > 0 && !isWiz1Random &&
                 allWizards.FirstOrDefault(w => CardFilterService.EqualsWithDiacriticFallback(w.Name, wiz1Choice)) == null)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(this, $"Could not find Primary Wizard '{wiz1Choice}' in your active expansion sets.", "Wizards & Recruits", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailRecruits($"Could not find Primary Wizard '{wiz1Choice}' in your active expansion sets.");
             }
 
             if (wiz1Count > 0 && isWiz1Random && allWizards.Count == 0)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(this, "No Wizards found in your active expansion sets.", "Wizards & Recruits", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailRecruits("No Wizards found in your active expansion sets.");
             }
 
             var draftedRegions = new HashSet<string>(
@@ -1583,16 +1503,7 @@ namespace MECCG_Deck_Builder
 
             if (allSitesInDeck.Count == 0 && (totalResourcesRecruits > 0 || activeReserveRows.Count > 0))
             {
-                if (!silent)
-                {
-                    MessageBox.Show(
-                        this,
-                        "Wizards & Recruits requires sites/havens in the Site deck (run Regions & Sites first).",
-                        "Wizards & Recruits",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailRecruits("Wizards & Recruits requires sites/havens in the Site deck (run Regions & Sites first).");
             }
 
             var tier1Sites = allSitesInDeck
@@ -1625,16 +1536,7 @@ namespace MECCG_Deck_Builder
                 var (t1, t2) = BuildSlotCandidates(row);
                 if (t1.Count == 0 && t2.Count == 0)
                 {
-                    if (!silent)
-                    {
-                        MessageBox.Show(
-                            this,
-                            $"No matching characters found for Starting Company Backup Row {rowNum} whose Site Requirement is satisfied by the drafted Site deck.",
-                            "Wizards & Recruits",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Warning);
-                    }
-                    return false;
+                    return FailRecruits($"No matching characters found for Starting Company Backup Row {rowNum} whose Site Requirement is satisfied by the drafted Site deck.");
                 }
                 resourcesSlotSpecs.Add(new CharacterSlotSpec(resourcesSlotSpecs.Count, t1, t2, 0));
             }
@@ -1644,16 +1546,7 @@ namespace MECCG_Deck_Builder
                 var (t1, t2) = BuildSlotCandidates(activeRecruitRows[i]);
                 if (t1.Count == 0 && t2.Count == 0)
                 {
-                    if (!silent)
-                    {
-                        MessageBox.Show(
-                            this,
-                            $"No matching characters found for Play Deck Character Row {i + 1} whose Site Requirement is satisfied by the drafted Site deck.",
-                            "Wizards & Recruits",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Warning);
-                    }
-                    return false;
+                    return FailRecruits($"No matching characters found for Play Deck Character Row {i + 1} whose Site Requirement is satisfied by the drafted Site deck.");
                 }
                 resourcesSlotSpecs.Add(new CharacterSlotSpec(resourcesSlotSpecs.Count, t1, t2, 0));
             }
@@ -1672,16 +1565,7 @@ namespace MECCG_Deck_Builder
                 var (openT1, openT2) = BuildSlotCandidates(openRow);
                 if (openT1.Count == 0 && openT2.Count == 0)
                 {
-                    if (!silent)
-                    {
-                        MessageBox.Show(
-                            this,
-                            "No eligible non-Avatar characters found for Open Recruits whose Site Requirement is satisfied by the drafted Site deck.",
-                            "Wizards & Recruits",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Warning);
-                    }
-                    return false;
+                    return FailRecruits("No eligible non-Avatar characters found for Open Recruits whose Site Requirement is satisfied by the drafted Site deck.");
                 }
                 for (int i = 0; i < openRecruitCount; i++)
                 {
@@ -1694,16 +1578,7 @@ namespace MECCG_Deck_Builder
                 var (t1, t2) = BuildSlotCandidates(activeReserveRows[i]);
                 if (t1.Count == 0 && t2.Count == 0)
                 {
-                    if (!silent)
-                    {
-                        MessageBox.Show(
-                            this,
-                            $"No matching characters found for Sideboard Character Row {i + 1} whose Site Requirement is satisfied by the drafted Site deck.",
-                            "Wizards & Recruits",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Warning);
-                    }
-                    return false;
+                    return FailRecruits($"No matching characters found for Sideboard Character Row {i + 1} whose Site Requirement is satisfied by the drafted Site deck.");
                 }
                 reserveRowSpecs.Add((i + 1, t1, t2));
             }
@@ -1853,16 +1728,7 @@ namespace MECCG_Deck_Builder
 
             if (finalRecruits == null || finalReserves == null)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(
-                        this,
-                        lastFailureReason ?? "Unable to draft Wizards & Recruits with current criteria.",
-                        "Wizards & Recruits",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailRecruits(lastFailureReason ?? "Unable to draft Wizards & Recruits with current criteria.");
             }
 
             _deck.Resources.AddRange(finalRecruits);

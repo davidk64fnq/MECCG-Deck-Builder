@@ -61,15 +61,15 @@ namespace MECCG_Deck_Builder
                 Size = new Size(810, 250)
             };
 
-            var lblResFactions = new Label
+            _lblResFactions = new Label
             {
-                Text = "Factions in Play Deck (Resources):",
+                Text = "Factions in Play Deck (Resources) (0):",
                 Location = new Point(16, 30),
-                Size = new Size(210, 20)
+                Size = new Size(242, 20)
             };
             _numResourceFactions = new NumericUpDown
             {
-                Location = new Point(232, 27),
+                Location = new Point(262, 27),
                 Size = new Size(60, 23),
                 Minimum = 0,
                 Maximum = 15,
@@ -78,14 +78,14 @@ namespace MECCG_Deck_Builder
             string resFactionsTip =
                 "Number of factions to draft into the Play Deck (Resources).\n" +
                 "Default is 1 (minimum needed for Council scoring).";
-            _toolTip.SetToolTip(lblResFactions, resFactionsTip);
+            _toolTip.SetToolTip(_lblResFactions, resFactionsTip);
             _toolTip.SetToolTip(_numResourceFactions, resFactionsTip);
 
             var lblResFactionsHint = new Label
             {
                 Text = "factions in Resources (1 minimum for Council scoring; highest-priority matches placed here first).",
-                Location = new Point(304, 29),
-                Size = new Size(495, 32),
+                Location = new Point(334, 29),
+                Size = new Size(464, 32),
                 ForeColor = Color.DimGray
             };
 
@@ -93,11 +93,11 @@ namespace MECCG_Deck_Builder
             {
                 Text = "Factions in Sideboard:",
                 Location = new Point(16, 66),
-                Size = new Size(210, 20)
+                Size = new Size(242, 20)
             };
             _numSideboardFactions = new NumericUpDown
             {
-                Location = new Point(232, 63),
+                Location = new Point(262, 63),
                 Size = new Size(60, 23),
                 Minimum = 0,
                 Maximum = 10,
@@ -112,40 +112,40 @@ namespace MECCG_Deck_Builder
             var lblSideFactionsHint = new Label
             {
                 Text = "backup factions in Sideboard (unique titles are never duplicated across Resources & Sideboard).",
-                Location = new Point(304, 65),
-                Size = new Size(495, 32),
+                Location = new Point(334, 65),
+                Size = new Size(464, 32),
                 ForeColor = Color.DimGray,
                 UseMnemonic = false
             };
 
-            var lblFactionSupport = new Label
+            _lblFactionSupport = new Label
             {
-                Text = "Faction Support (Events):",
+                Text = "Faction Support (Events) (0):",
                 Location = new Point(16, 102),
-                Size = new Size(210, 20)
+                Size = new Size(242, 20)
             };
-            _numResourceFactionSupport = CreateItemSpinner(232, 99, 0, 15, 0);
+            _numResourceFactionSupport = CreateItemSpinner(262, 99, 0, 15, 0);
             _numResourceFactionSupport.Size = new Size(60, 23);
             var lblSupSide = new Label
             {
                 Text = "Sideboard:",
-                Location = new Point(304, 102),
+                Location = new Point(334, 102),
                 Size = new Size(70, 20)
             };
-            _numSideboardFactionSupport = CreateItemSpinner(376, 99, 0, 10, 0);
+            _numSideboardFactionSupport = CreateItemSpinner(406, 99, 0, 10, 0);
             _numSideboardFactionSupport.Size = new Size(60, 23);
             var lblSupHint = new Label
             {
                 Text = "faction-boosting events (Role = Faction; drafted after Factions).",
-                Location = new Point(448, 100),
-                Size = new Size(350, 34),
+                Location = new Point(476, 100),
+                Size = new Size(322, 34),
                 ForeColor = Color.DimGray,
                 UseMnemonic = false
             };
 
             string resSupTip = "Resource events tagged Role = Faction to draft into Play Deck (Resources).";
             string sideSupTip = "Resource events tagged Role = Faction to draft into Sideboard.";
-            _toolTip.SetToolTip(lblFactionSupport, resSupTip);
+            _toolTip.SetToolTip(_lblFactionSupport, resSupTip);
             _toolTip.SetToolTip(_numResourceFactionSupport, resSupTip);
             _toolTip.SetToolTip(lblSupSide, sideSupTip);
             _toolTip.SetToolTip(_numSideboardFactionSupport, sideSupTip);
@@ -168,9 +168,9 @@ namespace MECCG_Deck_Builder
             };
 
             grpFactions.Controls.AddRange([
-                lblResFactions, _numResourceFactions, lblResFactionsHint,
+                _lblResFactions, _numResourceFactions, lblResFactionsHint,
                 lblSideFactions, _numSideboardFactions, lblSideFactionsHint,
-                lblFactionSupport, _numResourceFactionSupport, lblSupSide, _numSideboardFactionSupport, lblSupHint,
+                _lblFactionSupport, _numResourceFactionSupport, lblSupSide, _numSideboardFactionSupport, lblSupHint,
                 lblFactionRulesNote
             ]);
 
@@ -192,15 +192,15 @@ namespace MECCG_Deck_Builder
                 Size = new Size(810, 184)
             };
 
-            var lblResAllies = new Label
+            _lblResAllies = new Label
             {
-                Text = "Allies in Play Deck (Resources):",
+                Text = "Allies in Play Deck (Resources) (0):",
                 Location = new Point(16, 30),
-                Size = new Size(210, 20)
+                Size = new Size(242, 20)
             };
             _numResourceAllies = new NumericUpDown
             {
-                Location = new Point(232, 27),
+                Location = new Point(262, 27),
                 Size = new Size(60, 23),
                 Minimum = 0,
                 Maximum = 15,
@@ -209,14 +209,14 @@ namespace MECCG_Deck_Builder
             string resAlliesTip =
                 "Number of allies to draft into the Play Deck (Resources).\n" +
                 "Default is 1 (minimum needed for Council scoring).";
-            _toolTip.SetToolTip(lblResAllies, resAlliesTip);
+            _toolTip.SetToolTip(_lblResAllies, resAlliesTip);
             _toolTip.SetToolTip(_numResourceAllies, resAlliesTip);
 
             var lblResAlliesHint = new Label
             {
                 Text = "allies in Resources (1 minimum for Council scoring; local region group matches prioritized first).",
-                Location = new Point(304, 29),
-                Size = new Size(495, 32),
+                Location = new Point(334, 29),
+                Size = new Size(464, 32),
                 ForeColor = Color.DimGray
             };
 
@@ -224,11 +224,11 @@ namespace MECCG_Deck_Builder
             {
                 Text = "Allies in Sideboard:",
                 Location = new Point(16, 66),
-                Size = new Size(210, 20)
+                Size = new Size(242, 20)
             };
             _numSideboardAllies = new NumericUpDown
             {
-                Location = new Point(232, 63),
+                Location = new Point(262, 63),
                 Size = new Size(60, 23),
                 Minimum = 0,
                 Maximum = 10,
@@ -243,8 +243,8 @@ namespace MECCG_Deck_Builder
             var lblSideAlliesHint = new Label
             {
                 Text = "backup allies in Sideboard (unique titles are never duplicated across Resources & Sideboard).",
-                Location = new Point(304, 65),
-                Size = new Size(495, 32),
+                Location = new Point(334, 65),
+                Size = new Size(464, 32),
                 ForeColor = Color.DimGray,
                 UseMnemonic = false
             };
@@ -265,7 +265,7 @@ namespace MECCG_Deck_Builder
             };
 
             grpAllies.Controls.AddRange([
-                lblResAllies, _numResourceAllies, lblResAlliesHint,
+                _lblResAllies, _numResourceAllies, lblResAlliesHint,
                 lblSideAllies, _numSideboardAllies, lblSideAlliesHint,
                 lblAllyRulesNote
             ]);
@@ -285,7 +285,7 @@ namespace MECCG_Deck_Builder
             {
                 Text = "Ring Package Counts (Resources && Sideboard)",
                 Location = new Point(16, 16),
-                Size = new Size(810, 298)
+                Size = new Size(810, 268)
             };
 
             var lblRingHdrCat = new Label { Text = "Ring Category", Location = new Point(16, 22), Size = new Size(165, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
@@ -295,7 +295,7 @@ namespace MECCG_Deck_Builder
 
             grpRings.Controls.AddRange([lblRingHdrCat, lblRingHdrRes, lblRingHdrSide, lblRingHdrNote]);
 
-            (NumericUpDown ResSpinner, NumericUpDown SideSpinner) AddRingRow(
+            (Label TitleLabel, NumericUpDown ResSpinner, NumericUpDown SideSpinner) AddRingRow(
                 int rowIndex,
                 string labelText,
                 int resMax,
@@ -318,29 +318,28 @@ namespace MECCG_Deck_Builder
                 };
 
                 grpRings.Controls.AddRange([lbl, nudRes, nudSide, lblNote]);
-                return (nudRes, nudSide);
+                return (lbl, nudRes, nudSide);
             }
 
-            (_numResGoldRings, _numSideGoldRings) = AddRingRow(0, "Gold Rings:", 9, 0, 9, 0, "Auto-selected from Gold Ring roll tables to match requested Special Rings.");
-            (_numResAllowRingTest, _numSideAllowRingTest) = AddRingRow(1, "Allow Ring Test:", 9, 0, 6, 0, "Total desired (counts Gandalf once if already in Res/Sideboard).");
-            (_numResAidRingTest, _numSideAidRingTest) = AddRingRow(2, "Aid Ring Test:", 6, 0, 6, 0, "Total desired (drafts Scroll of Isildur before Items runs).");
-            (_numResOneRing, _numSideOneRing) = AddRingRow(3, "The One Ring:", 1, 0, 1, 0, "Unique (combined Resources + Sideboard <= 1).");
-            (_numResDwarvenRings, _numSideDwarvenRings) = AddRingRow(4, "Dwarven Rings:", 7, 0, 7, 0, "Unique; playable by any character (extra perks for Dwarves).");
-            (_numResMagicRings, _numSideMagicRings) = AddRingRow(5, "Magic Rings:", 10, 0, 10, 0, "Unique; playable with a Gold Ring when test indicates Magic Ring.");
-            (_numResLesserRings, _numSideLesserRings) = AddRingRow(6, "Lesser Rings:", 6, 0, 6, 0, "Non-unique (up to 3 copies); playable with any Gold Ring test result.");
-            (_numResWizardsRing, _numSideWizardsRing) = AddRingRow(7, "Wizard's Ring:", 3, 0, 3, 0, "Wizard only, playable at a haven (requires a Wizard in the deck).");
+            (_lblRingGold, _numResGoldRings, _numSideGoldRings) = AddRingRow(0, "Gold Rings (0):", 9, 0, 9, 0, "Auto-selected from Gold Ring roll tables to match requested Special Rings.");
+            (_lblRingAllow, _numResAllowRingTest, _numSideAllowRingTest) = AddRingRow(1, "Allow Ring Test (0):", 9, 0, 6, 0, "Total desired (counts Gandalf once if already in Res/Sideboard).");
+            (_lblRingAid, _numResAidRingTest, _numSideAidRingTest) = AddRingRow(2, "Aid Ring Test (0):", 6, 0, 6, 0, "Total desired (drafts Scroll of Isildur before Items runs).");
+            (_lblRingOne, _numResOneRing, _numSideOneRing) = AddRingRow(3, "The One Ring (0):", 1, 0, 1, 0, "Unique (combined Resources + Sideboard <= 1).");
+            (_lblRingDwarven, _numResDwarvenRings, _numSideDwarvenRings) = AddRingRow(4, "Dwarven Rings (0):", 7, 0, 7, 0, "Unique; playable by any character (extra perks for Dwarves).");
+            (_lblRingMagic, _numResMagicRings, _numSideMagicRings) = AddRingRow(5, "Magic Rings (0):", 10, 0, 10, 0, "Unique; playable with a Gold Ring when test indicates Magic Ring.");
+            (_lblRingLesser, _numResLesserRings, _numSideLesserRings) = AddRingRow(6, "Lesser Rings (0):", 6, 0, 6, 0, "Non-unique (up to 3 copies); playable with any Gold Ring test result.");
 
             var grpRingRoles = new GroupBox
             {
                 Text = "Special Ring Role (Use / Prioritize)",
-                Location = new Point(526, 326),
+                Location = new Point(526, 296),
                 Size = new Size(300, 224)
             };
 
             _dgvRingRoles = CreateTagPriorityGrid(
                 12, 24, 276, 156,
                 "Role (Cards)",
-                "Filters Special Rings (Dwarven, Magic, Lesser, Wizard's Ring) by Role tag. Check Pri to draft matching rings first.");
+                "Filters Special Rings (Dwarven, Magic, Lesser Rings) by Role tag. Check Pri to draft matching rings first.");
 
             var btnAllRingRoles = new Button { Text = "All", Location = new Point(12, 188), Size = new Size(65, 24) };
             btnAllRingRoles.Click += (s, e) =>
@@ -366,7 +365,7 @@ namespace MECCG_Deck_Builder
             grpRingRoles.Controls.AddRange([_dgvRingRoles, btnAllRingRoles, btnClearRingRoles, btnClearRingPri]);
 
             GroupBox grpRingsStatus;
-            (grpRingsStatus, _rtbRingsStatus) = CreateStatusGroupBox(16, 326, 495, 336, RingsIdleStatusText);
+            (grpRingsStatus, _rtbRingsStatus) = CreateStatusGroupBox(16, 296, 495, 366, RingsIdleStatusText);
 
             tabRings.Controls.AddRange([grpRings, grpRingRoles, grpRingsStatus]);
             return tabRings;
@@ -387,12 +386,12 @@ namespace MECCG_Deck_Builder
             var lblPalHdrRes = new Label { Text = "Resources", Location = new Point(190, 24), Size = new Size(85, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
             var lblPalHdrSide = new Label { Text = "Sideboard", Location = new Point(295, 24), Size = new Size(85, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
 
-            var lblPalantiriItems = new Label { Text = "Palantíri (Items):", Location = new Point(16, 55), Size = new Size(165, 20) };
+            _lblPalantiriItems = new Label { Text = "Palantíri (Items) (0):", Location = new Point(16, 55), Size = new Size(165, 20) };
             _numResPalantiri = CreateItemSpinner(190, 52, 0, 7, 0);
             _numSidePalantiri = CreateItemSpinner(295, 52, 0, 7, 0);
             _toolTip.SetToolTip(_numResPalantiri, "Unique Palantír items playable at GreaterItem/Palantiri sites or their printed Site Requirement.");
 
-            var lblAllowPalantirUse = new Label { Text = "Allow Palantír Use:", Location = new Point(16, 91), Size = new Size(165, 20) };
+            _lblAllowPalantirUse = new Label { Text = "Allow Palantír Use (0):", Location = new Point(16, 91), Size = new Size(165, 20) };
             _numResAllowPalantirUse = CreateItemSpinner(190, 88, 0, 6, 0);
             _numSideAllowPalantirUse = CreateItemSpinner(295, 88, 0, 6, 0);
             _toolTip.SetToolTip(_numResAllowPalantirUse, "Total desired (counts Saruman once if already drafted, plus Align/Use Palantír events).");
@@ -413,8 +412,8 @@ namespace MECCG_Deck_Builder
 
             grpPalantiri.Controls.AddRange([
                 lblPalHdrCat, lblPalHdrRes, lblPalHdrSide,
-                lblPalantiriItems, _numResPalantiri, _numSidePalantiri,
-                lblAllowPalantirUse, _numResAllowPalantirUse, _numSideAllowPalantirUse,
+                _lblPalantiriItems, _numResPalantiri, _numSidePalantiri,
+                _lblAllowPalantirUse, _numResAllowPalantirUse, _numSideAllowPalantirUse,
                 lblPalScopeNote
             ]);
 
@@ -471,31 +470,31 @@ namespace MECCG_Deck_Builder
                 Size = new Size(495, 226)
             };
 
-            var lblHdrItemType = new Label { Text = "Item Tier", Location = new Point(16, 24), Size = new Size(130, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-            var lblHdrPool = new Label { Text = "Pool (0-2)", Location = new Point(156, 24), Size = new Size(78, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-            var lblHdrRes = new Label { Text = "Resources", Location = new Point(260, 24), Size = new Size(85, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-            var lblHdrSide = new Label { Text = "Sideboard", Location = new Point(365, 24), Size = new Size(85, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
+            var lblHdrItemType = new Label { Text = "Item Tier", Location = new Point(16, 24), Size = new Size(142, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
+            var lblHdrPool = new Label { Text = "Pool (0-2)", Location = new Point(166, 24), Size = new Size(78, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
+            var lblHdrRes = new Label { Text = "Resources", Location = new Point(270, 24), Size = new Size(85, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
+            var lblHdrSide = new Label { Text = "Sideboard", Location = new Point(375, 24), Size = new Size(85, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
 
-            var lblMinor = new Label { Text = "Minor Items:", Location = new Point(16, 53), Size = new Size(130, 20) };
-            _numPoolMinorItems = CreateItemSpinner(156, 50, 0, 2, 2);
-            _numResourceMinorItems = CreateItemSpinner(260, 50, 0, 15, 1);
-            _numSideboardMinorItems = CreateItemSpinner(365, 50, 0, 10, 0);
+            _lblItemMinor = new Label { Text = "Minor Items (0):", Location = new Point(16, 53), Size = new Size(142, 20) };
+            _numPoolMinorItems = CreateItemSpinner(166, 50, 0, 2, 2);
+            _numResourceMinorItems = CreateItemSpinner(270, 50, 0, 15, 1);
+            _numSideboardMinorItems = CreateItemSpinner(375, 50, 0, 10, 0);
             _toolTip.SetToolTip(_numPoolMinorItems, "Starting Minor Items in Pool (0-2; counts toward 3-copy limit, does not consume Play Deck Size).");
 
-            var lblMajor = new Label { Text = "Major Items:", Location = new Point(16, 87), Size = new Size(130, 20) };
-            var lblMajorPoolNa = new Label { Text = "—", Location = new Point(176, 87), Size = new Size(30, 20), ForeColor = Color.DimGray };
-            _numResourceMajorItems = CreateItemSpinner(260, 84, 0, 15, 1);
-            _numSideboardMajorItems = CreateItemSpinner(365, 84, 0, 10, 1);
+            _lblItemMajor = new Label { Text = "Major Items (0):", Location = new Point(16, 87), Size = new Size(142, 20) };
+            var lblMajorPoolNa = new Label { Text = "—", Location = new Point(186, 87), Size = new Size(30, 20), ForeColor = Color.DimGray };
+            _numResourceMajorItems = CreateItemSpinner(270, 84, 0, 15, 1);
+            _numSideboardMajorItems = CreateItemSpinner(375, 84, 0, 10, 1);
 
-            var lblGreater = new Label { Text = "Greater Items:", Location = new Point(16, 121), Size = new Size(130, 20) };
-            var lblGreaterPoolNa = new Label { Text = "—", Location = new Point(176, 121), Size = new Size(30, 20), ForeColor = Color.DimGray };
-            _numResourceGreaterItems = CreateItemSpinner(260, 118, 0, 15, 1);
-            _numSideboardGreaterItems = CreateItemSpinner(365, 118, 0, 10, 0);
+            _lblItemGreater = new Label { Text = "Greater Items (0):", Location = new Point(16, 121), Size = new Size(142, 20) };
+            var lblGreaterPoolNa = new Label { Text = "—", Location = new Point(186, 121), Size = new Size(30, 20), ForeColor = Color.DimGray };
+            _numResourceGreaterItems = CreateItemSpinner(270, 118, 0, 15, 1);
+            _numSideboardGreaterItems = CreateItemSpinner(375, 118, 0, 10, 0);
 
-            var lblSpecial = new Label { Text = "Special Items:", Location = new Point(16, 155), Size = new Size(130, 20) };
-            var lblSpecialPoolNa = new Label { Text = "—", Location = new Point(176, 155), Size = new Size(30, 20), ForeColor = Color.DimGray };
-            _numResourceSpecialItems = CreateItemSpinner(260, 152, 0, 10, 0);
-            _numSideboardSpecialItems = CreateItemSpinner(365, 152, 0, 10, 0);
+            _lblItemSpecial = new Label { Text = "Special Items (0):", Location = new Point(16, 155), Size = new Size(142, 20) };
+            var lblSpecialPoolNa = new Label { Text = "—", Location = new Point(186, 155), Size = new Size(30, 20), ForeColor = Color.DimGray };
+            _numResourceSpecialItems = CreateItemSpinner(270, 152, 0, 10, 0);
+            _numSideboardSpecialItems = CreateItemSpinner(375, 152, 0, 10, 0);
 
             var lblItemScopeNote = new Label
             {
@@ -509,10 +508,10 @@ namespace MECCG_Deck_Builder
 
             grpItemCounts.Controls.AddRange([
                 lblHdrItemType, lblHdrPool, lblHdrRes, lblHdrSide,
-                lblMinor, _numPoolMinorItems, _numResourceMinorItems, _numSideboardMinorItems,
-                lblMajor, lblMajorPoolNa, _numResourceMajorItems, _numSideboardMajorItems,
-                lblGreater, lblGreaterPoolNa, _numResourceGreaterItems, _numSideboardGreaterItems,
-                lblSpecial, lblSpecialPoolNa, _numResourceSpecialItems, _numSideboardSpecialItems,
+                _lblItemMinor, _numPoolMinorItems, _numResourceMinorItems, _numSideboardMinorItems,
+                _lblItemMajor, lblMajorPoolNa, _numResourceMajorItems, _numSideboardMajorItems,
+                _lblItemGreater, lblGreaterPoolNa, _numResourceGreaterItems, _numSideboardGreaterItems,
+                _lblItemSpecial, lblSpecialPoolNa, _numResourceSpecialItems, _numSideboardSpecialItems,
                 lblItemScopeNote
             ]);
 
@@ -569,13 +568,13 @@ namespace MECCG_Deck_Builder
                 Size = new Size(495, 220)
             };
 
-            var lblQuestHdrCat = new Label { Text = "Category", Location = new Point(16, 24), Size = new Size(165, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-            var lblQuestHdrRes = new Label { Text = "Resources", Location = new Point(190, 24), Size = new Size(85, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-            var lblQuestHdrSide = new Label { Text = "Sideboard", Location = new Point(295, 24), Size = new Size(85, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
+            var lblQuestHdrCat = new Label { Text = "Category", Location = new Point(16, 24), Size = new Size(184, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
+            var lblQuestHdrRes = new Label { Text = "Resources", Location = new Point(206, 24), Size = new Size(85, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
+            var lblQuestHdrSide = new Label { Text = "Sideboard", Location = new Point(311, 24), Size = new Size(85, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
 
-            var lblQuestsCount = new Label { Text = "Quests (Events & Items):", Location = new Point(16, 55), Size = new Size(165, 20), UseMnemonic = false };
-            _numResourceQuests = CreateItemSpinner(190, 52, 0, 15, 0);
-            _numSideboardQuests = CreateItemSpinner(295, 52, 0, 10, 0);
+            _lblQuestsCount = new Label { Text = "Quests (Events & Items) (0):", Location = new Point(16, 55), Size = new Size(184, 20), UseMnemonic = false };
+            _numResourceQuests = CreateItemSpinner(206, 52, 0, 15, 0);
+            _numSideboardQuests = CreateItemSpinner(311, 52, 0, 10, 0);
             _toolTip.SetToolTip(_numResourceQuests, "Number of Role = Quest cards to draft into Resources (default 1).");
             _toolTip.SetToolTip(_numSideboardQuests, "Number of Role = Quest cards to draft into Sideboard (default 0).");
 
@@ -608,7 +607,7 @@ namespace MECCG_Deck_Builder
 
             grpQuests.Controls.AddRange([
                 lblQuestHdrCat, lblQuestHdrRes, lblQuestHdrSide,
-                lblQuestsCount, _numResourceQuests, _numSideboardQuests,
+                _lblQuestsCount, _numResourceQuests, _numSideboardQuests,
                 _chkAutoDraftOneRingPackage,
                 lblQuestScopeNote
             ]);
@@ -794,6 +793,95 @@ namespace MECCG_Deck_Builder
             PopulateTagPriorityGrid(_dgvQuestRoles, items, excludedOverride, prioritizedOverride);
         }
 
+        private void UpdateResourcePoolAvailabilityCounts()
+        {
+            var activeSets = _getActiveSets();
+            var heroDistinctPool = _catalog.Cards
+                .Where(c =>
+                    (activeSets.Count == 0 || activeSets.Contains(c.Set)) &&
+                    IsHeroPlayableAlignment(c.Alignment))
+                .GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(PickHeroPreferredFromGroup)
+                .Where(c => c != null)
+                .ToList();
+
+            var heroResources = heroDistinctPool
+                .Where(c => string.Equals(c.Primary, "Resource", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            if (_lblResFactions != null)
+            {
+                int factionCount = heroResources.Count(c => string.Equals(c.Secondary, "Faction", StringComparison.OrdinalIgnoreCase));
+                _lblResFactions.Text = $"Factions in Play Deck (Resources) ({factionCount}):";
+            }
+
+            if (_lblFactionSupport != null)
+            {
+                int supportCount = heroResources.Count(IsFactionSupportEvent);
+                _lblFactionSupport.Text = $"Faction Support (Events) ({supportCount}):";
+            }
+
+            if (_lblResAllies != null)
+            {
+                int allyCount = heroResources.Count(c => string.Equals(c.Secondary, "Ally", StringComparison.OrdinalIgnoreCase));
+                _lblResAllies.Text = $"Allies in Play Deck (Resources) ({allyCount}):";
+            }
+
+            if (_lblRingGold != null)
+            {
+                int goldCount = heroResources.Count(c => string.Equals(c.Secondary, "Gold Ring Item", StringComparison.OrdinalIgnoreCase));
+                int allowCount = heroDistinctPool.Count(c =>
+                    (string.Equals(c.Primary, "Resource", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(c.Primary, "Character", StringComparison.OrdinalIgnoreCase)) &&
+                    HasSpecialAbility(c, "Gold Ring: Allow Test"));
+                int aidCount = heroResources.Count(c => HasSpecialAbility(c, "Gold Ring: Aid Test"));
+                int oneCount = heroResources.Count(IsOneRingCard);
+                int dwarfCount = heroResources.Count(IsDwarvenRingCard);
+                int magicCount = heroResources.Count(IsMagicRingCard);
+                int lesserCount = heroResources.Count(IsLesserRingCard);
+
+                _lblRingGold.Text = $"Gold Rings ({goldCount}):";
+                _lblRingAllow.Text = $"Allow Ring Test ({allowCount}):";
+                _lblRingAid.Text = $"Aid Ring Test ({aidCount}):";
+                _lblRingOne.Text = $"The One Ring ({oneCount}):";
+                _lblRingDwarven.Text = $"Dwarven Rings ({dwarfCount}):";
+                _lblRingMagic.Text = $"Magic Rings ({magicCount}):";
+                _lblRingLesser.Text = $"Lesser Rings ({lesserCount}):";
+            }
+
+            if (_lblPalantiriItems != null)
+            {
+                int palCount = heroResources.Count(IsPalantirItem);
+                int allowPalCount = heroDistinctPool.Count(c =>
+                    (string.Equals(c.Primary, "Resource", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(c.Primary, "Character", StringComparison.OrdinalIgnoreCase)) &&
+                    HasSpecialAbility(c, "Palantír: Allow Use"));
+
+                _lblPalantiriItems.Text = $"Palantíri (Items) ({palCount}):";
+                _lblAllowPalantirUse.Text = $"Allow Palantír Use ({allowPalCount}):";
+            }
+
+            if (_lblItemMinor != null)
+            {
+                var eligibleItems = heroResources.Where(IsEligibleBaseItem).ToList();
+                int minorCount = eligibleItems.Count(c => string.Equals(c.Secondary, "Minor Item", StringComparison.OrdinalIgnoreCase));
+                int majorCount = eligibleItems.Count(c => string.Equals(c.Secondary, "Major Item", StringComparison.OrdinalIgnoreCase));
+                int greaterCount = eligibleItems.Count(c => string.Equals(c.Secondary, "Greater Item", StringComparison.OrdinalIgnoreCase));
+                int specialCount = eligibleItems.Count(c => string.Equals(c.Secondary, "Special Item", StringComparison.OrdinalIgnoreCase));
+
+                _lblItemMinor.Text = $"Minor Items ({minorCount}):";
+                _lblItemMajor.Text = $"Major Items ({majorCount}):";
+                _lblItemGreater.Text = $"Greater Items ({greaterCount}):";
+                _lblItemSpecial.Text = $"Special Items ({specialCount}):";
+            }
+
+            if (_lblQuestsCount != null)
+            {
+                int questCount = heroResources.Count(IsQuestPackageCard);
+                _lblQuestsCount.Text = $"Quests (Events & Items) ({questCount}):";
+            }
+        }
+
         private bool RunFactionsDraft(bool silent = false)
         {
             var allCards = _catalog.Cards;
@@ -822,14 +910,11 @@ namespace MECCG_Deck_Builder
 
             if (allSitesInDeck.Count == 0 && (reqRes > 0 || reqSide > 0))
             {
+                const string msg = "Factions requires sites/havens in the Site deck (run Regions & Sites first).";
+                SetRichPlainStatus(_rtbFactionStatus, $"⚠ {msg}", Color.Firebrick, FontStyle.Bold);
                 if (!silent)
                 {
-                    MessageBox.Show(
-                        this,
-                        "Factions requires sites/havens in the Site deck (run Regions & Sites first).",
-                        "Factions",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
+                    MessageBox.Show(this, msg, "Factions", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return false;
             }
@@ -1109,25 +1194,25 @@ namespace MECCG_Deck_Builder
             var warnings = new List<string>();
             if (draftedResFactions.Count < reqRes)
             {
-                warnings.Add($"Resources Faction Shortfall: Drafted only {draftedResFactions.Count} of {reqRes} playable faction(s).");
+                warnings.Add($"Resources Faction Shortfall: Drafted {FormatDraftedCount(draftedResFactions.Count, reqRes)} playable {Plural(reqRes, "faction")}.");
             }
             if (draftedSideFactions.Count < reqSide)
             {
-                warnings.Add($"Sideboard Faction Shortfall: Drafted only {draftedSideFactions.Count} of {reqSide} playable faction(s).");
+                warnings.Add($"Sideboard Faction Shortfall: Drafted {FormatDraftedCount(draftedSideFactions.Count, reqSide)} playable {Plural(reqSide, "faction")}.");
             }
             if (draftedResSup.Count < reqResSup)
             {
-                warnings.Add($"Resources Faction Support Shortfall: Drafted only {draftedResSup.Count} of {reqResSup} eligible event(s).");
+                warnings.Add($"Resources Faction Support Shortfall: Drafted {FormatDraftedCount(draftedResSup.Count, reqResSup)} eligible {Plural(reqResSup, "event")}.");
             }
             if (draftedSideSup.Count < reqSideSup)
             {
-                warnings.Add($"Sideboard Faction Support Shortfall: Drafted only {draftedSideSup.Count} of {reqSideSup} eligible event(s).");
+                warnings.Add($"Sideboard Faction Support Shortfall: Drafted {FormatDraftedCount(draftedSideSup.Count, reqSideSup)} eligible {Plural(reqSideSup, "event")}.");
             }
             warnings.AddRange(siteTracker.BuildOverlapMessages());
 
             string headerText = (reqResSup > 0 || reqSideSup > 0 || draftedResSup.Count > 0 || draftedSideSup.Count > 0)
-                ? $"Drafted {draftedResFactions.Count} faction(s) (+ {draftedResSup.Count} support) into Resources and {draftedSideFactions.Count} (+ {draftedSideSup.Count} support) into Sideboard:"
-                : $"Drafted {draftedResFactions.Count} faction(s) into Resources and {draftedSideFactions.Count} into Sideboard:";
+                ? $"Drafted {draftedResFactions.Count} {Plural(draftedResFactions.Count, "faction")} (+ {draftedResSup.Count} support) into Resources and {draftedSideFactions.Count} (+ {draftedSideSup.Count} support) into Sideboard:"
+                : $"Drafted {draftedResFactions.Count} {Plural(draftedResFactions.Count, "faction")} into Resources and {draftedSideFactions.Count} into Sideboard:";
 
             SetRichBulletedStatus(
                 _rtbFactionStatus,
@@ -1299,14 +1384,11 @@ namespace MECCG_Deck_Builder
 
             if (allSitesInDeck.Count == 0)
             {
+                const string msg = "Allies requires sites/havens in the Site deck (run Regions & Sites first).";
+                SetRichPlainStatus(_rtbAllyStatus, $"⚠ {msg}", Color.Firebrick, FontStyle.Bold);
                 if (!silent)
                 {
-                    MessageBox.Show(
-                        this,
-                        "Allies requires sites/havens in the Site deck (run Regions & Sites first).",
-                        "Allies",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
+                    MessageBox.Show(this, msg, "Allies", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return false;
             }
@@ -1474,17 +1556,17 @@ namespace MECCG_Deck_Builder
             var warnings = new List<string>();
             if (draftedResAllies.Count < reqRes)
             {
-                warnings.Add($"Resources Ally Shortfall: Drafted only {draftedResAllies.Count} of {reqRes} playable ally/allies.");
+                warnings.Add($"Resources Ally Shortfall: Drafted {FormatDraftedCount(draftedResAllies.Count, reqRes)} playable {Plural(reqRes, "ally", "allies")}.");
             }
             if (draftedSideAllies.Count < reqSide)
             {
-                warnings.Add($"Sideboard Ally Shortfall: Drafted only {draftedSideAllies.Count} of {reqSide} playable ally/allies.");
+                warnings.Add($"Sideboard Ally Shortfall: Drafted {FormatDraftedCount(draftedSideAllies.Count, reqSide)} playable {Plural(reqSide, "ally", "allies")}.");
             }
             warnings.AddRange(siteTracker.BuildOverlapMessages());
 
             SetRichBulletedStatus(
                 _rtbAllyStatus,
-                $"Drafted {draftedResAllies.Count} ally/allies into Resources and {draftedSideAllies.Count} into Sideboard:",
+                $"Drafted {draftedResAllies.Count} {Plural(draftedResAllies.Count, "ally", "allies")} into Resources and {draftedSideAllies.Count} into Sideboard:",
                 [bullets],
                 warnings);
             return true;
@@ -1640,8 +1722,6 @@ namespace MECCG_Deck_Builder
             int reqSideMagic = (int)_numSideMagicRings.Value;
             int reqResLesser = (int)_numResLesserRings.Value;
             int reqSideLesser = (int)_numSideLesserRings.Value;
-            int reqResWizard = (int)_numResWizardsRing.Value;
-            int reqSideWizard = (int)_numSideWizardsRing.Value;
 
             int totalRequested =
                 reqResGold + reqSideGold +
@@ -1650,8 +1730,7 @@ namespace MECCG_Deck_Builder
                 reqResOne + reqSideOne +
                 reqResDwarf + reqSideDwarf +
                 reqResMagic + reqSideMagic +
-                reqResLesser + reqSideLesser +
-                reqResWizard + reqSideWizard;
+                reqResLesser + reqSideLesser;
 
             if (totalRequested == 0)
             {
@@ -1659,26 +1738,28 @@ namespace MECCG_Deck_Builder
                 return true;
             }
 
-            if (reqResOne + reqSideOne > 1)
+            bool FailRings(string msg)
             {
+                SetRichPlainStatus(_rtbRingsStatus, $"⚠ {msg}", Color.Firebrick, FontStyle.Bold);
                 if (!silent)
                 {
-                    MessageBox.Show(this, "The One Ring is Unique: combined Resources + Sideboard count cannot exceed 1.", "Rings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, msg, "Rings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return false;
+            }
+
+            if (reqResOne + reqSideOne > 1)
+            {
+                return FailRings("The One Ring is Unique: combined Resources + Sideboard count cannot exceed 1.");
             }
 
             var checkedRingRoles = GetCheckedGridTags(_dgvRingRoles);
             var prioritizedRingRoles = GetPrioritizedGridTags(_dgvRingRoles);
             var distributionMode = GetSelectedDraftDistributionMode();
-            int totalSpecialRings = reqResDwarf + reqSideDwarf + reqResMagic + reqSideMagic + reqResLesser + reqSideLesser + reqResWizard + reqSideWizard;
+            int totalSpecialRings = reqResDwarf + reqSideDwarf + reqResMagic + reqSideMagic + reqResLesser + reqSideLesser;
             if (totalSpecialRings > 0 && HasAnyGridRows(_dgvRingRoles) && checkedRingRoles.Count == 0)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(this, "Please select at least one Use Role under Special Ring Role on the Rings tab.", "Rings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailRings("Please select at least one Use Role under Special Ring Role on the Rings tab.");
             }
 
             var allSitesInDeck = _deck.Sites
@@ -1953,16 +2034,6 @@ namespace MECCG_Deck_Builder
                 sideCapacity -= draftedSideLesser.Count;
             }
 
-            // 4b. Wizard's Ring (playable directly at a Haven without a GoldRing site)
-            bool IsPriWizardsRing(Card c) =>
-                prioritizedRingRoles.Count > 0 &&
-                _filterService.GetCardTagsForCategory(c.Id, "Role").Any(r => prioritizedRingRoles.Contains(r));
-
-            var wizardRingCandidates = GetSpecialRingCandidates(IsWizardsRingCard, enforceSpecies: true, enforceRoleFocus: true);
-            var draftedResWizard = DraftItemsIntoSection(wizardRingCandidates, _deck.Resources, reqResWizard, resCapacity, usedCountsByName, distributionMode, IsPriWizardsRing);
-            resCapacity -= draftedResWizard.Count;
-            var draftedSideWizard = DraftItemsIntoSection(wizardRingCandidates, _deck.Sideboard, reqSideWizard, sideCapacity, usedCountsByName, distributionMode, IsPriWizardsRing);
-
             _deck.SortSections();
             if (!silent)
             {
@@ -1971,10 +2042,10 @@ namespace MECCG_Deck_Builder
 
             // 5. Status & Shortfall Reporting
             var resAll = draftedResGold.Concat(draftedResAllow).Concat(draftedResAid)
-                .Concat(draftedResOne).Concat(draftedResDwarf).Concat(draftedResMagic).Concat(draftedResLesser).Concat(draftedResWizard)
+                .Concat(draftedResOne).Concat(draftedResDwarf).Concat(draftedResMagic).Concat(draftedResLesser)
                 .ToList();
             var sideAll = draftedSideGold.Concat(draftedSideAllow).Concat(draftedSideAid)
-                .Concat(draftedSideOne).Concat(draftedSideDwarf).Concat(draftedSideMagic).Concat(draftedSideLesser).Concat(draftedSideWizard)
+                .Concat(draftedSideOne).Concat(draftedSideDwarf).Concat(draftedSideMagic).Concat(draftedSideLesser)
                 .ToList();
 
             string resText = resAll.Count > 0 ? FormatCardCountList(resAll) : "(None)";
@@ -2008,7 +2079,8 @@ namespace MECCG_Deck_Builder
                 if (actual < requested)
                 {
                     string suffix = !string.IsNullOrWhiteSpace(extra) ? $" ({extra})" : string.Empty;
-                    warnings.Add($"{label} Shortfall: Only {actual} of {requested} met{suffix}.");
+                    string countText = actual == 0 ? $"0 of {requested}" : $"Only {actual} of {requested}";
+                    warnings.Add($"{label} Shortfall: {countText} met{suffix}.");
                 }
             }
 
@@ -2034,14 +2106,11 @@ namespace MECCG_Deck_Builder
                 CheckShortfall("Sideboard Lesser Rings", draftedSideLesser.Count, reqSideLesser);
             }
 
-            bool hasWizard = allDraftedChars.Any(c => string.Equals(c.Race, "Wizard", StringComparison.OrdinalIgnoreCase));
-            CheckShortfall("Resources Wizard's Ring", draftedResWizard.Count, reqResWizard, !hasWizard ? "requires a Wizard in the deck" : null);
-            CheckShortfall("Sideboard Wizard's Ring", draftedSideWizard.Count, reqSideWizard, !hasWizard ? "requires a Wizard in the deck" : null);
             warnings.AddRange(siteTracker.BuildOverlapMessages());
 
             SetRichBulletedStatus(
                 _rtbRingsStatus,
-                $"Drafted {resAll.Count} ring card(s) into Resources and {sideAll.Count} into Sideboard:",
+                $"Drafted {resAll.Count} {Plural(resAll.Count, "ring card")} into Resources and {sideAll.Count} into Sideboard:",
                 [bullets],
                 warnings);
             return true;
@@ -2066,9 +2135,11 @@ namespace MECCG_Deck_Builder
             var distributionMode = GetSelectedDraftDistributionMode();
             if (reqResPal + reqSidePal > 0 && HasAnyGridRows(_dgvPalantirRoles) && checkedPalantirRoles.Count == 0)
             {
+                const string msg = "Please select at least one Use Role under Role on the Palantíri tab.";
+                SetRichPlainStatus(_rtbPalantiriStatus, $"⚠ {msg}", Color.Firebrick, FontStyle.Bold);
                 if (!silent)
                 {
-                    MessageBox.Show(this, "Please select at least one Use Role under Role on the Palantíri tab.", "Palantíri", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, msg, "Palantíri", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return false;
             }
@@ -2291,27 +2362,33 @@ namespace MECCG_Deck_Builder
 
             if (draftedResPal.Count < reqResPal)
             {
-                warnings.Add($"Resources Palantíri Shortfall: Only {draftedResPal.Count} of {reqResPal} playable Palantír item(s) drafted.");
+                string resPalCountText = draftedResPal.Count == 0 ? $"0 of {reqResPal}" : $"Only {draftedResPal.Count} of {reqResPal}";
+                warnings.Add($"Resources Palantíri Shortfall: {resPalCountText} playable Palantír {Plural(reqResPal, "item")} drafted.");
             }
             if (draftedSidePal.Count < reqSidePal)
             {
-                warnings.Add($"Sideboard Palantíri Shortfall: Only {draftedSidePal.Count} of {reqSidePal} playable Palantír item(s) drafted.");
+                string sidePalCountText = draftedSidePal.Count == 0 ? $"0 of {reqSidePal}" : $"Only {draftedSidePal.Count} of {reqSidePal}";
+                warnings.Add($"Sideboard Palantíri Shortfall: {sidePalCountText} playable Palantír {Plural(reqSidePal, "item")} drafted.");
             }
-            if (resAllowEffective + draftedResAllow.Count < reqResAllow)
+            int totalResAllow = resAllowEffective + draftedResAllow.Count;
+            if (totalResAllow < reqResAllow)
             {
                 string extra = !hasSage ? " (requires a Sage or Saruman)" : string.Empty;
-                warnings.Add($"Resources Allow Palantír Use Shortfall: Only {resAllowEffective + draftedResAllow.Count} of {reqResAllow} met{extra}.");
+                string allowCountText = totalResAllow == 0 ? $"0 of {reqResAllow}" : $"Only {totalResAllow} of {reqResAllow}";
+                warnings.Add($"Resources Allow Palantír Use Shortfall: {allowCountText} met{extra}.");
             }
-            if (sideAllowEffective + draftedSideAllow.Count < reqSideAllow)
+            int totalSideAllow = sideAllowEffective + draftedSideAllow.Count;
+            if (totalSideAllow < reqSideAllow)
             {
                 string extra = !hasSage ? " (requires a Sage or Saruman)" : string.Empty;
-                warnings.Add($"Sideboard Allow Palantír Use Shortfall: Only {sideAllowEffective + draftedSideAllow.Count} of {reqSideAllow} met{extra}.");
+                string allowCountText = totalSideAllow == 0 ? $"0 of {reqSideAllow}" : $"Only {totalSideAllow} of {reqSideAllow}";
+                warnings.Add($"Sideboard Allow Palantír Use Shortfall: {allowCountText} met{extra}.");
             }
             warnings.AddRange(siteTracker.BuildOverlapMessages());
 
             SetRichBulletedStatus(
                 _rtbPalantiriStatus,
-                $"Drafted {resAll.Count} Palantír card(s) into Resources and {sideAll.Count} into Sideboard:",
+                $"Drafted {resAll.Count} {Plural(resAll.Count, "Palantír card")} into Resources and {sideAll.Count} into Sideboard:",
                 [bullets],
                 warnings);
             return true;
@@ -2345,14 +2422,11 @@ namespace MECCG_Deck_Builder
             var distributionMode = GetSelectedDraftDistributionMode();
             if (HasAnyGridRows(_dgvItemRoles) && checkedRoles.Count == 0)
             {
+                const string msg = "Please select at least one Use Role under Role on the Items tab.";
+                SetRichPlainStatus(_rtbItemStatus, $"⚠ {msg}", Color.Firebrick, FontStyle.Bold);
                 if (!silent)
                 {
-                    MessageBox.Show(
-                        this,
-                        "Please select at least one Use Role under Role on the Items tab.",
-                        "Items",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
+                    MessageBox.Show(this, msg, "Items", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return false;
             }
@@ -2539,18 +2613,21 @@ namespace MECCG_Deck_Builder
             var warnings = new List<string>();
             if (reqPoolMinor > poolChars.Count)
             {
-                warnings.Add($"Pool Minor Item Shortfall: Requested {reqPoolMinor}, but only {poolChars.Count} starting character(s) in Pool.");
+                string poolCharCountText = poolChars.Count == 0
+                    ? "0 starting characters"
+                    : $"only {poolChars.Count} starting {Plural(poolChars.Count, "character")}";
+                warnings.Add($"Pool Minor Item Shortfall: Requested {reqPoolMinor}, but {poolCharCountText} in Pool.");
             }
             else if (draftedPoolMinor.Count < reqPoolMinor)
             {
-                warnings.Add($"Pool Minor Item Shortfall: Drafted only {draftedPoolMinor.Count} of {reqPoolMinor}.");
+                warnings.Add($"Pool Minor Item Shortfall: Drafted {FormatDraftedCount(draftedPoolMinor.Count, reqPoolMinor)}.");
             }
 
             void CheckShortfall(string label, int drafted, int requested)
             {
                 if (drafted < requested)
                 {
-                    warnings.Add($"{label} Shortfall: Drafted only {drafted} of {requested} eligible item(s).");
+                    warnings.Add($"{label} Shortfall: Drafted {FormatDraftedCount(drafted, requested)} eligible {Plural(requested, "item")}.");
                 }
             }
 
@@ -2564,9 +2641,10 @@ namespace MECCG_Deck_Builder
             CheckShortfall("Sideboard Special Item", draftedSideSpecial.Count, reqSideSpecial);
             warnings.AddRange(siteTracker.BuildOverlapMessages());
 
+            int totalItemsDrafted = draftedPoolMinor.Count + draftedResAll.Count + draftedSideAll.Count;
             SetRichBulletedStatus(
                 _rtbItemStatus,
-                $"Drafted {draftedPoolMinor.Count} Pool, {draftedResAll.Count} Resources, and {draftedSideAll.Count} Sideboard item(s):",
+                $"Drafted {totalItemsDrafted} {Plural(totalItemsDrafted, "item")} ({draftedPoolMinor.Count} Pool, {draftedResAll.Count} Resources, {draftedSideAll.Count} Sideboard):",
                 [bullets],
                 warnings);
             return true;
@@ -2586,13 +2664,19 @@ namespace MECCG_Deck_Builder
             var checkedQuestRoles = GetCheckedGridTags(_dgvQuestRoles);
             var prioritizedQuestRoles = GetPrioritizedGridTags(_dgvQuestRoles);
             var distributionMode = GetSelectedDraftDistributionMode();
-            if (HasAnyGridRows(_dgvQuestRoles) && checkedQuestRoles.Count == 0)
+            bool FailQuests(string msg)
             {
+                SetRichPlainStatus(_rtbQuestsStatus, $"⚠ {msg}", Color.Firebrick, FontStyle.Bold);
                 if (!silent)
                 {
-                    MessageBox.Show(this, "Please select at least one Use Role under Role on the Quests tab.", "Quests", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, msg, "Quests", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return false;
+            }
+
+            if (HasAnyGridRows(_dgvQuestRoles) && checkedQuestRoles.Count == 0)
+            {
+                return FailQuests("Please select at least one Use Role under Role on the Quests tab.");
             }
 
             var allCards = _catalog.Cards;
@@ -2604,16 +2688,7 @@ namespace MECCG_Deck_Builder
 
             if (allSitesInDeck.Count == 0)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(
-                        this,
-                        "Quests requires sites/havens in the Site deck (run Regions & Sites first).",
-                        "Quests",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailQuests("Quests requires sites/havens in the Site deck (run Regions & Sites first).");
             }
 
             var goldRingSites = allSitesInDeck
@@ -3161,17 +3236,17 @@ namespace MECCG_Deck_Builder
             var warnings = new List<string>();
             if (draftedResQuests.Count < reqRes)
             {
-                warnings.Add($"Resources Quest Shortfall: Drafted only {draftedResQuests.Count} of {reqRes} eligible quest(s).");
+                warnings.Add($"Resources Quest Shortfall: Drafted {FormatDraftedCount(draftedResQuests.Count, reqRes)} eligible {Plural(reqRes, "quest")}.");
             }
             if (draftedSideQuests.Count < reqSide)
             {
-                warnings.Add($"Sideboard Quest Shortfall: Drafted only {draftedSideQuests.Count} of {reqSide} eligible quest(s).");
+                warnings.Add($"Sideboard Quest Shortfall: Drafted {FormatDraftedCount(draftedSideQuests.Count, reqSide)} eligible {Plural(reqSide, "quest")}.");
             }
             warnings.AddRange(siteTracker.BuildOverlapMessages());
 
             SetRichBulletedStatus(
                 _rtbQuestsStatus,
-                $"Drafted {draftedResQuests.Count} quest(s) into Resources and {draftedSideQuests.Count} into Sideboard:",
+                $"Drafted {draftedResQuests.Count} {Plural(draftedResQuests.Count, "quest")} into Resources and {draftedSideQuests.Count} into Sideboard:",
                 [bullets],
                 warnings);
             return true;

@@ -33,6 +33,7 @@
         <a href="#adjacent-sites">Adjacent Sites</a> &bull;
         <a href="#automatic-attack">Automatic Attack</a> &bull;
         <a href="#combat-bonus">Combat Bonus</a> &bull;
+        <a href="#environment-requirement">Environment Requirement</a> &bull;
         <a href="#environment-stance">Environment Stance</a> &bull;
         <a href="#faction-bonus">Faction Bonus</a> &bull;
         <a href="#home-region">Home Region</a> &bull;
@@ -114,9 +115,14 @@
             <td>Character combat bonuses against specific creature species</td>
         </tr>
         <tr>
+            <td><a href="#environment-requirement"><code>Environment Requirement</code></a></td>
+            <td><span class="scope-pill">Resource</span> &bull; <span class="scope-pill">Hazard</span> (Events)</td>
+            <td>Mandatory <em>Gates of Morning</em> or <em>Doors of Night</em> needed to play or resolve the card</td>
+        </tr>
+        <tr>
             <td><a href="#environment-stance"><code>Environment Stance</code></a></td>
             <td><span class="scope-pill">Resource</span> &bull; <span class="scope-pill">Hazard</span></td>
-            <td>Gates of Morning (Light) vs. Doors of Night (Shadow) dependency</td>
+            <td><em>Gates of Morning</em> (Light) vs. <em>Doors of Night</em> (Shadow) affinity and bonus support</td>
         </tr>
         <tr>
             <td><a href="#faction-bonus"><code>Faction Bonus</code></a></td>
@@ -267,21 +273,39 @@
         <a href="#top">&#9650; Top of Page</a>
     </div>
 
+    <h3 id="environment-requirement" class="entry-heading">Environment Requirement</h3>
+    <div class="scope-badge">
+        <strong>Card Scope:</strong> <span class="scope-pill">Resource</span> &bull; <span class="scope-pill">Hazard</span> (Events)
+    </div>
+    <p>
+        Flags cards that strictly require <em>Gates of Morning</em> or <em>Doors of Night</em> to be in play in order to be played or have any effect. Used by the workbench to avoid drafting dead environment-locked events when the corresponding environment card is absent.
+    </p>
+    <strong>Representative Examples:</strong>
+    <ul>
+        <li><code>Doors of Night</code> &rarr; Hazard events requiring <em>Doors of Night</em> (<em>Clouds</em>, <em>Morgul Night</em>, <em>Snowstorm</em>, <em>Storms of Oss&euml;</em>, <em>The Will of Sauron</em>)</li>
+        <li><code>Gates of Morning</code> &rarr; Resource events requiring <em>Gates of Morning</em> (<em>Clear Skies</em>, <em>Fog</em>)</li>
+        <li><code>Doors of Night; Gates of Morning</code> &rarr; Dual-environment requirement satisfied by either card (<em>Moon</em>)</li>
+    </ul>
+    <div class="back-to-top">
+        <a href="#taxonomy-table">&#9650; Back to Matrix</a> &bull;
+        <a href="#top">&#9650; Top of Page</a>
+    </div>
+
     <h3 id="environment-stance" class="entry-heading">Environment Stance</h3>
     <div class="scope-badge">
         <strong>Card Scope:</strong> <span class="scope-pill">Resource</span> &bull; <span class="scope-pill">Hazard</span> (Events &amp; Creatures)
     </div>
     <p>
-        Tracks whether a card requires or benefits from <em>Gates of Morning</em> (Light) or <em>Doors of Night</em> (Shadow) being in play. (Items and allies do not use this tag, as environmental conditions only affect events and nocturnal creatures.) This supports two primary workflows:
+        Tracks whether a card benefits from or is thematically aligned with <em>Gates of Morning</em> (Light) or <em>Doors of Night</em> (Shadow) being in play. (<em>Gates of Morning</em> and <em>Doors of Night</em> themselves, along with items and allies, leave this tag blank.) This supports two primary workflows:
     </p>
     <ul>
-        <li><strong>Dedicated Strategy (Top-Down):</strong> When building a dedicated <em>Gates of Morning</em> daylight deck or <em>Doors of Night</em> dark weather hazard suite, filtering by this category quickly gathers all matching cards.</li>
-        <li><strong>Automated Prerequisite Support (Bottom-Up):</strong> When procedural deck rules draft cards that depend on day or night, the generator can automatically pull <em>Gates of Morning</em> or <em>Doors of Night</em> into the deck so those cards can legally enter play.</li>
+        <li><strong>Dedicated Strategy (Top-Down):</strong> When building a dedicated <em>Gates of Morning</em> daylight deck or <em>Doors of Night</em> dark weather hazard suite, filtering by this category gathers all matching cards—and the workbench favors matching cards when the environment is included.</li>
+        <li><strong>Automated Prerequisite Support (Bottom-Up):</strong> Paired with <code>Environment Requirement</code>, lets procedural deck rules distinguish mandatory environment cards from optional daylight/shadow perks.</li>
     </ul>
     <strong>Stance Values:</strong>
     <ul>
-        <li><code>Gates of Morning</code> &rarr; Light-dependent cards (<em>Gates of Morning</em>, <em>Clear Skies</em>, <em>Fog</em>, <em>Dark Quarrels</em>, <em>Fair Travels in Dark-domains</em>, <em>Fair Travels in Shadow-lands</em>, <em>Quiet Lands</em>, <em>Stars</em>, <em>Sun</em>, <em>The Cock Crows</em>, <em>The Evenstar</em>)</li>
-        <li><code>Doors of Night</code> &rarr; Shadow-dependent cards (<em>Doors of Night</em>, <em>Foul Fumes</em>, <em>Long Winter</em>, <em>Morgul Night</em>, <em>Snowstorm</em>, <em>Gloom</em>, <em>Choking Shadows</em>, <em>Shelob</em>, <em>The Will of Sauron</em>, and all four Unique Dragons)</li>
+        <li><code>Gates of Morning</code> &rarr; Light-aligned cards (<em>Clear Skies</em>, <em>Fog</em>, <em>Dark Quarrels</em>, <em>Fair Travels in Dark-domains</em>, <em>Fair Travels in Shadow-lands</em>, <em>Quiet Lands</em>, <em>Stars</em>, <em>Sun</em>, <em>The Cock Crows</em>, <em>The Evenstar</em>)</li>
+        <li><code>Doors of Night</code> &rarr; Shadow-aligned cards (<em>Clouds</em>, <em>Foul Fumes</em>, <em>Long Winter</em>, <em>Morgul Night</em>, <em>Snowstorm</em>, <em>Gloom</em>, <em>Choking Shadows</em>, <em>Storms of Oss&euml;</em>, <em>Shelob</em>, <em>The Will of Sauron</em>, <em>Praise to Elbereth</em>, and all four Unique Dragons)</li>
         <li><code>Gates of Morning; Doors of Night</code> &rarr; Dual-environment lunar cards (<em>Moon</em>)</li>
         <li><code>[Blank]</code> &rarr; Standard open events and creatures playable in clear weather</li>
     </ul>

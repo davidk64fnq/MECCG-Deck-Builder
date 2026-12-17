@@ -116,7 +116,7 @@
                 <span style="font-size: 8.5pt; color: #4A5568;"><em>(Excludes dual-mode creatures)</em></span>
             </td>
             <td>
-                <strong>Categories:</strong> <code>Role</code>, <code>Environment Stance</code>, <code>Region Requirement</code>, <code>Site Requirement</code>, <code>Target Species</code>, <code>Target Item</code>
+                <strong>Categories:</strong> <code>Role</code>, <code>Environment Requirement</code>, <code>Environment Stance</code>, <code>Region Requirement</code>, <code>Site Requirement</code>, <code>Target Species</code>, <code>Target Item</code>
             </td>
         </tr>
         <tr>
@@ -161,7 +161,7 @@
                 <span style="font-size: 8.5pt; color: #4A5568;"><em>(Spells, quests, combat buffs, travel, &amp; utility)</em></span>
             </td>
             <td>
-                <strong>Categories:</strong> <code>Role</code>, <code>Special Ability</code>, <code>Environment Stance</code>, <code>Prerequisite</code>, <code>Site Requirement</code>, <code>Region Requirement</code>, <code>Target Species</code>, <code>Target Item</code><br />
+                <strong>Categories:</strong> <code>Role</code>, <code>Special Ability</code>, <code>Environment Requirement</code>, <code>Environment Stance</code>, <code>Prerequisite</code>, <code>Site Requirement</code>, <code>Region Requirement</code>, <code>Target Species</code>, <code>Target Item</code><br />
                 <strong>Specialized Attributes:</strong> <code>Skill</code> (class locks e.g. <code>Sage</code>, <code>Ranger</code>, <code>Warrior</code>, <code>Scout</code>, <code>Diplomat</code>; shield generic draws via <code>"[Blank]"</code>), <code>Specific</code> (character locks e.g. <code>Aragorn II</code> on <em>Return of the King</em>)
             </td>
         </tr>
@@ -1192,17 +1192,18 @@
         <li><code>Card Flow</code> &rarr; Cancels searching (<em>Bane of the Ithil-stone</em>), retrieves hazard events (<em>The Nazg&ucirc;l are Abroad</em>), forces discards (<em>Drowning Seas</em>), or cancels environmental cards (<em>Twilight</em>)</li>
     </ul>
 
-    <h4 class="entry-heading-sub">Environment Stance</h4>
+    <h4 class="entry-heading-sub">Environment Requirement &amp; Environment Stance</h4>
     <div class="scope-badge">
-        <strong>Classification:</strong> <span class="scope-pill">Custom Category</span> &bull;
+        <strong>Classification:</strong> <span class="scope-pill">Custom Categories</span> &bull;
         <strong>Card Scope:</strong> <span class="scope-pill">Hazard (Event)</span>
     </div>
     <p>
-        Assigned to cards that require <em>Doors of Night</em> to be in play, or gain enhanced lethality when active (17 cards across METW), as well as <em>Doors of Night</em> itself.
+        <code>Environment Requirement</code> flags hazard events that strictly mandate <em>Doors of Night</em> to be played or have any effect (<em>Clouds</em>, <em>Morgul Night</em>, <em>Snowstorm</em>, <em>Storms of Oss&euml;</em>, <em>The Will of Sauron</em>). <code>Environment Stance</code> covers both those mandatory events and optional shadow perks that gain enhanced lethality when <em>Doors of Night</em> is active (<em>Choking Shadows</em>, <em>Foul Fumes</em>, <em>Gloom</em>, <em>Long Winter</em>, etc.; <em>Doors of Night</em> itself remains blank).
     </p>
     <strong>Representative Examples:</strong>
     <ul>
-        <li><code>Doors of Night</code> &rarr; Foundational shadow anchor (<em>Doors of Night</em>) and dependent dark weather/events (<em>Foul Fumes</em>, <em>Morgul Night</em>, <em>Long Winter</em>, <em>Snowstorm</em>, <em>Gloom</em>, <em>Choking Shadows</em>)</li>
+        <li><code>Environment Requirement: Doors of Night</code> &rarr; Mandatory dependency (<em>Clouds</em>, <em>Morgul Night</em>, <em>Snowstorm</em>, <em>Storms of Oss&euml;</em>, <em>The Will of Sauron</em>)</li>
+        <li><code>Environment Stance: Doors of Night</code> &rarr; All shadow-aligned hazard events (mandatory and optional perks)</li>
         <li><code>[Blank]</code> &rarr; Standard events playable in clear weather</li>
     </ul>
 
@@ -1689,19 +1690,21 @@
         <li><code>Terrain</code> &rarr; Converting region path symbols and territory terrain between hostile and safe (<em>Fog</em>, <em>Moon</em>, <em>Quiet Lands</em>, <em>Stars</em>, <em>The Evenstar</em>)</li>
     </ul>
 
-    <h4 class="entry-heading-sub">Environment Stance</h4>
+    <h4 class="entry-heading-sub">Environment Requirement &amp; Environment Stance</h4>
     <div class="scope-badge">
-        <strong>Classification:</strong> <span class="scope-pill">Custom Category</span> &bull;
+        <strong>Classification:</strong> <span class="scope-pill">Custom Categories</span> &bull;
         <strong>Card Scope:</strong> <span class="scope-pill">Resource (Event)</span>
     </div>
     <p>
-        Tracks cards that legally mandate <em>Gates of Morning</em> to enter play, or gain enhanced daylight bonuses while it is active (11 cards in METW), alongside <em>Gates of Morning</em> itself and the dual-environment card <em>Moon</em>.
+        <code>Environment Requirement</code> flags resource events that strictly mandate <em>Gates of Morning</em> (or either environment for <em>Moon</em>) to enter play. <code>Environment Stance</code> tracks both mandatory daylight events and cards that gain daylight bonuses while <em>Gates of Morning</em> is active (<em>Gates of Morning</em> itself remains blank).
     </p>
     <strong>Representative Examples:</strong>
     <ul>
-        <li><code>Gates of Morning</code> &rarr; Foundational daylight anchor (<em>Gates of Morning</em>), daylight-mandated events (<em>Clear Skies</em>, <em>Fog</em>), and daylight-escalated bonuses (<em>Dark Quarrels</em>, <em>Fair Travels in Dark-domains</em>, <em>Fair Travels in Shadow-lands</em>, <em>Quiet Lands</em>, <em>Stars</em>, <em>Sun</em>, <em>The Cock Crows</em>, <em>The Evenstar</em>)</li>
-        <li><code>Doors of Night</code> &rarr; Shadow-countering card active during darkness (<em>Praise to Elbereth</em>)</li>
-        <li><code>Gates of Morning; Doors of Night</code> &rarr; Dual-environment lunar card (<em>Moon</em>)</li>
+        <li><code>Environment Requirement: Gates of Morning</code> &rarr; Mandatory daylight dependency (<em>Clear Skies</em>, <em>Fog</em>)</li>
+        <li><code>Environment Requirement: Doors of Night; Gates of Morning</code> &rarr; Satisfied by either environment (<em>Moon</em>)</li>
+        <li><code>Environment Stance: Gates of Morning</code> &rarr; Daylight-aligned cards and bonuses (<em>Clear Skies</em>, <em>Fog</em>, <em>Dark Quarrels</em>, <em>Fair Travels in Dark-domains</em>, <em>Fair Travels in Shadow-lands</em>, <em>Quiet Lands</em>, <em>Stars</em>, <em>Sun</em>, <em>The Cock Crows</em>, <em>The Evenstar</em>)</li>
+        <li><code>Environment Stance: Doors of Night</code> &rarr; Shadow-countering card active during darkness (<em>Praise to Elbereth</em>)</li>
+        <li><code>Environment Stance: Gates of Morning; Doors of Night</code> &rarr; Dual-environment lunar card (<em>Moon</em>)</li>
     </ul>
 
     <h4 class="entry-heading-sub">Site Requirement</h4>

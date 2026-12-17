@@ -3653,6 +3653,7 @@
       "Site Requirement": "Wellinghall"
     },
     {
+      "Environment Requirement": "Doors of Night",
       "Environment Stance": "Doors of Night",
       "fullCode": "Clouds (TW)",
       "id": "92",
@@ -3689,6 +3690,7 @@
       "set": "METW"
     },
     {
+      "Environment Requirement": "Doors of Night; Gates of Morning",
       "Environment Stance": "Doors of Night; Gates of Morning",
       "fullCode": "Moon (TW)",
       "id": "335",
@@ -3697,6 +3699,7 @@
       "set": "METW"
     },
     {
+      "Environment Requirement": "Doors of Night",
       "Environment Stance": "Doors of Night",
       "fullCode": "Morgul Night (TW)",
       "id": "133",
@@ -3714,6 +3717,7 @@
       "Target Species": "Dúnadan; Man"
     },
     {
+      "Environment Requirement": "Doors of Night",
       "Environment Stance": "Doors of Night",
       "fullCode": "Snowstorm (TW)",
       "id": "162",
@@ -3723,6 +3727,7 @@
       "set": "METW"
     },
     {
+      "Environment Requirement": "Doors of Night",
       "Environment Stance": "Doors of Night",
       "fullCode": "Storms of Ossë (TW)",
       "id": "163",
@@ -3732,6 +3737,7 @@
       "set": "METW"
     },
     {
+      "Environment Requirement": "Gates of Morning",
       "Environment Stance": "Gates of Morning",
       "fullCode": "Clear Skies (TW)",
       "id": "255",
@@ -3740,6 +3746,7 @@
       "set": "METW"
     },
     {
+      "Environment Requirement": "Gates of Morning",
       "Environment Stance": "Gates of Morning",
       "fullCode": "Fog (TW)",
       "id": "291",
@@ -3889,13 +3896,6 @@
       "Target Species": "Race!=Hobbit && Race!=Wizard"
     },
     {
-      "Environment Stance": "Doors of Night",
-      "fullCode": "Doors of Night (TW)",
-      "id": "98",
-      "name": "Doors of Night",
-      "set": "METW"
-    },
-    {
       "fullCode": "Dreams of Lore (TW)",
       "id": "261",
       "name": "Dreams of Lore",
@@ -3922,7 +3922,6 @@
       "Site Requirement": "Haven"
     },
     {
-      "Environment Stance": "Gates of Morning",
       "fullCode": "Gates of Morning (TW)",
       "id": "293",
       "name": "Gates of Morning",
@@ -4117,6 +4116,7 @@
       "Site Requirement": "Minas Tirith"
     },
     {
+      "Environment Requirement": "Doors of Night",
       "Environment Stance": "Doors of Night",
       "fullCode": "The Will of Sauron (TW)",
       "id": "171",
@@ -5991,6 +5991,11 @@
       "Combat Bonus",
       "Nazgûl",
       "Orc"
+    ],
+    [
+      "Environment Requirement",
+      "Doors of Night",
+      "Gates of Morning"
     ],
     [
       "Environment Stance",

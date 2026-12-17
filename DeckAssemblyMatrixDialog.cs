@@ -84,6 +84,8 @@ namespace MECCG_Deck_Builder
         private ComboBox _cmbWizard2Copies;
         private ComboBox _cmbWizard2Dest;
         private bool _isUpdatingWizardControls;
+        private bool _hasPreRunStarterError;
+        private bool _hasPreRunRecruitError;
 
         private GroupBox _grpRecruits;
         private NumericUpDown _numOpenRecruits;
@@ -96,6 +98,8 @@ namespace MECCG_Deck_Builder
         private RichTextBox _rtbRecruitStatus;
 
         // --- TAB 5: FACTIONS ---
+        private Label _lblResFactions;
+        private Label _lblFactionSupport;
         private NumericUpDown _numResourceFactions;
         private NumericUpDown _numSideboardFactions;
         private NumericUpDown _numResourceFactionSupport;
@@ -103,11 +107,16 @@ namespace MECCG_Deck_Builder
         private RichTextBox _rtbFactionStatus;
 
         // --- TAB 6: ALLIES ---
+        private Label _lblResAllies;
         private NumericUpDown _numResourceAllies;
         private NumericUpDown _numSideboardAllies;
         private RichTextBox _rtbAllyStatus;
 
         // --- TAB 7: ITEMS ---
+        private Label _lblItemMinor;
+        private Label _lblItemMajor;
+        private Label _lblItemGreater;
+        private Label _lblItemSpecial;
         private NumericUpDown _numPoolMinorItems;
         private NumericUpDown _numResourceMinorItems;
         private NumericUpDown _numSideboardMinorItems;
@@ -121,6 +130,13 @@ namespace MECCG_Deck_Builder
         private RichTextBox _rtbItemStatus;
 
         // --- TAB 8: RINGS ---
+        private Label _lblRingGold;
+        private Label _lblRingAllow;
+        private Label _lblRingAid;
+        private Label _lblRingOne;
+        private Label _lblRingDwarven;
+        private Label _lblRingMagic;
+        private Label _lblRingLesser;
         private NumericUpDown _numResGoldRings;
         private NumericUpDown _numSideGoldRings;
         private NumericUpDown _numResAllowRingTest;
@@ -135,12 +151,12 @@ namespace MECCG_Deck_Builder
         private NumericUpDown _numSideMagicRings;
         private NumericUpDown _numResLesserRings;
         private NumericUpDown _numSideLesserRings;
-        private NumericUpDown _numResWizardsRing;
-        private NumericUpDown _numSideWizardsRing;
         private RichTextBox _rtbRingsStatus;
         private DataGridView _dgvRingRoles;
 
         // --- TAB 9: PALANTIRI ---
+        private Label _lblPalantiriItems;
+        private Label _lblAllowPalantirUse;
         private NumericUpDown _numResPalantiri;
         private NumericUpDown _numSidePalantiri;
         private NumericUpDown _numResAllowPalantirUse;
@@ -149,6 +165,7 @@ namespace MECCG_Deck_Builder
         private RichTextBox _rtbPalantiriStatus;
 
         // --- TAB 10: QUESTS ---
+        private Label _lblQuestsCount;
         private NumericUpDown _numResourceQuests;
         private NumericUpDown _numSideboardQuests;
         private CheckBox _chkAutoDraftOneRingPackage;
@@ -363,24 +380,21 @@ namespace MECCG_Deck_Builder
             {
                 if (Visible)
                 {
-                    PopulateSeedRegionDropdown();
-                    UpdateCharacterMinimumsAvailabilityCounts();
-                    PopulateItemRolesChecklist();
-                    PopulateRingRolesChecklist();
-                    PopulatePalantirRolesChecklist();
-                    PopulateQuestRolesChecklist();
-                    PopulateResourceEventRolesChecklist();
-                    PopulateCreatureSpeciesChecklist();
-                    PopulateHazardEventRolesChecklist();
-                    UpdateHazardKeyingEnabledState();
-                    UpdateCreatureEquivalentsReadout();
-                    UpdateDeckSummary();
-                    ValidateWorkbenchReadiness();
+                    RefreshCatalogScope();
                 }
             };
 
+            RefreshCatalogScope();
+            UpdateSeedTooltip();
+        }
+
+        public void RefreshCatalogScope()
+        {
+            if (IsDisposed) return;
+
             PopulateSeedRegionDropdown();
             UpdateCharacterMinimumsAvailabilityCounts();
+            UpdateResourcePoolAvailabilityCounts();
             PopulateItemRolesChecklist();
             PopulateRingRolesChecklist();
             PopulatePalantirRolesChecklist();
@@ -390,7 +404,6 @@ namespace MECCG_Deck_Builder
             PopulateHazardEventRolesChecklist();
             UpdateHazardKeyingEnabledState();
             UpdateCreatureEquivalentsReadout();
-            UpdateSeedTooltip();
             UpdateDeckSummary();
             ValidateWorkbenchReadiness();
         }
@@ -779,7 +792,9 @@ namespace MECCG_Deck_Builder
         {
             if (IsDisposed) return;
 
-            if (_deck.Pool.Count == 0 && !string.Equals(_rtbStarterStatus.Text, StarterIdleStatusText, StringComparison.Ordinal))
+            if (_deck.Pool.Count == 0 &&
+                _rtbStarterStatus.ForeColor != Color.Firebrick &&
+                !string.Equals(_rtbStarterStatus.Text, StarterIdleStatusText, StringComparison.Ordinal))
             {
                 SetRichPlainStatus(_rtbStarterStatus, StarterIdleStatusText, Color.FromArgb(74, 85, 104), FontStyle.Italic);
             }
@@ -826,9 +841,6 @@ namespace MECCG_Deck_Builder
             {
                 ValidateWorkbenchReadiness();
             }
-
-            static string Plural(int count, string singular, string plural = null) =>
-                count == 1 ? singular : (plural ?? $"{singular}s");
 
             int poolChars = _deck.Pool.Count(c => string.Equals(c.Primary, "Character", StringComparison.OrdinalIgnoreCase));
             int poolMind = _deck.Pool.Sum(c => ParseCardMind(c.Mind));
@@ -992,7 +1004,7 @@ namespace MECCG_Deck_Builder
 
             _lblPipelineStatus.ForeColor = Color.FromArgb(74, 85, 104);
             _lblPipelineStatus.Font = new Font("Segoe UI", 8.5f, FontStyle.Italic);
-            _lblPipelineStatus.Text = $"Saved session snapshot ({total} cards across all deck sections).";
+            _lblPipelineStatus.Text = $"Saved session snapshot ({total} {Plural(total, "card")} across all deck sections).";
         }
 
         private void BtnRecallSnapshot_Click(object sender, EventArgs e)
@@ -1029,7 +1041,7 @@ namespace MECCG_Deck_Builder
 
             _lblPipelineStatus.ForeColor = Color.FromArgb(74, 85, 104);
             _lblPipelineStatus.Font = new Font("Segoe UI", 8.5f, FontStyle.Italic);
-            _lblPipelineStatus.Text = $"Restored deck from session snapshot ({total} cards).";
+            _lblPipelineStatus.Text = $"Restored deck from session snapshot ({total} {Plural(total, "card")}).";
         }
 
         #endregion
@@ -1243,8 +1255,6 @@ namespace MECCG_Deck_Builder
                 SideboardMagicRingCount = (int)_numSideMagicRings.Value,
                 ResourceLesserRingCount = (int)_numResLesserRings.Value,
                 SideboardLesserRingCount = (int)_numSideLesserRings.Value,
-                ResourceWizardsRingCount = (int)_numResWizardsRing.Value,
-                SideboardWizardsRingCount = (int)_numSideWizardsRing.Value,
                 ExcludedRingRoles = GetExcludedGridTags(_dgvRingRoles),
                 PrioritizedRingRoles = [.. GetPrioritizedGridTags(_dgvRingRoles)],
 
@@ -1422,8 +1432,6 @@ namespace MECCG_Deck_Builder
             _numSideMagicRings.Value = Math.Clamp(config.SideboardMagicRingCount, (int)_numSideMagicRings.Minimum, (int)_numSideMagicRings.Maximum);
             _numResLesserRings.Value = Math.Clamp(config.ResourceLesserRingCount, (int)_numResLesserRings.Minimum, (int)_numResLesserRings.Maximum);
             _numSideLesserRings.Value = Math.Clamp(config.SideboardLesserRingCount, (int)_numSideLesserRings.Minimum, (int)_numSideLesserRings.Maximum);
-            _numResWizardsRing.Value = Math.Clamp(config.ResourceWizardsRingCount, (int)_numResWizardsRing.Minimum, (int)_numResWizardsRing.Maximum);
-            _numSideWizardsRing.Value = Math.Clamp(config.SideboardWizardsRingCount, (int)_numSideWizardsRing.Minimum, (int)_numSideWizardsRing.Maximum);
 
             PopulateRingRolesChecklist(
                 new HashSet<string>(config.ExcludedRingRoles ?? [], StringComparer.OrdinalIgnoreCase),
@@ -1573,8 +1581,9 @@ namespace MECCG_Deck_Builder
             int reserveCount = _reserveRows.Count(r => r.IsActive);
             int totalSideboardChars = reserveCount + wizInSide;
 
+            string hdrBackupWord = backupCount == 1 ? "backup" : "backups";
             _grpRecruits.Text = backupCount > 0
-                ? $"Play Deck Characters (Resources - {companionCount}/10, incl. {backupCount} backup)"
+                ? $"Play Deck Characters (Resources - {companionCount}/10, incl. {backupCount} {hdrBackupWord} from Starting Company)"
                 : $"Play Deck Characters (Resources - {companionCount}/10)";
 
             int resFactions = (int)_numResourceFactions.Value;
@@ -1589,10 +1598,10 @@ namespace MECCG_Deck_Builder
                             (int)_numSideboardGreaterItems.Value + (int)_numSideboardSpecialItems.Value;
             int resRingCards = (int)_numResGoldRings.Value + (int)_numResAllowRingTest.Value + (int)_numResAidRingTest.Value +
                                (int)_numResOneRing.Value + (int)_numResDwarvenRings.Value + (int)_numResMagicRings.Value +
-                               (int)_numResLesserRings.Value + (int)_numResWizardsRing.Value;
+                               (int)_numResLesserRings.Value;
             int sideRingCards = (int)_numSideGoldRings.Value + (int)_numSideAllowRingTest.Value + (int)_numSideAidRingTest.Value +
                                 (int)_numSideOneRing.Value + (int)_numSideDwarvenRings.Value + (int)_numSideMagicRings.Value +
-                                (int)_numSideLesserRings.Value + (int)_numSideWizardsRing.Value;
+                                (int)_numSideLesserRings.Value;
             int resPalCards = (int)_numResPalantiri.Value + (int)_numResAllowPalantirUse.Value;
             int sidePalCards = (int)_numSidePalantiri.Value + (int)_numSideAllowPalantirUse.Value;
             int resQuests = (int)_numResourceQuests.Value;
@@ -1624,6 +1633,18 @@ namespace MECCG_Deck_Builder
             int sideboardLimit = (int)_numSideboardSize.Value;
 
             Color idleColor = Color.FromArgb(74, 85, 104);
+
+            static string FormatNonZeroBreakdown(params (int Count, string Singular, string Plural)[] parts)
+            {
+                var items = new List<string>();
+                foreach (var (count, singular, plural) in parts)
+                {
+                    if (count <= 0) continue;
+                    string noun = count == 1 ? singular : (plural ?? $"{singular}s");
+                    items.Add($"{count} {noun}");
+                }
+                return string.Join(", ", items);
+            }
 
             // --- Tab 2 Validation ---
             if (_clbRegionTypes.CheckedItems.Count == 0 || _clbSiteTypes.CheckedItems.Count == 0)
@@ -1707,10 +1728,13 @@ namespace MECCG_Deck_Builder
                 {
                     string rowLabel = zeroMatchRows.Count == 1
                         ? $"Row {zeroMatchRows[0]} matches"
-                        : $"Row(s) {string.Join(", ", zeroMatchRows)} match";
+                        : $"Rows {string.Join(", ", zeroMatchRows)} match";
+                    string rowActionHint = zeroMatchRows.Count == 1
+                        ? "Adjust the row filter or clear the row."
+                        : "Adjust the row filters or clear the affected rows.";
                     starterErrorMsg =
                         $"⚠ {rowLabel} 0 non-Avatar characters in your active sets (note: Mind must be >= 1; leave a box blank for Any).\n" +
-                        "Adjust the row filter(s) or clear the row.";
+                        rowActionHint;
                 }
                 else if (minMindSum > 20)
                 {
@@ -1720,15 +1744,16 @@ namespace MECCG_Deck_Builder
                 }
                 else if (starterMaxSingleSpecies > starterSlots || starterMaxSingleSkill > starterSlots)
                 {
+                    var badStarterMin = _starterMinSpecies.Concat(_starterMinSkills).First(kv => (int)kv.Value.Value > starterSlots);
                     starterErrorMsg =
-                        $"⚠ A Company Minimum exceeds your active Starting Character slots ({starterSlots}).\n" +
-                        "Lower Company Minimums or activate more Starting Character rows.";
+                        $"⚠ Company Minimum '{badStarterMin.Key} >= {(int)badStarterMin.Value.Value}' exceeds your active Starting Character slots ({starterSlots}).\n" +
+                        $"Activate more Starting Character rows or lower the {badStarterMin.Key} minimum.";
                 }
                 else if (starterMinSpeciesSum > starterSlots)
                 {
                     starterErrorMsg =
                         $"⚠ Sum of Min Species ({starterMinSpeciesSum}) exceeds your active Starting Character slots ({starterSlots}).\n" +
-                        "Lower Min Species counts or activate more Starting Character rows.";
+                        "Activate more Starting Character rows or lower Min Species counts.";
                 }
                 else
                 {
@@ -1740,8 +1765,9 @@ namespace MECCG_Deck_Builder
                         int avail = unionCards.Count(c => CardFilterService.MatchesCardnumCriterion(c, "Race", sp));
                         if (avail < req)
                         {
+                            string charMatchPhrase = avail == 1 ? "character matches" : "characters match";
                             starterErrorMsg =
-                                $"⚠ Only {avail} distinct {sp} character(s) match your active Starting Company rows in active sets (need {req}).\n" +
+                                $"⚠ Only {avail} distinct {sp} {charMatchPhrase} your active Starting Company rows in active sets (need {req}).\n" +
                                 "Broaden row filters, enable more sets, or lower Min Species.";
                             break;
                         }
@@ -1756,8 +1782,9 @@ namespace MECCG_Deck_Builder
                             int avail = unionCards.Count(c => CardFilterService.MatchesCardnumCriterion(c, "Skill", sk));
                             if (avail < req)
                             {
+                                string charMatchPhrase = avail == 1 ? "character matches" : "characters match";
                                 starterErrorMsg =
-                                    $"⚠ Only {avail} distinct {sk} character(s) match your active Starting Company rows in active sets (need {req}).\n" +
+                                    $"⚠ Only {avail} distinct {sk} {charMatchPhrase} your active Starting Company rows in active sets (need {req}).\n" +
                                     "Broaden row filters, enable more sets, or lower Min Skills.";
                                 break;
                             }
@@ -1775,10 +1802,12 @@ namespace MECCG_Deck_Builder
             if (starterErrorMsg != null)
             {
                 hasStarterError = true;
+                _hasPreRunStarterError = true;
                 SetRichPlainStatus(_rtbStarterStatus, starterErrorMsg, Color.Firebrick, FontStyle.Bold);
             }
-            else if (_rtbStarterStatus.ForeColor == Color.Firebrick)
+            else if (_hasPreRunStarterError)
             {
+                _hasPreRunStarterError = false;
                 SetRichPlainStatus(_rtbStarterStatus, StarterIdleStatusText, idleColor, FontStyle.Italic);
             }
 
@@ -1910,15 +1939,32 @@ namespace MECCG_Deck_Builder
             }
             else if (companionCount > 10)
             {
+                int excess = companionCount - 10;
+                string excessCharWord = excess == 1 ? "character" : "characters";
+                string companionBreakdown = FormatNonZeroBreakdown(
+                    (backupCount, "backup", "backups"),
+                    (explicitRecruitCount, "row", "rows"),
+                    (openRecruitCount, "open", "open"));
                 recruitErrorMsg =
-                    $"⚠ Selection exceeds the 10-character limit for Play Deck Characters (Resources): {companionCount}/10 configured ({backupCount} backup, {explicitRecruitCount} row, {openRecruitCount} open).\n" +
-                    $"Reduce by {companionCount - 10} character(s) to proceed.";
+                    $"⚠ Selection exceeds the 10-character limit for Play Deck Characters (Resources): {companionCount}/10 configured ({companionBreakdown}).\n" +
+                    $"Reduce by {excess} {excessCharWord} to proceed.";
             }
             else if (totalSideboardChars > sideboardLimit)
             {
+                string sideCharNoun = totalSideboardChars == 1 ? "character" : "characters";
+                string sideVerb = totalSideboardChars == 1 ? "exceeds" : "exceed";
+                string sideBreakdown = FormatNonZeroBreakdown(
+                    (reserveCount, "Sideboard row", "Sideboard rows"),
+                    (wizInSide, "Wizard", "Wizards"));
+                string sideFixHint = (wizInSide > 0 && reserveCount > 0)
+                    ? "Increase Sideboard Size, change Secondary Wizard destination, or clear a Sideboard row."
+                    : (wizInSide > 0
+                        ? "Increase Sideboard Size or change Secondary Wizard destination."
+                        : "Increase Sideboard Size or clear a Sideboard row.");
+
                 recruitErrorMsg =
-                    $"⚠ Sideboard characters ({totalSideboardChars}: {reserveCount} Sideboard row(s){(wizInSide > 0 ? $" + {wizInSide} Wizard" : "")}) exceed the Sideboard Size limit ({sideboardLimit}) set in General Settings.\n" +
-                    "Increase Sideboard Size, change Secondary Wizard destination, or clear a Sideboard row.";
+                    $"⚠ Sideboard {sideCharNoun} ({sideBreakdown}) {sideVerb} the Sideboard Size limit ({sideboardLimit}) set in General Settings.\n" +
+                    sideFixHint;
             }
             else if (backupCollisionMsg != null)
             {
@@ -1931,35 +1977,56 @@ namespace MECCG_Deck_Builder
                 {
                     badParts.Add(zeroMatchRecruitRows.Count == 1
                         ? $"Play Deck Row {zeroMatchRecruitRows[0]}"
-                        : $"Play Deck Row(s) {string.Join(", ", zeroMatchRecruitRows)}");
+                        : $"Play Deck Rows {string.Join(", ", zeroMatchRecruitRows)}");
                 }
                 if (zeroMatchReserveRows.Count > 0)
                 {
                     badParts.Add(zeroMatchReserveRows.Count == 1
                         ? $"Sideboard Row {zeroMatchReserveRows[0]}"
-                        : $"Sideboard Row(s) {string.Join(", ", zeroMatchReserveRows)}");
+                        : $"Sideboard Rows {string.Join(", ", zeroMatchReserveRows)}");
                 }
 
-                string verb = (zeroMatchRecruitRows.Count + zeroMatchReserveRows.Count) == 1 ? "matches" : "match";
+                int totalBadRows = zeroMatchRecruitRows.Count + zeroMatchReserveRows.Count;
+                string verb = totalBadRows == 1 ? "matches" : "match";
+                string rowActionHint = totalBadRows == 1
+                    ? "Adjust the row filter or clear the row."
+                    : "Adjust the row filters or clear the affected rows.";
                 recruitErrorMsg =
                     $"⚠ {string.Join(" and ", badParts)} {verb} 0 non-Avatar characters in your active sets (note: Mind must be >= 1; leave a box blank for Any).\n" +
-                    "Adjust the row filter(s) or clear the row.";
+                    rowActionHint;
             }
             else if (openRecruitCount > 0 && allNonAvatarPool.Count == 0)
             {
                 recruitErrorMsg = "⚠ Open Recruits > 0, but 0 non-Avatar characters exist in your active expansion sets.";
             }
+            else if (companionCount == 0 && (recruitMinSpeciesSum > 0 || recruitMaxSingleSpecies > 0 || recruitMaxSingleSkill > 0))
+            {
+                var activeRecruitMins = _recruitMinSpecies
+                    .Where(kv => kv.Value.Value > 0)
+                    .Select(kv => $"{kv.Key} >= {(int)kv.Value.Value}")
+                    .Concat(_recruitMinSkills
+                        .Where(kv => kv.Value.Value > 0)
+                        .Select(kv => $"{kv.Key} >= {(int)kv.Value.Value}"))
+                    .ToList();
+                int minNeeded = Math.Max(recruitMinSpeciesSum, Math.Max(recruitMaxSingleSpecies, recruitMaxSingleSkill));
+                string slotWord = minNeeded == 1 ? "character" : "characters";
+                recruitErrorMsg =
+                    $"⚠ Company Minimums are set ({string.Join(", ", activeRecruitMins)}), requiring at least {minNeeded} Play Deck {slotWord}, but Play Deck Characters (non-Avatar) is currently 0/10.\n" +
+                    "Increase Open Recruits (Any), fill Play Deck Characters rows, or check Backup on Starting Company—or reset Company Minimums to 0.";
+            }
             else if (recruitMaxSingleSpecies > companionCount || recruitMaxSingleSkill > companionCount)
             {
+                var badRecruitMin = _recruitMinSpecies.Concat(_recruitMinSkills).First(kv => (int)kv.Value.Value > companionCount);
+                int reqVal = (int)badRecruitMin.Value.Value;
                 recruitErrorMsg =
-                    $"⚠ A Resources Company Minimum exceeds your configured Play Deck Characters ({companionCount}).\n" +
-                    "Increase Open Recruits / recruit rows (or Backup checkboxes) or lower Company Minimums.";
+                    $"⚠ Company Minimum '{badRecruitMin.Key} >= {reqVal}' exceeds your configured Play Deck Characters ({companionCount}/10).\n" +
+                    $"Increase Open Recruits (Any), recruit rows, or Starting Company Backups to at least {reqVal}—or lower the {badRecruitMin.Key} minimum.";
             }
             else if (recruitMinSpeciesSum > companionCount)
             {
                 recruitErrorMsg =
-                    $"⚠ Sum of Resources Min Species ({recruitMinSpeciesSum}) exceeds your configured Play Deck Characters ({companionCount}).\n" +
-                    "Increase Open Recruits / recruit rows (or Backup checkboxes) or lower Min Species.";
+                    $"⚠ Sum of Min Species ({recruitMinSpeciesSum}) exceeds your configured Play Deck Characters ({companionCount}/10).\n" +
+                    $"Increase Open Recruits (Any), recruit rows, or Starting Company Backups to at least {recruitMinSpeciesSum}—or lower Min Species.";
             }
             else if (companionCount > 0 && (recruitMinSpeciesSum > 0 || recruitMaxSingleSkill > 0))
             {
@@ -1971,8 +2038,9 @@ namespace MECCG_Deck_Builder
                     int avail = unionCards.Count(c => CardFilterService.MatchesCardnumCriterion(c, "Race", sp));
                     if (avail < req)
                     {
+                        string charMatchPhrase = avail == 1 ? "character matches" : "characters match";
                         recruitErrorMsg =
-                            $"⚠ Only {avail} distinct {sp} character(s) match your configured Resources recruit slots in active sets (need {req}).\n" +
+                            $"⚠ Only {avail} distinct {sp} {charMatchPhrase} your configured Resources recruit slots in active sets (need {req}).\n" +
                             "Increase Open Recruits, broaden row filters, enable more sets, or lower Min Species.";
                         break;
                     }
@@ -1987,8 +2055,9 @@ namespace MECCG_Deck_Builder
                         int avail = unionCards.Count(c => CardFilterService.MatchesCardnumCriterion(c, "Skill", sk));
                         if (avail < req)
                         {
+                            string charMatchPhrase = avail == 1 ? "character matches" : "characters match";
                             recruitErrorMsg =
-                                $"⚠ Only {avail} distinct {sk} character(s) match your configured Resources recruit slots in active sets (need {req}).\n" +
+                                $"⚠ Only {avail} distinct {sk} {charMatchPhrase} your configured Resources recruit slots in active sets (need {req}).\n" +
                                 "Increase Open Recruits, broaden row filters, enable more sets, or lower Min Skills.";
                             break;
                         }
@@ -1999,20 +2068,22 @@ namespace MECCG_Deck_Builder
             if (recruitErrorMsg != null)
             {
                 hasRecruitError = true;
+                _hasPreRunRecruitError = true;
                 SetRichPlainStatus(_rtbRecruitStatus, recruitErrorMsg, Color.Firebrick, FontStyle.Bold);
             }
-            else if (_rtbRecruitStatus.ForeColor == Color.Firebrick ||
+            else if (_hasPreRunRecruitError ||
                      string.IsNullOrWhiteSpace(_rtbRecruitStatus.Text) ||
                      _rtbRecruitStatus.Text.StartsWith("Configured:", StringComparison.Ordinal))
             {
-                string wizResText = wizInRes > 0 ? $", {wizInRes} Wizard(s)" : "";
-                string wizSideText = wizInSide > 0 ? $" + {wizInSide} Wizard" : "";
-                string resBreakdown = backupCount > 0 || openRecruitCount > 0
-                    ? $" ({backupCount} backup, {explicitRecruitCount} row, {openRecruitCount} open)"
+                _hasPreRunRecruitError = false;
+                string wizResText = wizInRes > 0 ? $", {wizInRes} {(wizInRes == 1 ? "Wizard" : "Wizards")}" : "";
+                string wizSideText = wizInSide > 0 ? $" + {wizInSide} {(wizInSide == 1 ? "Wizard" : "Wizards")}" : "";
+                string recruitBreakdown = (backupCount > 0 || openRecruitCount > 0)
+                    ? $" ({FormatNonZeroBreakdown((backupCount, "backup", "backups"), (explicitRecruitCount, "row", "rows"), (openRecruitCount, "open", "open"))})"
                     : string.Empty;
                 SetRichPlainStatus(
                     _rtbRecruitStatus,
-                    $"Configured: {companionCount}/10 Resources{resBreakdown}{wizResText}  |  {reserveCount}/3 Sideboard{wizSideText}.\n" +
+                    $"Configured: {companionCount}/10 Resources{recruitBreakdown}{wizResText}  |  {reserveCount}/3 Sideboard{wizSideText}.\n" +
                     "Recruits prioritize: 1) local sites (including local havens), 2) any eligible character.",
                     idleColor,
                     FontStyle.Italic);
@@ -2021,12 +2092,38 @@ namespace MECCG_Deck_Builder
             // --- Shared Play Deck & Sideboard Budget Validation (Tabs 5-13) ---
             int totalConfiguredRes = companionCount + wizInRes + resFactions + resFactionSupport + resAllies + resItems + resRingCards + resPalCards + resQuests + resEnvEvents;
             int totalConfiguredSide = totalSideboardChars + sideFactions + sideFactionSupport + sideAllies + sideItems + sideRingCards + sidePalCards + sideQuests + sideEnvEvents + sideAutoEvents + sideCreatures + hazEventsSide;
+
+            string resBreakdown = FormatNonZeroBreakdown(
+                (companionCount + wizInRes, "character", "characters"),
+                (resFactions, "faction", "factions"),
+                (resFactionSupport, "faction support", "faction support"),
+                (resAllies, "ally", "allies"),
+                (resItems, "item", "items"),
+                (resRingCards, "ring card", "ring cards"),
+                (resPalCards, "palantír card", "palantír cards"),
+                (resQuests, "quest", "quests"),
+                (resEnvEvents, "env event", "env events"));
+            string resCardWord = totalConfiguredRes == 1 ? "card" : "cards";
+            string resVerb = totalConfiguredRes == 1 ? "exceeds" : "exceed";
             string resOverMsg =
-                $"⚠ Configured Resources cards ({totalConfiguredRes}: {companionCount + wizInRes} characters + {resFactions} factions + {resFactionSupport} faction support + {resAllies} allies + {resItems} items + {resRingCards} ring cards + {resPalCards} palantír cards + {resQuests} quests + {resEnvEvents} env) exceed Play Deck Size ({playDeckLimit}).\n" +
+                $"⚠ Configured Resources {resCardWord} ({resBreakdown}) {resVerb} Play Deck Size ({playDeckLimit}).\n" +
                 "Reduce Resources card counts or increase Play Deck Size on General Settings.";
 
+            string sideTotalBreakdown = FormatNonZeroBreakdown(
+                (totalSideboardChars, "character", "characters"),
+                (sideFactions, "faction", "factions"),
+                (sideFactionSupport, "faction support", "faction support"),
+                (sideAllies, "ally", "allies"),
+                (sideItems, "item", "items"),
+                (sideRingCards, "ring card", "ring cards"),
+                (sidePalCards, "palantír card", "palantír cards"),
+                (sideQuests, "quest", "quests"),
+                (sideEnvEvents + sideAutoEvents + hazEventsSide, "event", "events"),
+                (sideCreatures, "creature/Nazgûl", "creatures/Nazgûl"));
+            string sideTotalCardWord = totalConfiguredSide == 1 ? "card" : "cards";
+            string sideTotalVerb = totalConfiguredSide == 1 ? "exceeds" : "exceed";
             string sideOverMsg =
-                $"⚠ Configured Sideboard cards ({totalConfiguredSide}: {totalSideboardChars} characters + {sideFactions} factions + {sideFactionSupport} faction support + {sideAllies} allies + {sideItems} items + {sideRingCards} ring cards + {sidePalCards} palantír cards + {sideQuests} quests + {sideEnvEvents + sideAutoEvents + hazEventsSide} events + {sideCreatures} creature/Nazgûl) exceed Sideboard Size ({sideboardLimit}).\n" +
+                $"⚠ Configured Sideboard {sideTotalCardWord} ({sideTotalBreakdown}) {sideTotalVerb} Sideboard Size ({sideboardLimit}).\n" +
                 "Reduce Sideboard card counts or increase Sideboard Size on General Settings.";
 
             // --- Tab 5 (Factions) ---
@@ -2107,8 +2204,7 @@ namespace MECCG_Deck_Builder
             int totalRequestedSpecialRings =
                 (int)_numResDwarvenRings.Value + (int)_numSideDwarvenRings.Value +
                 (int)_numResMagicRings.Value + (int)_numSideMagicRings.Value +
-                (int)_numResLesserRings.Value + (int)_numSideLesserRings.Value +
-                (int)_numResWizardsRing.Value + (int)_numSideWizardsRing.Value;
+                (int)_numResLesserRings.Value + (int)_numSideLesserRings.Value;
 
             if ((int)_numResOneRing.Value + (int)_numSideOneRing.Value > 1)
             {
@@ -2281,9 +2377,16 @@ namespace MECCG_Deck_Builder
             else if (hazCreaturesTotal > playDeckLimit)
             {
                 hasCreaturesError = true;
+                string hazCreatureBreakdown = FormatNonZeroBreakdown(
+                    (hazStdCr, "Standard", "Standard"),
+                    (hazDualCr, "Dual", "Dual"),
+                    (hazNazgul, "Nazgûl", "Nazgûl"),
+                    (hazNazSup, "Support", "Support"));
+                string hazCrCardWord = hazCreaturesTotal == 1 ? "card" : "cards";
+                string hazCrVerb = hazCreaturesTotal == 1 ? "exceeds" : "exceed";
                 SetRichPlainStatus(
                     _rtbCreaturesStatus,
-                    $"⚠ Configured Hazards cards ({hazCreaturesTotal}: {hazStdCr} Standard + {hazDualCr} Dual + {hazNazgul} Nazgûl + {hazNazSup} Support) exceed Play Deck Size ({playDeckLimit}).\n" +
+                    $"⚠ Configured Hazards {hazCrCardWord} ({hazCreatureBreakdown}) {hazCrVerb} Play Deck Size ({playDeckLimit}).\n" +
                     "Reduce creature/Nazgûl counts or increase Play Deck Size on General Settings.",
                     Color.Firebrick,
                     FontStyle.Bold);
@@ -2333,9 +2436,14 @@ namespace MECCG_Deck_Builder
             else if (totalConfiguredHaz > playDeckLimit && hazEventsEnv > 0)
             {
                 hasHazardEventsError = true;
+                string hazEnvBreakdown = FormatNonZeroBreakdown(
+                    (hazCreaturesTotal, "creature/Nazgûl", "creatures/Nazgûl"),
+                    (hazEventsEnv, "env event", "env events"));
+                string hazTotalCardWord = totalConfiguredHaz == 1 ? "card" : "cards";
+                string hazTotalVerb = totalConfiguredHaz == 1 ? "exceeds" : "exceed";
                 SetRichPlainStatus(
                     _rtbHazardEventsStatus,
-                    $"⚠ Configured Hazards cards ({totalConfiguredHaz}: {hazCreaturesTotal} creatures/Nazgûl + {hazEventsEnv} env) exceed Play Deck Size ({playDeckLimit}).\n" +
+                    $"⚠ Configured Hazards {hazTotalCardWord} ({hazEnvBreakdown}) {hazTotalVerb} Play Deck Size ({playDeckLimit}).\n" +
                     "Reduce Hazard counts or increase Play Deck Size on General Settings.",
                     Color.Firebrick,
                     FontStyle.Bold);
@@ -2383,9 +2491,10 @@ namespace MECCG_Deck_Builder
                 if (hasCreaturesError) blockedTabs.Add("Creatures");
                 if (hasHazardEventsError) blockedTabs.Add("Hazard Events");
 
+                string errNoun = blockedTabs.Count == 1 ? "validation error" : "validation errors";
                 _lblPipelineStatus.ForeColor = Color.Firebrick;
                 _lblPipelineStatus.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
-                _lblPipelineStatus.Text = $"⚠ Run Pipeline disabled: resolve validation error(s) on {string.Join(", ", blockedTabs)}.";
+                _lblPipelineStatus.Text = $"⚠ Run Pipeline disabled: resolve {errNoun} on {string.Join(", ", blockedTabs)}.";
             }
             else if (_lblPipelineStatus.ForeColor == Color.Firebrick &&
                      _lblPipelineStatus.Text.StartsWith("⚠ Run Pipeline disabled:", StringComparison.Ordinal))
@@ -2420,9 +2529,18 @@ namespace MECCG_Deck_Builder
                 _deck.Sideboard.Clear();
                 _deck.Sites.Clear();
 
+                Color idleColor = Color.FromArgb(74, 85, 104);
                 foreach (var (_, _, info) in stepsToRun)
                 {
-                    info.StatusControl.Text = string.Empty;
+                    if (info.StatusControl is RichTextBox rtb)
+                    {
+                        SetRichPlainStatus(rtb, string.Empty, idleColor, FontStyle.Italic);
+                    }
+                    else
+                    {
+                        info.StatusControl.Text = string.Empty;
+                        info.StatusControl.ForeColor = idleColor;
+                    }
                 }
             }
 
@@ -2458,8 +2576,61 @@ namespace MECCG_Deck_Builder
                 List<string> bestCompletedSteps = null;
                 List<string> bestWarningTabs = null;
 
+                int totalAttemptsRun = 0;
+                int farthestFailedIndex = -1;
+                int farthestAttempt = 0;
+                int farthestStepNumber = 0;
+                string farthestStepName = string.Empty;
+                string farthestFailureText = string.Empty;
+                List<Card> farthestPool = null;
+                List<Card> farthestResources = null;
+                List<Card> farthestHazards = null;
+                List<Card> farthestSideboard = null;
+                List<Card> farthestSites = null;
+                List<(Control Control, string Text, string Rtf, Color ForeColor, Font Font)> farthestStatusControls = null;
+                List<string> farthestCompletedSteps = null;
+
+                List<(Control Control, string Text, string Rtf, Color ForeColor, Font Font)> CaptureStatusControls() =>
+                    [.. stepsToRun.Select(step => (
+                        step.Info.StatusControl,
+                        step.Info.StatusControl.Text,
+                        step.Info.StatusControl is RichTextBox rtb ? rtb.Rtf : null,
+                        step.Info.StatusControl.ForeColor,
+                        step.Info.StatusControl.Font))];
+
+                void RestoreCapturedAttempt(
+                    List<Card> pool,
+                    List<Card> resources,
+                    List<Card> hazards,
+                    List<Card> sideboard,
+                    List<Card> sites,
+                    List<(Control Control, string Text, string Rtf, Color ForeColor, Font Font)> statusControls)
+                {
+                    ResetAttemptState();
+                    _deck.Pool.AddRange(pool);
+                    _deck.Resources.AddRange(resources);
+                    _deck.Hazards.AddRange(hazards);
+                    _deck.Sideboard.AddRange(sideboard);
+                    _deck.Sites.AddRange(sites);
+
+                    foreach (var (ctrl, text, rtf, foreColor, font) in statusControls)
+                    {
+                        ctrl.ForeColor = foreColor;
+                        ctrl.Font = font;
+                        if (ctrl is RichTextBox rtb && rtf != null)
+                        {
+                            rtb.Rtf = rtf;
+                        }
+                        else
+                        {
+                            ctrl.Text = text;
+                        }
+                    }
+                }
+
                 for (int attempt = 1; attempt <= maxPipelineAttempts; attempt++)
                 {
+                    totalAttemptsRun = attempt;
                     Text = $"{baseTitle} - Running Pipeline (attempt {attempt}/{maxPipelineAttempts})...";
                     ResetAttemptState();
                     var completedSteps = new List<string>();
@@ -2505,44 +2676,40 @@ namespace MECCG_Deck_Builder
                             bestHazards = [.. _deck.Hazards];
                             bestSideboard = [.. _deck.Sideboard];
                             bestSites = [.. _deck.Sites];
-                            bestStatusControls = [.. stepsToRun.Select(step => (
-                                step.Info.StatusControl,
-                                step.Info.StatusControl.Text,
-                                step.Info.StatusControl is RichTextBox rtb ? rtb.Rtf : null,
-                                step.Info.StatusControl.ForeColor,
-                                step.Info.StatusControl.Font))];
+                            bestStatusControls = CaptureStatusControls();
                             bestCompletedSteps = completedSteps;
                             bestWarningTabs = warningTabs;
                         }
                     }
-                    else if (failedIndex == 0 && attempt == 1)
+                    else
                     {
-                        break;
+                        if (bestPool == null && failedIndex > farthestFailedIndex)
+                        {
+                            var (failedStepNum, failedTabName, failedInfo) = stepsToRun[failedIndex];
+                            farthestFailedIndex = failedIndex;
+                            farthestAttempt = attempt;
+                            farthestStepNumber = failedStepNum;
+                            farthestStepName = failedTabName;
+                            farthestFailureText = failedInfo.StatusControl.Text.Replace("\r", " ").Replace("\n", " ").Trim();
+                            farthestPool = [.. _deck.Pool];
+                            farthestResources = [.. _deck.Resources];
+                            farthestHazards = [.. _deck.Hazards];
+                            farthestSideboard = [.. _deck.Sideboard];
+                            farthestSites = [.. _deck.Sites];
+                            farthestStatusControls = CaptureStatusControls();
+                            farthestCompletedSteps = completedSteps;
+                        }
+
+                        if (failedIndex == 0 && attempt == 1)
+                        {
+                            break;
+                        }
                     }
                 }
 
                 if (bestPool != null)
                 {
-                    ResetAttemptState();
-                    _deck.Pool.AddRange(bestPool);
-                    _deck.Resources.AddRange(bestResources);
-                    _deck.Hazards.AddRange(bestHazards);
-                    _deck.Sideboard.AddRange(bestSideboard);
-                    _deck.Sites.AddRange(bestSites);
-
-                    foreach (var (ctrl, text, rtf, foreColor, font) in bestStatusControls)
-                    {
-                        ctrl.ForeColor = foreColor;
-                        ctrl.Font = font;
-                        if (ctrl is RichTextBox rtb && rtf != null)
-                        {
-                            rtb.Rtf = rtf;
-                        }
-                        else
-                        {
-                            ctrl.Text = text;
-                        }
-                    }
+                    RestoreCapturedAttempt(bestPool, bestResources, bestHazards, bestSideboard, bestSites, bestStatusControls);
 
                     NotifyDeckChanged(null);
                     UpdateDeckSummary();
@@ -2556,40 +2723,26 @@ namespace MECCG_Deck_Builder
                     return;
                 }
 
-                ResetAttemptState();
-                _lblPipelineStatus.ForeColor = Color.FromArgb(74, 85, 104);
-                _lblPipelineStatus.Font = new Font("Segoe UI", 8.5f, FontStyle.Italic);
-                _lblPipelineStatus.Text = "Running diagnostic pass...";
-                _lblPipelineStatus.Update();
-                NotifyDeckChanged(null);
-
-                var finalCompleted = new List<string>();
-                foreach (var (stepNumber, tabName, info) in stepsToRun)
+                if (farthestPool != null)
                 {
-                    if (!info.Runner(false))
-                    {
-                        string priorNote = finalCompleted.Count > 0
-                            ? $" Completed: {string.Join(" -> ", finalCompleted)}."
-                            : " No steps completed.";
-
-                        _lblPipelineStatus.ForeColor = Color.Firebrick;
-                        _lblPipelineStatus.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
-                        _lblPipelineStatus.Text = $"⚠ Pipeline stopped at Step {stepNumber} ({tabName}) due to a hard lock.{priorNote}";
-                        NotifyDeckChanged(null);
-                        UpdateDeckSummary();
-                        UpdateSidebarVisuals();
-                        return;
-                    }
-
-                    finalCompleted.Add($"{stepNumber}. {tabName} ✓");
+                    RestoreCapturedAttempt(farthestPool, farthestResources, farthestHazards, farthestSideboard, farthestSites, farthestStatusControls);
                 }
 
+                string priorNote = farthestCompletedSteps != null && farthestCompletedSteps.Count > 0
+                    ? $" Completed: {string.Join(" -> ", farthestCompletedSteps)}."
+                    : " No steps completed.";
+                string attemptSummary = totalAttemptsRun == 1
+                    ? "attempt 1"
+                    : $"farthest: attempt {farthestAttempt}/{totalAttemptsRun}";
+                string reasonLine = !string.IsNullOrWhiteSpace(farthestFailureText)
+                    ? $"\n{farthestFailureText}"
+                    : string.Empty;
+
+                _lblPipelineStatus.ForeColor = Color.Firebrick;
+                _lblPipelineStatus.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+                _lblPipelineStatus.Text = $"⚠ Pipeline stopped at Step {farthestStepNumber} ({farthestStepName}) ({attemptSummary}).{priorNote}{reasonLine}";
                 NotifyDeckChanged(null);
                 UpdateDeckSummary();
-
-                _lblPipelineStatus.ForeColor = Color.FromArgb(26, 86, 54);
-                _lblPipelineStatus.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
-                _lblPipelineStatus.Text = $"Pipeline complete: {string.Join(" -> ", finalCompleted)}";
                 UpdateSidebarVisuals();
             }
             finally

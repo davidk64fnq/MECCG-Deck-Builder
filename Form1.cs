@@ -1144,6 +1144,7 @@ namespace MECCG_Deck_Builder
 
             PersistSelectedSets();
             UpdateFacetedFilters();
+            NotifyWorkbenchCatalogChanged();
         }
 
         private void ToolStripMenuSetClearAll_Click(object sender, EventArgs e)
@@ -1167,6 +1168,7 @@ namespace MECCG_Deck_Builder
 
             PersistSelectedSets();
             UpdateFacetedFilters();
+            NotifyWorkbenchCatalogChanged();
         }
 
         private void ToolStripMenuSetSelectAll_Click(object sender, EventArgs e)
@@ -1190,6 +1192,7 @@ namespace MECCG_Deck_Builder
 
             PersistSelectedSets();
             UpdateFacetedFilters();
+            NotifyWorkbenchCatalogChanged();
         }
 
         private void UpdateMasterList()
@@ -1741,6 +1744,7 @@ namespace MECCG_Deck_Builder
                 PersistSelectedSets();
                 UpdateFacetedFilters();
                 UpdateFormTitle();
+                NotifyWorkbenchCatalogChanged();
             }
         }
 
@@ -2352,6 +2356,14 @@ namespace MECCG_Deck_Builder
             }
         }
 
+        private void NotifyWorkbenchCatalogChanged()
+        {
+            if (_assemblyWorkbench is { IsDisposed: false, Visible: true })
+            {
+                _assemblyWorkbench.RefreshCatalogScope();
+            }
+        }
+
         private async void ToolStripMenuToolsGetImages_Click(object sender, EventArgs e)
         {
             if (_masterCards.Count == 0)
@@ -2572,6 +2584,7 @@ namespace MECCG_Deck_Builder
                 RefreshSectionListBox(sectionType);
             }
             UpdateFormTitle();
+            NotifyWorkbenchCatalogChanged();
 
             var sb = new System.Text.StringBuilder();
             sb.AppendLine($"Deck \"{_currentDeck.Title}\" generated successfully!\n");

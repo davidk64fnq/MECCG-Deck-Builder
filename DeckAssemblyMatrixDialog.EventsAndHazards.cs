@@ -740,22 +740,24 @@ namespace MECCG_Deck_Builder
             int reqSideTwi = (int)_numSideTwilight.Value;
             int reqSideAuto = (int)_numSideboardResourceEvents.Value;
 
-            if (reqResGom + reqSideGom > 3)
+            bool FailResourceEvents(string msg)
             {
+                SetRichPlainStatus(_rtbResourceEventsStatus, $"⚠ {msg}", Color.Firebrick, FontStyle.Bold);
                 if (!silent)
                 {
-                    MessageBox.Show(this, "Gates of Morning is non-unique: combined Resources + Sideboard count cannot exceed 3.", "Resource Events", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, msg, "Resource Events", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return false;
             }
 
+            if (reqResGom + reqSideGom > 3)
+            {
+                return FailResourceEvents("Gates of Morning is non-unique: combined Resources + Sideboard count cannot exceed 3.");
+            }
+
             if (reqResTwi + reqSideTwi > 3)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(this, "Twilight is non-unique: combined Resources + Sideboard count cannot exceed 3.", "Resource Events", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailResourceEvents("Twilight is non-unique: combined Resources + Sideboard count cannot exceed 3.");
             }
 
             int resCapacity = Math.Max(0, (int)_numPlayDeckSize.Value - _deck.Resources.Count);
@@ -769,11 +771,7 @@ namespace MECCG_Deck_Builder
             var distributionMode = GetSelectedDraftDistributionMode();
             if ((resAutoTarget > 0 || reqSideAuto > 0) && HasAnyGridRows(_dgvResourceEventRoles) && checkedRoles.Count == 0)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(this, "Please select at least one Use Role under Role on the Resource Events tab.", "Resource Events", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailResourceEvents("Please select at least one Use Role under Role on the Resource Events tab.");
             }
 
             var allCards = _catalog.Cards;
@@ -851,6 +849,11 @@ namespace MECCG_Deck_Builder
             var draftedSideGom = DraftFixedCopies(gomCard, _deck.Sideboard, reqSideGom, ref sideCapacity);
             var draftedSideTwi = DraftFixedCopies(twilightCard, _deck.Sideboard, reqSideTwi, ref sideCapacity);
 
+            bool hasGatesOfMorning = _deck.Resources.Concat(_deck.Sideboard)
+                .Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, "Gates of Morning"));
+            bool hasPlannedDoorsForMoon = _chkTailorHazardsToCurrentDeck.Checked &&
+                ((int)_numHazDoorsOfNight.Value + (int)_numSideDoorsOfNight.Value > 0);
+
             // 2. Build eligible general Resource Events pool
             bool PassesResourceEventGuards(Card evt)
             {
@@ -858,6 +861,15 @@ namespace MECCG_Deck_Builder
                 if (roleTags.Count == 0 || !roleTags.Any(r => checkedRoles.Contains(r)))
                 {
                     return false;
+                }
+
+                var envReqs = _filterService.GetCardTagsForCategory(evt.Id, "Environment Requirement");
+                if (envReqs.Count > 0)
+                {
+                    bool envSatisfied = envReqs.Any(req =>
+                        (CardFilterService.EqualsWithDiacriticFallback(req, "Gates of Morning") && hasGatesOfMorning) ||
+                        (CardFilterService.EqualsWithDiacriticFallback(req, "Doors of Night") && hasPlannedDoorsForMoon));
+                    if (!envSatisfied) return false;
                 }
 
                 if (!MatchesItemRegionRequirement(evt, draftedRegionNames, draftedRegionTypes))
@@ -904,13 +916,18 @@ namespace MECCG_Deck_Builder
                 .Where(c => c != null && PassesResourceEventGuards(c))
                 .ToList();
 
+            Func<Card, bool> isFavoredResourceEnv = hasGatesOfMorning
+                ? c => _filterService.GetCardTagsForCategory(c.Id, "Environment Stance")
+                    .Any(t => CardFilterService.EqualsWithDiacriticFallback(t, "Gates of Morning"))
+                : null;
+
             // 3. Auto-fill remaining Resources to Play Deck Size, then requested Sideboard count
             var (draftedResAuto, resRoleSummary) = DraftEventsProportionately(
-                eligiblePool, checkedRoles, _deck.Resources, resCapacity, usedCountsByName, distributionMode, prioritizedRoles);
+                eligiblePool, checkedRoles, _deck.Resources, resCapacity, usedCountsByName, distributionMode, prioritizedRoles, isFavoredCard: isFavoredResourceEnv);
 
             int sideFillCount = Math.Min(reqSideAuto, sideCapacity);
             var (draftedSideAuto, _) = DraftEventsProportionately(
-                eligiblePool, checkedRoles, _deck.Sideboard, sideFillCount, usedCountsByName, distributionMode, prioritizedRoles);
+                eligiblePool, checkedRoles, _deck.Sideboard, sideFillCount, usedCountsByName, distributionMode, prioritizedRoles, isFavoredCard: isFavoredResourceEnv);
 
             _deck.SortSections();
             if (!silent)
@@ -943,7 +960,10 @@ namespace MECCG_Deck_Builder
             if (draftedSideTwi.Count < reqSideTwi) warnings.Add($"Sideboard Twilight Shortfall: Drafted {draftedSideTwi.Count} of {reqSideTwi}.");
             if (draftedResAuto.Count < resAutoTarget)
             {
-                warnings.Add($"Play Deck Capacity Shortfall: Needed {resAutoTarget} auto-fill event(s), only {draftedResAuto.Count} eligible copy/copies available.");
+                string availCopiesText = draftedResAuto.Count == 0
+                    ? "0 eligible copies available"
+                    : $"only {draftedResAuto.Count} eligible {Plural(draftedResAuto.Count, "copy", "copies")} available";
+                warnings.Add($"Play Deck Capacity Shortfall: Needed {resAutoTarget} auto-fill {Plural(resAutoTarget, "event")}, {availCopiesText}.");
             }
             if (draftedSideAuto.Count < reqSideAuto)
             {
@@ -952,7 +972,7 @@ namespace MECCG_Deck_Builder
 
             SetRichBulletedStatus(
                 _rtbResourceEventsStatus,
-                $"Drafted {resAll.Count} event(s) into Resources and {sideAll.Count} into Sideboard:",
+                $"Drafted {resAll.Count} {Plural(resAll.Count, "event")} into Resources and {sideAll.Count} into Sideboard:",
                 [bullets],
                 warnings);
             return true;
@@ -967,7 +987,8 @@ namespace MECCG_Deck_Builder
             DraftDistributionMode distributionMode = DraftDistributionMode.VarietyFirst,
             HashSet<string> prioritizedRoles = null,
             Func<string, int> rolePriorityOrder = null,
-            Func<Card, bool> runtimeCardGuard = null)
+            Func<Card, bool> runtimeCardGuard = null,
+            Func<Card, bool> isFavoredCard = null)
         {
             var drafted = new List<Card>();
             if (slotsToFill <= 0 || eligiblePool.Count == 0 || checkedRoles.Count == 0)
@@ -1077,18 +1098,36 @@ namespace MECCG_Deck_Builder
 
             var countsPerRole = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
+            Card PickWeightedFromPool(List<Card> pool)
+            {
+                if (isFavoredCard == null)
+                {
+                    return pool[Random.Shared.Next(pool.Count)];
+                }
+
+                int totalW = pool.Sum(c => isFavoredCard(c) ? 3 : 1);
+                int roll = Random.Shared.Next(totalW);
+                int cum = 0;
+                foreach (var c in pool)
+                {
+                    cum += isFavoredCard(c) ? 3 : 1;
+                    if (roll < cum) return c;
+                }
+                return pool[^1];
+            }
+
             Card PickCardForMode(List<Card> available)
             {
                 if (distributionMode == DraftDistributionMode.RandomUniform || distributionMode == DraftDistributionMode.PlaysetsFirst)
                 {
-                    return available[Random.Shared.Next(available.Count)];
+                    return PickWeightedFromPool(available);
                 }
 
                 int minCopyCount = available.Min(c => usedCountsByName.GetValueOrDefault(c.Name, 0));
                 var tierCandidates = available
                     .Where(c => usedCountsByName.GetValueOrDefault(c.Name, 0) == minCopyCount)
                     .ToList();
-                return tierCandidates[Random.Shared.Next(tierCandidates.Count)];
+                return PickWeightedFromPool(tierCandidates);
             }
 
             // Pick prioritized buckets first, then narrowest buckets first (after any caller ordering, e.g. Duration last)
@@ -1184,13 +1223,19 @@ namespace MECCG_Deck_Builder
                 return true;
             }
 
-            if (reqHazNazgul + reqSideNazgul > 9)
+            bool FailCreatures(string msg)
             {
+                SetRichPlainStatus(_rtbCreaturesStatus, $"⚠ {msg}", Color.Firebrick, FontStyle.Bold);
                 if (!silent)
                 {
-                    MessageBox.Show(this, "Nazgûl are Unique: combined Hazards + Sideboard count cannot exceed 9.", "Creatures", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, msg, "Creatures", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return false;
+            }
+
+            if (reqHazNazgul + reqSideNazgul > 9)
+            {
+                return FailCreatures("Nazgûl are Unique: combined Hazards + Sideboard count cannot exceed 9.");
             }
 
             bool tailorToDeck = _chkTailorHazardsToCurrentDeck.Checked;
@@ -1201,11 +1246,7 @@ namespace MECCG_Deck_Builder
             var distributionMode = GetSelectedDraftDistributionMode();
             if (totalNonNazgulRequested > 0 && HasAnyGridRows(_dgvCreatureSpecies) && checkedSpecies.Count == 0)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(this, "Please select at least one Use race under Creature Race on the Creatures tab.", "Creatures", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailCreatures("Please select at least one Use race under Creature Race on the Creatures tab.");
             }
 
             var checkedRegTypes = new HashSet<string>(_clbCreatureRegionTypes.CheckedItems.Cast<string>(), StringComparer.OrdinalIgnoreCase);
@@ -1213,11 +1254,7 @@ namespace MECCG_Deck_Builder
 
             if (!tailorToDeck && totalNonNazgulRequested > 0 && checkedRegTypes.Count == 0 && checkedSiteTypes.Count == 0)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(this, "Please select at least one Region Terrain or Site Hold under Keying Filters.", "Creatures", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailCreatures("Please select at least one Region Terrain or Site Hold under Keying Filters.");
             }
 
             var allCards = _catalog.Cards;
@@ -1235,16 +1272,7 @@ namespace MECCG_Deck_Builder
 
             if (tailorToDeck && draftedRegions.Count == 0 && draftedSites.Count == 0)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(
-                        this,
-                        "'Tailor Hazards to current deck' requires Regions/Sites in the Site deck (run Regions & Sites first).",
-                        "Creatures",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailCreatures("'Tailor Hazards to current deck' requires Regions/Sites in the Site deck (run Regions & Sites first).");
             }
 
             var draftedRegionTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -1260,17 +1288,28 @@ namespace MECCG_Deck_Builder
             }
 
             var (catalogRegionTypesByName, catalogSiteHoldByName) = BuildCatalogKeyingMaps();
+            bool hasDoorsOfNight = ((int)_numHazDoorsOfNight.Value + (int)_numSideDoorsOfNight.Value) > 0;
 
             bool IsKeyableToTargetDeck(Card card)
             {
-                var regReqs = _filterService.GetCardTagsForCategory(card.Id, "Region Requirement");
-                foreach (var req in regReqs)
+                // Standard creatures (e.g. Unique Dragons) carrying Environment Stance: Doors of Night
+                // require Doors of Night to roam via Region Requirement; without it, only their Site Requirement lair applies.
+                bool requiresDoNToRoam = !hasDoorsOfNight &&
+                    IsStandardCreatureCard(card) &&
+                    _filterService.GetCardTagsForCategory(card.Id, "Environment Stance")
+                        .Any(t => CardFilterService.EqualsWithDiacriticFallback(t, "Doors of Night"));
+
+                if (!requiresDoNToRoam)
                 {
-                    string clean = req.Trim();
-                    if (draftedRegions.Any(dr => CardFilterService.EqualsWithDiacriticFallback(dr, clean)) ||
-                        draftedRegionTypes.Any(rt => CardFilterService.EqualsWithDiacriticFallback(rt, clean)))
+                    var regReqs = _filterService.GetCardTagsForCategory(card.Id, "Region Requirement");
+                    foreach (var req in regReqs)
                     {
-                        return true;
+                        string clean = req.Trim();
+                        if (draftedRegions.Any(dr => CardFilterService.EqualsWithDiacriticFallback(dr, clean)) ||
+                            draftedRegionTypes.Any(rt => CardFilterService.EqualsWithDiacriticFallback(rt, clean)))
+                        {
+                            return true;
+                        }
                     }
                 }
 
@@ -1335,6 +1374,13 @@ namespace MECCG_Deck_Builder
                 var races = c.Race.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 if (!races.Any(r => checkedSpecies.Contains(r))) return false;
 
+                var envReqs = _filterService.GetCardTagsForCategory(c.Id, "Environment Requirement");
+                if (envReqs.Count > 0 &&
+                    !envReqs.Any(req => CardFilterService.EqualsWithDiacriticFallback(req, "Doors of Night") && hasDoorsOfNight))
+                {
+                    return false;
+                }
+
                 return tailorToDeck
                     ? IsKeyableToTargetDeck(c)
                     : PassesUnknownOpponentKeying(c, checkedRegTypes, checkedSiteTypes, catalogRegionTypesByName, catalogSiteHoldByName);
@@ -1348,19 +1394,24 @@ namespace MECCG_Deck_Builder
                 .Where(c => IsDualModeNonNazgulCreature(c) && PassesCreatureFilters(c))
                 .ToList();
 
+            Func<Card, bool> isFavoredCreatureEnv = hasDoorsOfNight
+                ? c => _filterService.GetCardTagsForCategory(c.Id, "Environment Stance")
+                    .Any(t => CardFilterService.EqualsWithDiacriticFallback(t, "Doors of Night"))
+                : null;
+
             var (draftedHazStd, _) = DraftCreaturesProportionately(
-                standardPool, checkedSpecies, _deck.Hazards, Math.Min(reqHazStd, hazCapacity), usedCountsByName, distributionMode, prioritizedSpecies);
+                standardPool, checkedSpecies, _deck.Hazards, Math.Min(reqHazStd, hazCapacity), usedCountsByName, distributionMode, prioritizedSpecies, isFavoredCreatureEnv);
             hazCapacity -= draftedHazStd.Count;
 
             var (draftedSideStd, _) = DraftCreaturesProportionately(
-                standardPool, checkedSpecies, _deck.Sideboard, Math.Min(reqSideStd, sideCapacity), usedCountsByName, distributionMode, prioritizedSpecies);
+                standardPool, checkedSpecies, _deck.Sideboard, Math.Min(reqSideStd, sideCapacity), usedCountsByName, distributionMode, prioritizedSpecies, isFavoredCreatureEnv);
             sideCapacity -= draftedSideStd.Count;
 
             var (draftedHazDual, _) = DraftCreaturesProportionately(
-                dualPool, checkedSpecies, _deck.Hazards, Math.Min(reqHazDual, hazCapacity), usedCountsByName, distributionMode, prioritizedSpecies);
+                dualPool, checkedSpecies, _deck.Hazards, Math.Min(reqHazDual, hazCapacity), usedCountsByName, distributionMode, prioritizedSpecies, isFavoredCreatureEnv);
 
             var (draftedSideDual, _) = DraftCreaturesProportionately(
-                dualPool, checkedSpecies, _deck.Sideboard, Math.Min(reqSideDual, sideCapacity), usedCountsByName, distributionMode, prioritizedSpecies);
+                dualPool, checkedSpecies, _deck.Sideboard, Math.Min(reqSideDual, sideCapacity), usedCountsByName, distributionMode, prioritizedSpecies, isFavoredCreatureEnv);
 
             _deck.SortSections();
             if (!silent)
@@ -1405,20 +1456,21 @@ namespace MECCG_Deck_Builder
             if (draftedHazDual.Count < reqHazDual) warnings.Add($"Hazards Dual-Mode Creatures Shortfall: Drafted {draftedHazDual.Count} of {reqHazDual}.");
             if (draftedSideDual.Count < reqSideDual) warnings.Add($"Sideboard Dual-Mode Creatures Shortfall: Drafted {draftedSideDual.Count} of {reqSideDual}.");
 
-            if (draftedHazNazSup.Count + draftedSideNazSup.Count > 0 &&
+            int totalNazSupDrafted = draftedHazNazSup.Count + draftedSideNazSup.Count;
+            if (totalNazSupDrafted > 0 &&
                 draftedHazNazgul.Count + draftedSideNazgul.Count == 0)
             {
-                warnings.Add("Nazgûl Support card(s) drafted with 0 Nazgûl in Hazards/Sideboard.");
+                warnings.Add($"Nazgûl Support {Plural(totalNazSupDrafted, "card")} drafted with 0 Nazgûl in Hazards/Sideboard.");
             }
 
             if (hazEquiv < 12 && (reqHazStd + reqHazNazgul + reqHazDual) > 0)
             {
-                warnings.Add($"Hazards has {hazEquiv} creature equivalents (tournament minimum is 12).");
+                warnings.Add($"Hazards has {hazEquiv} creature {Plural(hazEquiv, "equivalent")} (tournament minimum is 12).");
             }
 
             SetRichBulletedStatus(
                 _rtbCreaturesStatus,
-                $"Drafted {hazAll.Count} card(s) into Hazards (Creature Equiv: {hazEquiv}/12 min) and {sideAll.Count} into Sideboard:",
+                $"Drafted {hazAll.Count} {Plural(hazAll.Count, "card")} into Hazards (Creature Equiv: {hazEquiv}/12 min) and {sideAll.Count} into Sideboard:",
                 [hazBullets, sideBullets],
                 warnings);
 
@@ -1432,7 +1484,8 @@ namespace MECCG_Deck_Builder
             int slotsToFill,
             Dictionary<string, int> usedCountsByName,
             DraftDistributionMode distributionMode = DraftDistributionMode.VarietyFirst,
-            HashSet<string> prioritizedSpecies = null)
+            HashSet<string> prioritizedSpecies = null,
+            Func<Card, bool> isFavoredCard = null)
         {
             var drafted = new List<Card>();
             if (slotsToFill <= 0 || eligiblePool.Count == 0 || checkedSpecies.Count == 0)
@@ -1541,18 +1594,36 @@ namespace MECCG_Deck_Builder
 
             var countsPerSpecies = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
+            Card PickWeightedFromPool(List<Card> pool)
+            {
+                if (isFavoredCard == null)
+                {
+                    return pool[Random.Shared.Next(pool.Count)];
+                }
+
+                int totalW = pool.Sum(c => isFavoredCard(c) ? 3 : 1);
+                int roll = Random.Shared.Next(totalW);
+                int cum = 0;
+                foreach (var c in pool)
+                {
+                    cum += isFavoredCard(c) ? 3 : 1;
+                    if (roll < cum) return c;
+                }
+                return pool[^1];
+            }
+
             Card PickCardForMode(List<Card> available)
             {
                 if (distributionMode == DraftDistributionMode.RandomUniform || distributionMode == DraftDistributionMode.PlaysetsFirst)
                 {
-                    return available[Random.Shared.Next(available.Count)];
+                    return PickWeightedFromPool(available);
                 }
 
                 int minCopyCount = available.Min(c => usedCountsByName.GetValueOrDefault(c.Name, 0));
                 var tierCandidates = available
                     .Where(c => usedCountsByName.GetValueOrDefault(c.Name, 0) == minCopyCount)
                     .ToList();
-                return tierCandidates[Random.Shared.Next(tierCandidates.Count)];
+                return PickWeightedFromPool(tierCandidates);
             }
 
             foreach (var (Species, Cards, _, _, Quota) in buckets
@@ -1733,22 +1804,24 @@ namespace MECCG_Deck_Builder
             int reqSideTwi = (int)_numSideHazTwilight.Value;
             int reqSideAuto = (int)_numSideboardHazardEvents.Value;
 
-            if (reqHazDon + reqSideDon > 3)
+            bool FailHazardEvents(string msg)
             {
+                SetRichPlainStatus(_rtbHazardEventsStatus, $"⚠ {msg}", Color.Firebrick, FontStyle.Bold);
                 if (!silent)
                 {
-                    MessageBox.Show(this, "Doors of Night is non-unique: combined Hazards + Sideboard count cannot exceed 3.", "Hazard Events", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, msg, "Hazard Events", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return false;
             }
 
+            if (reqHazDon + reqSideDon > 3)
+            {
+                return FailHazardEvents("Doors of Night is non-unique: combined Hazards + Sideboard count cannot exceed 3.");
+            }
+
             if (reqHazTwi + reqSideTwi > 3)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(this, "Twilight is non-unique: combined Hazards + Sideboard count cannot exceed 3.", "Hazard Events", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailHazardEvents("Twilight is non-unique: combined Hazards + Sideboard count cannot exceed 3.");
             }
 
             int hazCapacity = Math.Max(0, (int)_numPlayDeckSize.Value - _deck.Hazards.Count);
@@ -1762,11 +1835,7 @@ namespace MECCG_Deck_Builder
             var distributionMode = GetSelectedDraftDistributionMode();
             if ((hazAutoTarget > 0 || reqSideAuto > 0) && HasAnyGridRows(_dgvHazardEventRoles) && checkedRoles.Count == 0)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(this, "Please select at least one Use Role under Role on the Hazard Events tab.", "Hazard Events", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailHazardEvents("Please select at least one Use Role under Role on the Hazard Events tab.");
             }
 
             bool tailorToDeck = _chkTailorHazardsToCurrentDeck.Checked;
@@ -1775,11 +1844,7 @@ namespace MECCG_Deck_Builder
 
             if (!tailorToDeck && (hazAutoTarget > 0 || reqSideAuto > 0) && checkedRegTypes.Count == 0 && checkedSiteTypes.Count == 0)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(this, "Please select at least one Region Terrain or Site Hold under Keying Filters.", "Hazard Events", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailHazardEvents("Please select at least one Region Terrain or Site Hold under Keying Filters.");
             }
 
             var allCards = _catalog.Cards;
@@ -1797,16 +1862,7 @@ namespace MECCG_Deck_Builder
 
             if (tailorToDeck && draftedRegions.Count == 0 && draftedSites.Count == 0)
             {
-                if (!silent)
-                {
-                    MessageBox.Show(
-                        this,
-                        "'Tailor Hazards to current deck' requires Regions/Sites in the Site deck (run Regions & Sites first).",
-                        "Hazard Events",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-                }
-                return false;
+                return FailHazardEvents("'Tailor Hazards to current deck' requires Regions/Sites in the Site deck (run Regions & Sites first).");
             }
 
             var draftedRegionTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -1829,7 +1885,10 @@ namespace MECCG_Deck_Builder
                 .ToList();
 
             bool hasDraftedRing = _deck.Resources.Concat(_deck.Sideboard)
-                .Any(c => string.Equals(c.Secondary, "Gold Ring Item", StringComparison.OrdinalIgnoreCase) || IsSpecialRingItem(c));
+                .Any(c =>
+                    string.Equals(c.Secondary, "Gold Ring Item", StringComparison.OrdinalIgnoreCase) ||
+                    IsSpecialRingItem(c) ||
+                    (IsItemCard(c) && HasRaceToken(c, "Ring")));
 
             bool hasDraftedPalantir = _deck.Resources.Concat(_deck.Sideboard)
                 .Any(IsPalantirItem);
@@ -1892,6 +1951,11 @@ namespace MECCG_Deck_Builder
             var draftedSideDon = DraftFixedCopies(donCard, _deck.Sideboard, reqSideDon, ref sideCapacity);
             var draftedSideTwi = DraftFixedCopies(twilightCard, _deck.Sideboard, reqSideTwi, ref sideCapacity);
 
+            bool hasDoorsOfNight = _deck.Hazards.Concat(_deck.Sideboard)
+                .Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, "Doors of Night"));
+            bool hasGatesOfMorning = _deck.Resources.Concat(_deck.Sideboard)
+                .Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, "Gates of Morning"));
+
             // 2. Build eligible general Hazard Events pool
             bool PassesHazardEventGuards(Card evt)
             {
@@ -1899,6 +1963,15 @@ namespace MECCG_Deck_Builder
                 if (roleTags.Count == 0 || !roleTags.Any(r => checkedRoles.Contains(r)))
                 {
                     return false;
+                }
+
+                var envReqs = _filterService.GetCardTagsForCategory(evt.Id, "Environment Requirement");
+                if (envReqs.Count > 0)
+                {
+                    bool envSatisfied = envReqs.Any(req =>
+                        (CardFilterService.EqualsWithDiacriticFallback(req, "Doors of Night") && hasDoorsOfNight) ||
+                        (CardFilterService.EqualsWithDiacriticFallback(req, "Gates of Morning") && hasGatesOfMorning));
+                    if (!envSatisfied) return false;
                 }
 
                 // Geography keying
@@ -1997,12 +2070,17 @@ namespace MECCG_Deck_Builder
                     string.Equals(c.Secondary, "Long-event", StringComparison.OrdinalIgnoreCase));
             }
 
+            Func<Card, bool> isFavoredHazardEnv = hasDoorsOfNight
+                ? c => _filterService.GetCardTagsForCategory(c.Id, "Environment Stance")
+                    .Any(t => CardFilterService.EqualsWithDiacriticFallback(t, "Doors of Night"))
+                : null;
+
             var (draftedHazAuto, hazRoleSummary) = DraftEventsProportionately(
-                eligiblePool, checkedRoles, _deck.Hazards, hazCapacity, usedCountsByName, distributionMode, prioritizedRoles, DurationLastOrder, RuntimeHazardGuard);
+                eligiblePool, checkedRoles, _deck.Hazards, hazCapacity, usedCountsByName, distributionMode, prioritizedRoles, DurationLastOrder, RuntimeHazardGuard, isFavoredHazardEnv);
 
             int sideFillCount = Math.Min(reqSideAuto, sideCapacity);
             var (draftedSideAuto, _) = DraftEventsProportionately(
-                eligiblePool, checkedRoles, _deck.Sideboard, sideFillCount, usedCountsByName, distributionMode, prioritizedRoles, DurationLastOrder, RuntimeHazardGuard);
+                eligiblePool, checkedRoles, _deck.Sideboard, sideFillCount, usedCountsByName, distributionMode, prioritizedRoles, DurationLastOrder, RuntimeHazardGuard, isFavoredHazardEnv);
 
             _deck.SortSections();
             if (!silent)
@@ -2035,7 +2113,10 @@ namespace MECCG_Deck_Builder
             if (draftedSideTwi.Count < reqSideTwi) warnings.Add($"Sideboard Twilight Shortfall: Drafted {draftedSideTwi.Count} of {reqSideTwi} (3-copy limit shared across deck).");
             if (draftedHazAuto.Count < hazAutoTarget)
             {
-                warnings.Add($"Play Deck Capacity Shortfall: Needed {hazAutoTarget} auto-fill hazard event(s), only {draftedHazAuto.Count} eligible copy/copies available.");
+                string availCopiesText = draftedHazAuto.Count == 0
+                    ? "0 eligible copies available"
+                    : $"only {draftedHazAuto.Count} eligible {Plural(draftedHazAuto.Count, "copy", "copies")} available";
+                warnings.Add($"Play Deck Capacity Shortfall: Needed {hazAutoTarget} auto-fill hazard {Plural(hazAutoTarget, "event")}, {availCopiesText}.");
             }
             if (draftedSideAuto.Count < reqSideAuto)
             {
@@ -2044,7 +2125,7 @@ namespace MECCG_Deck_Builder
 
             SetRichBulletedStatus(
                 _rtbHazardEventsStatus,
-                $"Drafted {hazAll.Count} event(s) into Hazards and {sideAll.Count} into Sideboard:",
+                $"Drafted {hazAll.Count} {Plural(hazAll.Count, "event")} into Hazards and {sideAll.Count} into Sideboard:",
                 [bullets],
                 warnings);
             return true;

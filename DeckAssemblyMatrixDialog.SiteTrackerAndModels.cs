@@ -810,7 +810,7 @@ namespace MECCG_Deck_Builder
             return false;
         }
 
-        private bool IsSpecialRingItem(Card card)
+        private static bool IsSpecialRingItem(Card card)
         {
             if (card == null || !string.Equals(card.Secondary, "Special Item", StringComparison.OrdinalIgnoreCase))
             {
@@ -819,8 +819,7 @@ namespace MECCG_Deck_Builder
             return IsOneRingCard(card) ||
                    IsDwarvenRingCard(card) ||
                    IsMagicRingCard(card) ||
-                   IsLesserRingCard(card) ||
-                   IsWizardsRingCard(card);
+                   IsLesserRingCard(card);
         }
 
         private static bool IsSpecialItemCard(Card c) =>
@@ -846,13 +845,6 @@ namespace MECCG_Deck_Builder
             IsSpecialItemCard(c) &&
             (HasRaceToken(c, "Lesser Ring") ||
              CardFilterService.EqualsWithDiacriticFallback(c.Name, "Lesser Ring"));
-
-        private bool IsWizardsRingCard(Card c) =>
-            IsSpecialItemCard(c) &&
-            HasRaceToken(c, "Ring") &&
-            (CardFilterService.MatchesCardnumCriterion(c, "Skill", "Wizard") ||
-             _filterService.GetCardTagsForCategory(c.Id, "Target Species")
-                 .Any(t => CardFilterService.EqualsWithDiacriticFallback(t, "Wizard")));
 
         private static (GroupBox Box, RichTextBox Status) CreateStatusGroupBox(
             int x,
@@ -1020,6 +1012,12 @@ namespace MECCG_Deck_Builder
             rtb.ScrollToCaret();
             rtb.ResumeLayout();
         }
+
+        private static string Plural(int count, string singular, string plural = null) =>
+            count == 1 ? singular : (plural ?? $"{singular}s");
+
+        private static string FormatDraftedCount(int drafted, int requested) =>
+            drafted == 0 ? $"0 of {requested}" : $"only {drafted} of {requested}";
 
         private static string FormatCardCountList(IEnumerable<Card> cards) =>
             string.Join(", ", cards
@@ -1502,8 +1500,6 @@ namespace MECCG_Deck_Builder
         public int SideboardMagicRingCount { get; set; } = 0;
         public int ResourceLesserRingCount { get; set; } = 0;
         public int SideboardLesserRingCount { get; set; } = 0;
-        public int ResourceWizardsRingCount { get; set; } = 0;
-        public int SideboardWizardsRingCount { get; set; } = 0;
         public List<string> ExcludedRingRoles { get; set; } = [];
         public List<string> PrioritizedRingRoles { get; set; } = [];
 

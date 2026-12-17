@@ -231,7 +231,7 @@ namespace MECCG_Deck_Builder
             string[] standardCategories = [
                 "Role", "Special Ability", "Target Species", "Target Item", "Prerequisite",
                 "Site Requirement", "Region Requirement", "Home Region", "Faction Bonus",
-                "Combat Bonus", "Environment Stance", "Region Type", "Adjacent Sites"
+                "Combat Bonus", "Environment Requirement", "Environment Stance", "Region Type", "Adjacent Sites"
             ];
 
             foreach (var std in standardCategories)
@@ -360,11 +360,11 @@ namespace MECCG_Deck_Builder
 
                 "Hazard Events (Short, Long, Permanent)" =>
                     (["Secondary", "Specific"],
-                     ["Role", "Environment Stance", "Region Requirement", "Site Requirement", "Target Species", "Target Item"]),
+                     ["Role", "Environment Requirement", "Environment Stance", "Region Requirement", "Site Requirement", "Target Species", "Target Item"]),
 
                 "Resource Events (Short, Long, Permanent)" =>
                     (["Secondary", "Skill", "Specific"],
-                     ["Role", "Environment Stance", "Prerequisite", "Site Requirement", "Region Requirement"]),
+                     ["Role", "Environment Requirement", "Environment Stance", "Prerequisite", "Site Requirement", "Region Requirement"]),
 
                 "Sites & Havens" =>
                     (["Site", "Region", "Haven", "MinorItem", "MajorItem", "GreaterItem", "GoldRing", "Hoard"],
