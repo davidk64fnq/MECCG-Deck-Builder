@@ -229,7 +229,8 @@ namespace MECCG_Deck_Builder
 
             // Ensure baseline categories are always present even if unassigned in active memory
             string[] standardCategories = [
-                "Role", "Special Ability", "Target Species", "Target Item", "Prerequisite",
+                "Role", "Special Ability", "Skill Requirement", "Character Requirement",
+                "Target Species", "Target Item", "Prerequisite",
                 "Site Requirement", "Region Requirement", "Home Region", "Faction Bonus",
                 "Combat Bonus", "Environment Requirement", "Environment Stance", "Region Type", "Adjacent Sites"
             ];
@@ -335,8 +336,8 @@ namespace MECCG_Deck_Builder
             (string[] Attrs, string[] Cats) = choice switch
             {
                 "Items & Gear (All 5 Item Types)" =>
-                    (["Secondary", "Race", "Corruption", "MPs", "Specific"],
-                     ["Role", "Target Species", "Prerequisite"]),
+                    (["Secondary", "Race", "Corruption", "MPs"],
+                     ["Role", "Skill Requirement", "Character Requirement", "Target Species", "Prerequisite", "Site Requirement"]),
 
                 "Characters (Starting Pool & Recruits)" =>
                     (["Race", "Subrace", "Skill", "Mind", "Direct", "Prowess", "Body", "Corruption", "Home"],
@@ -348,23 +349,23 @@ namespace MECCG_Deck_Builder
 
                 "Allies (Retinue & Staging)" =>
                     (["Mind", "Prowess", "Body", "Corruption", "MPs"],
-                     ["Site Requirement", "Region Requirement", "Role"]),
+                     ["Site Requirement", "Region Requirement", "Role", "Character Requirement"]),
 
                 "Factions & Strongholds" =>
-                    (["Race", "MPs", "Specific"],
-                     ["Site Requirement", "Prerequisite"]),
+                    (["Race", "MPs"],
+                     ["Site Requirement", "Prerequisite", "Character Requirement"]),
 
                 "Hazard Creatures (Standard & Dual-Mode)" =>
                     (["Secondary", "Race", "Prowess", "Body", "Strikes"],
                      ["Region Requirement", "Site Requirement", "Environment Stance", "Role", "Target Species"]),
 
                 "Hazard Events (Short, Long, Permanent)" =>
-                    (["Secondary", "Specific"],
-                     ["Role", "Environment Requirement", "Environment Stance", "Region Requirement", "Site Requirement", "Target Species", "Target Item"]),
+                    (["Secondary"],
+                     ["Role", "Environment Requirement", "Environment Stance", "Region Requirement", "Site Requirement", "Target Species", "Target Item", "Character Requirement"]),
 
                 "Resource Events (Short, Long, Permanent)" =>
-                    (["Secondary", "Skill", "Specific"],
-                     ["Role", "Environment Requirement", "Environment Stance", "Prerequisite", "Site Requirement", "Region Requirement"]),
+                    (["Secondary"],
+                     ["Role", "Skill Requirement", "Character Requirement", "Environment Requirement", "Environment Stance", "Prerequisite", "Site Requirement", "Region Requirement"]),
 
                 "Sites & Havens" =>
                     (["Site", "Region", "Haven", "MinorItem", "MajorItem", "GreaterItem", "GoldRing", "Hoard"],

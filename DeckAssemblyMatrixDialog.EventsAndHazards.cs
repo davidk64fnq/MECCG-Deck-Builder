@@ -100,7 +100,7 @@ namespace MECCG_Deck_Builder
                 Text =
                     "• Distributes slots proportionately by eligible cards per checked Role (min 1 each if slots permit).\n" +
                     "• Excludes Gates of Morning, Twilight, Quests, Faction events, Ring Tests & Palantír Use events.\n" +
-                    "• Enforces Skill, Target Species, Specific, Site/Region Requirements & existing Prerequisites."
+                    "• Enforces Skill/Character/Site/Region Requirements, Target Species & existing Prerequisites."
             };
 
             grpAutoFill.Controls.AddRange([lblAutoPlayDeck, lblSideAuto, _numSideboardResourceEvents, lblAutoNote]);
@@ -883,8 +883,7 @@ namespace MECCG_Deck_Builder
                     return false;
                 }
 
-                if (!string.IsNullOrWhiteSpace(evt.Specific) &&
-                    !allDraftedChars.Any(ch => CardFilterService.EqualsWithDiacriticFallback(ch.Name, evt.Specific)))
+                if (!MatchesCharacterRequirement(evt, allDraftedChars))
                 {
                     return false;
                 }
@@ -894,7 +893,7 @@ namespace MECCG_Deck_Builder
                     return false;
                 }
 
-                if (!MatchesSkillOrRaceRequirements(evt, allDraftedChars))
+                if (!MatchesSkillRequirement(evt, allDraftedChars))
                 {
                     return false;
                 }
@@ -2032,9 +2031,8 @@ namespace MECCG_Deck_Builder
                     if (!speciesPassed) return false;
                 }
 
-                // Specific & Prerequisite (future-safe for later expansions)
-                if (tailorToDeck && !string.IsNullOrWhiteSpace(evt.Specific) &&
-                    !allDraftedChars.Any(ch => CardFilterService.EqualsWithDiacriticFallback(ch.Name, evt.Specific)))
+                // Character Requirement & Prerequisite
+                if (tailorToDeck && !MatchesCharacterRequirement(evt, allDraftedChars))
                 {
                     return false;
                 }

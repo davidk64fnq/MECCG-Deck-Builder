@@ -53,6 +53,7 @@ namespace MECCG_Deck_Builder
         private Button _btnClearDeck;
         private Button _btnSaveSnapshot;
         private Button _btnRecallSnapshot;
+        private Button _btnAuditCatalog;
         private Label _lblPipelineStatus;
         private RichTextBox _rtbDeckSummary;
         private NumericUpDown _numDecksBeforeCouncil;
@@ -646,6 +647,18 @@ namespace MECCG_Deck_Builder
             _btnRecallSnapshot.Click += BtnRecallSnapshot_Click;
             _toolTip.SetToolTip(_btnRecallSnapshot, "Restores the complete deck from your last saved session snapshot.");
 
+            _btnAuditCatalog = new Button
+            {
+                Text = "Audit Catalog...",
+                Location = new Point(644, 26),
+                Size = new Size(150, 30)
+            };
+            _btnAuditCatalog.Click += (s, e) => RunWorkbenchEligibilityAudit();
+            _toolTip.SetToolTip(
+                _btnAuditCatalog,
+                "Checks every Hero-playable card in your active expansion sets against all 12 workbench steps\n" +
+                "to find undraftable cards, missing tags, and Cardnum Skill/Specific quirks.");
+
             _lblPipelineStatus = new Label
             {
                 Location = new Point(16, 64),
@@ -656,7 +669,7 @@ namespace MECCG_Deck_Builder
             };
 
             grpPipeline.Controls.AddRange([
-                _btnRunPipeline, _btnClearDeck, _btnSaveSnapshot, _btnRecallSnapshot,
+                _btnRunPipeline, _btnClearDeck, _btnSaveSnapshot, _btnRecallSnapshot, _btnAuditCatalog,
                 _lblPipelineStatus
             ]);
 

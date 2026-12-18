@@ -3859,6 +3859,7 @@
       "name": "Align Palantír",
       "Role": "Item",
       "set": "METW",
+      "Skill Requirement": "Sage",
       "Special Ability": "Palantír: Allow Use"
     },
     {
@@ -3869,6 +3870,7 @@
       "Role": "Quest; Readiness",
       "set": "METW",
       "Site Requirement": "Information!=[Blank]",
+      "Skill Requirement": "Sage",
       "Target Species": "Dúnadan"
     },
     {
@@ -3901,7 +3903,8 @@
       "name": "Dreams of Lore",
       "Role": "Quest",
       "set": "METW",
-      "Site Requirement": "Information!=[Blank]"
+      "Site Requirement": "Information!=[Blank]",
+      "Skill Requirement": "Sage"
     },
     {
       "fullCode": "Dwar of Waw (TW)",
@@ -4017,6 +4020,7 @@
       "Role": "Card Flow; Item",
       "set": "METW",
       "Site Requirement": "Information!=[Blank]",
+      "Skill Requirement": "Sage",
       "Target Item": "Armor; Weapon"
     },
     {
@@ -4037,6 +4041,7 @@
       "Site Requirement": "Dark-hold; Shadow-hold"
     },
     {
+      "Character Requirement": "Aragorn II",
       "fullCode": "Return of the King (TW)",
       "id": "365",
       "name": "Return of the King",
@@ -4075,6 +4080,7 @@
       "fullCode": "Stone of Erech (TW)",
       "id": "383",
       "name": "Stone of Erech",
+      "Prerequisite": "Men of Lamedon",
       "Role": "Quest",
       "set": "METW",
       "Site Requirement": "Vale of Erech"
@@ -4113,7 +4119,8 @@
       "Prerequisite": "Sapling of the White Tree",
       "Role": "Site",
       "set": "METW",
-      "Site Requirement": "Minas Tirith"
+      "Site Requirement": "Minas Tirith",
+      "Skill Requirement": "Sage"
     },
     {
       "Environment Requirement": "Doors of Night",
@@ -4170,7 +4177,8 @@
       "name": "Anduin River",
       "Region Requirement": "Anórien; Dagorlad; Harondor; Ithilien; Lebennin; Rohan",
       "Role": "Movement; Protection",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Ranger"
     },
     {
       "fullCode": "Arouse Denizens (TW)",
@@ -4194,7 +4202,8 @@
       "name": "Ash Mountains",
       "Region Requirement": "Dagorlad; Gorgoroth; Horse Plains",
       "Role": "Movement; Protection",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Ranger"
     },
     {
       "Environment Stance": "Doors of Night",
@@ -4210,7 +4219,8 @@
       "id": "251",
       "name": "Block",
       "Role": "Combat",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Warrior"
     },
     {
       "fullCode": "Bridge (TW)",
@@ -4250,7 +4260,8 @@
       "id": "256",
       "name": "Concealment",
       "Role": "Protection",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Scout"
     },
     {
       "fullCode": "Cracks of Doom (TW)",
@@ -4300,7 +4311,8 @@
       "name": "Eagle-mounts",
       "Role": "Protection",
       "set": "METW",
-      "Site Requirement": "Eagles' Eyrie"
+      "Site Requirement": "Eagles' Eyrie",
+      "Skill Requirement": "Diplomat"
     },
     {
       "fullCode": "Escape (TW)",
@@ -4365,7 +4377,8 @@
       "name": "Far-sight",
       "Role": "Card Flow",
       "set": "METW",
-      "Site Requirement": "Information!=[Blank]"
+      "Site Requirement": "Information!=[Blank]",
+      "Skill Requirement": "Sage"
     },
     {
       "fullCode": "Favor of the Valar (TW)",
@@ -4388,7 +4401,8 @@
       "name": "Ford",
       "Region Requirement": "Wilderness",
       "Role": "Protection",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Ranger"
     },
     {
       "fullCode": "Fury of the Iron Crown (TW)",
@@ -4410,7 +4424,7 @@
       "fullCode": "Gollum's Fate (TW)",
       "id": "297",
       "name": "Gollum's Fate",
-      "Prerequisite": "The One Ring",
+      "Prerequisite": "Gollum && The One Ring",
       "Role": "Quest",
       "set": "METW",
       "Site Requirement": "Mount Doom"
@@ -4459,7 +4473,8 @@
       "id": "306",
       "name": "Hiding",
       "Role": "Protection",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Scout"
     },
     {
       "fullCode": "Horses (TW)",
@@ -4481,7 +4496,8 @@
       "id": "317",
       "name": "Lordly Presence",
       "Role": "Faction",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Diplomat"
     },
     {
       "fullCode": "Lost at Sea (TW)",
@@ -4537,14 +4553,16 @@
       "name": "Lucky Search",
       "Role": "Item",
       "set": "METW",
-      "Site Requirement": "Dark-hold; Shadow-hold"
+      "Site Requirement": "Dark-hold; Shadow-hold",
+      "Skill Requirement": "Scout"
     },
     {
       "fullCode": "Lucky Strike (TW)",
       "id": "320",
       "name": "Lucky Strike",
       "Role": "Combat",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Warrior"
     },
     {
       "fullCode": "Mirror of Galadriel (TW)",
@@ -4559,7 +4577,8 @@
       "name": "Misty Mountains",
       "Region Requirement": "Anduin Vales; Dunland; Fangorn; Hollin; Rhudaur; Wold & Foothills",
       "Role": "Movement; Protection",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Ranger"
     },
     {
       "fullCode": "Morgul-horse (TW)",
@@ -4575,7 +4594,8 @@
       "name": "Mountains of Shadow",
       "Region Requirement": "Gorgoroth; Harondor; Ithilien; Nurn",
       "Role": "Movement; Protection",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Ranger"
     },
     {
       "Environment Stance": "Doors of Night",
@@ -4587,6 +4607,7 @@
       "Site Requirement": "Caves of Ûlund"
     },
     {
+      "Character Requirement": "Aragorn II",
       "fullCode": "Army of the Dead (TW)",
       "id": "244",
       "name": "Army of the Dead",
@@ -4598,6 +4619,7 @@
       "fullCode": "Paths of the Dead (TW)",
       "id": "352",
       "name": "Paths of the Dead",
+      "Role": "Movement",
       "set": "METW",
       "Site Requirement": "Dunharrow"
     },
@@ -4631,6 +4653,7 @@
       "name": "Black Arrow",
       "Role": "Combat",
       "set": "METW",
+      "Skill Requirement": "Warrior",
       "Target Species": "Man"
     },
     {
@@ -4856,8 +4879,7 @@
       "id": "379",
       "name": "Star-glass",
       "Role": "Combat; Protection",
-      "set": "METW",
-      "Target Species": "Animal; Spider; Undead; Wolf"
+      "set": "METW"
     },
     {
       "fullCode": "Sting (TW)",
@@ -4925,8 +4947,7 @@
       "id": "294",
       "name": "Glamdring",
       "Role": "Combat",
-      "set": "METW",
-      "Target Species": "Orc"
+      "set": "METW"
     },
     {
       "fullCode": "Great-shield of Rohan (TW)",
@@ -4948,7 +4969,8 @@
       "id": "304",
       "name": "Hauberk of Bright Mail",
       "Role": "Combat",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Warrior"
     },
     {
       "fullCode": "Hillmen (TW)",
@@ -5231,7 +5253,8 @@
       "id": "338",
       "name": "Muster",
       "Role": "Faction",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Warrior"
     },
     {
       "fullCode": "Muster Disperses (TW)",
@@ -5241,18 +5264,18 @@
       "set": "METW"
     },
     {
+      "Character Requirement": "Gandalf",
       "fullCode": "Narya (TW)",
       "id": "340",
       "name": "Narya",
-      "Prerequisite": "Gandalf",
       "Role": "Combat; Influence; Readiness",
       "set": "METW"
     },
     {
+      "Character Requirement": "Galadriel",
       "fullCode": "Nenya (TW)",
       "id": "341",
       "name": "Nenya",
-      "Prerequisite": "Galadriel",
       "Role": "Combat; Influence",
       "set": "METW"
     },
@@ -5323,7 +5346,8 @@
       "id": "353",
       "name": "Persuasive Words",
       "Role": "Influence",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Diplomat"
     },
     {
       "Environment Stance": "Gates of Morning",
@@ -5378,6 +5402,7 @@
       "name": "Ringlore",
       "set": "METW",
       "Site Requirement": "Information!=[Blank]",
+      "Skill Requirement": "Sage",
       "Special Ability": "Gold Ring: Allow Test; Gold Ring: Exclude One Ring"
     },
     {
@@ -5393,6 +5418,7 @@
       "name": "Scroll of Isildur",
       "Role": "Item",
       "set": "METW",
+      "Site Requirement": "GreaterItem=yes; Scroll=yes",
       "Special Ability": "Gold Ring: Aid Test"
     },
     {
@@ -5400,7 +5426,8 @@
       "id": "373",
       "name": "Secret Entrance",
       "Role": "Protection",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Sage"
     },
     {
       "fullCode": "Secret Passage (TW)",
@@ -5415,7 +5442,7 @@
       "fullCode": "Stars (TW)",
       "id": "380",
       "name": "Stars",
-      "Role": "Site",
+      "Role": "Combat; Terrain",
       "set": "METW"
     },
     {
@@ -5423,7 +5450,8 @@
       "id": "381",
       "name": "Stealth",
       "Role": "Protection",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Scout"
     },
     {
       "fullCode": "Tempering Friendship (TW)",
@@ -5437,6 +5465,7 @@
       "id": "387",
       "name": "Test of Form",
       "set": "METW",
+      "Skill Requirement": "Sage",
       "Special Ability": "Gold Ring: Allow Test"
     },
     {
@@ -5444,6 +5473,7 @@
       "id": "388",
       "name": "Test of Lore",
       "set": "METW",
+      "Skill Requirement": "Sage",
       "Special Ability": "Gold Ring: Allow Test"
     },
     {
@@ -5451,8 +5481,7 @@
       "id": "389",
       "name": "The Arkenstone",
       "Role": "Faction; Influence; Readiness",
-      "set": "METW",
-      "Target Species": "Dwarf"
+      "set": "METW"
     },
     {
       "Environment Stance": "Gates of Morning",
@@ -5467,7 +5496,7 @@
       "fullCode": "The Evenstar (TW)",
       "id": "391",
       "name": "The Evenstar",
-      "Role": "Site",
+      "Role": "Combat; Terrain",
       "set": "METW",
       "Target Species": "Elf"
     },
@@ -5483,8 +5512,7 @@
       "id": "393",
       "name": "The Iron Crown",
       "Role": "Combat; Influence; Protection",
-      "set": "METW",
-      "Target Species": "Man; Orc; Troll"
+      "set": "METW"
     },
     {
       "fullCode": "The Precious (TW)",
@@ -5515,7 +5543,8 @@
       "id": "398",
       "name": "Thorough Search",
       "Role": "Item",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Scout"
     },
     {
       "fullCode": "Tookish Blood (TW)",
@@ -5559,6 +5588,7 @@
       "id": "404",
       "name": "Use Palantír",
       "set": "METW",
+      "Skill Requirement": "Sage",
       "Special Ability": "Palantír: Allow Use"
     },
     {
@@ -5577,10 +5607,10 @@
       "Site Requirement": "Variag Camp"
     },
     {
+      "Character Requirement": "Elrond",
       "fullCode": "Vilya (TW)",
       "id": "407",
       "name": "Vilya",
-      "Prerequisite": "Elrond",
       "Role": "Card Flow; Combat; Influence",
       "set": "METW"
     },
@@ -5596,12 +5626,14 @@
       "id": "408",
       "name": "White Mountains",
       "Role": "Movement; Protection",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Ranger"
     },
     {
       "fullCode": "Wizard's Fire (TW)",
       "id": "409",
       "name": "Wizard's Fire",
+      "Role": "Combat",
       "set": "METW",
       "Target Species": "Wizard"
     },
@@ -5609,6 +5641,7 @@
       "fullCode": "Wizard's Flame (TW)",
       "id": "410",
       "name": "Wizard's Flame",
+      "Role": "Combat",
       "set": "METW",
       "Target Species": "Wizard"
     },
@@ -5626,6 +5659,7 @@
       "name": "Wizard's Ring",
       "Role": "Influence",
       "set": "METW",
+      "Site Requirement": "Haven",
       "Target Species": "Wizard"
     },
     {
@@ -5806,8 +5840,7 @@
       "id": "345",
       "name": "Orcrist",
       "Role": "Combat",
-      "set": "METW",
-      "Target Species": "Orc"
+      "set": "METW"
     },
     {
       "fullCode": "Potion of Prowess (TW)",
@@ -5828,7 +5861,8 @@
       "id": "385",
       "name": "Sword of Gondolin",
       "Role": "Combat",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Warrior"
     },
     {
       "fullCode": "The Mithril-coat [H] (TW)",
@@ -5849,14 +5883,31 @@
       "id": "343",
       "name": "Old Friendship",
       "Role": "Corruption; Influence",
-      "set": "METW"
+      "set": "METW",
+      "Skill Requirement": "Diplomat"
     },
     {
       "fullCode": "New Friendship (TW)",
       "id": "342",
       "name": "New Friendship",
       "Role": "Corruption; Influence",
+      "set": "METW",
+      "Skill Requirement": "Diplomat"
+    },
+    {
+      "fullCode": "The Old Thrush (TW)",
+      "id": "395",
+      "name": "The Old Thrush",
+      "Role": "Combat",
       "set": "METW"
+    },
+    {
+      "fullCode": "Risky Blow (TW)",
+      "id": "368",
+      "name": "Risky Blow",
+      "Role": "Combat",
+      "set": "METW",
+      "Skill Requirement": "Warrior"
     }
   ],
   "Filters": [
@@ -5988,6 +6039,13 @@
       "Wolf"
     ],
     [
+      "Character Requirement",
+      "Aragorn II",
+      "Elrond",
+      "Galadriel",
+      "Gandalf"
+    ],
+    [
       "Combat Bonus",
       "Nazgûl",
       "Orc"
@@ -6007,18 +6065,13 @@
       "All",
       "Beornings",
       "Blue Mountain Dwarves",
-      "Blue Mountain Dwarves; Dwarf",
       "Dunlendings",
-      "Dwarf",
       "Easterlings",
-      "Elf",
       "Elves of Lindon",
       "Hillmen",
       "Iron Hill Dwarves",
-      "Iron Hill Dwarves; Elf",
       "Knights of Dol Amroth",
       "Lossoth",
-      "Man",
       "Men of Anfalas",
       "Men of Anórien",
       "Men of Dorwinion",
@@ -6036,8 +6089,7 @@
       "Tower Guard of Minas Tirith",
       "Variags of Khand",
       "Wood-elves",
-      "Woodmen",
-      "Wose"
+      "Woodmen"
     ],
     [
       "Home Region",
@@ -6108,17 +6160,13 @@
     ],
     [
       "Prerequisite",
-      "Andúril, the Flame of the West",
-      "Elrond",
       "Ents of Fangorn",
-      "Galadriel",
-      "Gandalf",
+      "Gollum && The One Ring",
       "Leaflock",
-      "Narsil",
+      "Men of Lamedon",
       "Narsil && Reforging",
       "Paths of the Dead",
       "Quickbeam",
-      "Reforging",
       "Riders of Rohan",
       "Sapling of the White Tree",
       "Skinbark",
@@ -6226,6 +6274,7 @@
       "Edoras",
       "Free-hold",
       "Goblin-gate",
+      "GreaterItem=yes",
       "Grey Havens",
       "Haven",
       "Henneth Annûn",
@@ -6246,6 +6295,7 @@
       "Region=Northern Rhovanion",
       "Rivendell",
       "Ruins & Lairs",
+      "Scroll=yes",
       "Shadow-hold",
       "Shrel-Kain",
       "Southron Oasis",
@@ -6255,9 +6305,16 @@
       "Vale of Erech",
       "Variag Camp",
       "Wellinghall",
-      "Wilderness",
       "Woodmen-town",
       "Wose Passage-hold"
+    ],
+    [
+      "Skill Requirement",
+      "Diplomat",
+      "Ranger",
+      "Sage",
+      "Scout",
+      "Warrior"
     ],
     [
       "Special Ability",
@@ -6282,18 +6339,15 @@
       "Elf",
       "Hobbit",
       "Man",
-      "Men of Lamedon",
       "Nazgûl",
       "Orc",
       "Race!=Hobbit",
       "Race!=Hobbit && Race!=Dwarf && Race!=Orc && Race!=Nazgûl",
       "Race!=Hobbit && Race!=Wizard",
       "Race!=Wizard",
-      "Sage",
       "Spider",
       "Troll",
       "Undead",
-      "Witch-king of Angmar",
       "Wizard",
       "Wolf"
     ]

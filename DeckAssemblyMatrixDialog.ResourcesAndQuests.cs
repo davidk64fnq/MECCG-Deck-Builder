@@ -20,7 +20,7 @@ namespace MECCG_Deck_Builder
 
         private const string ItemIdleStatusText =
             "Minor, Major, Greater, and non-Ring/non-Palantír Special Items are drafted if playable at drafted sites or havens.\n" +
-            "Pool Minor Items (0-2) are drafted first; all items obey Role, Region/Site Requirements, Specific, Prerequisite, and Hero Target Species.";
+            "Pool Minor Items (0-2) are drafted first; all items obey Role, Region/Site/Skill/Character Requirements, Prerequisite, and Hero Target Species.";
 
         private const string RingsIdleStatusText =
             "Gold Rings require at least one GoldRing-playable site in the drafted Site deck.\n" +
@@ -600,8 +600,8 @@ namespace MECCG_Deck_Builder
                 Text =
                     "• Includes Quest events and Quest Items (Book of Mazarbul, Earth of Galadriel's\n" +
                     "  Orchard, Red Book of Westmarch, Sapling of the White Tree).\n" +
-                    "• Enforces Skill, Target Species (e.g. Dúnadan for Andúril, Hobbit for Red Book),\n" +
-                    "  Site Requirement, Region Requirement, and Specific.\n" +
+                    "• Enforces Skill Requirement, Target Species (e.g. Dúnadan for Andúril, Hobbit for Red Book),\n" +
+                    "  Site Requirement, Region Requirement, and Character Requirement.\n" +
                     "• Prioritizes Quests whose Prerequisite cards are already in the deck."
             };
 
@@ -957,8 +957,7 @@ namespace MECCG_Deck_Builder
 
             foreach (var faction in factionGroups)
             {
-                if (!string.IsNullOrWhiteSpace(faction.Specific) &&
-                    !allDraftedChars.Any(ch => CardFilterService.EqualsWithDiacriticFallback(ch.Name, faction.Specific)))
+                if (!MatchesCharacterRequirement(faction, allDraftedChars))
                 {
                     continue;
                 }
@@ -1124,8 +1123,7 @@ namespace MECCG_Deck_Builder
                     return false;
                 }
 
-                if (!string.IsNullOrWhiteSpace(evt.Specific) &&
-                    !allDraftedChars.Any(ch => CardFilterService.EqualsWithDiacriticFallback(ch.Name, evt.Specific)))
+                if (!MatchesCharacterRequirement(evt, allDraftedChars))
                 {
                     return false;
                 }
@@ -1135,7 +1133,7 @@ namespace MECCG_Deck_Builder
                     return false;
                 }
 
-                if (!MatchesSkillOrRaceRequirements(evt, allDraftedChars))
+                if (!MatchesSkillRequirement(evt, allDraftedChars))
                 {
                     return false;
                 }
@@ -1429,8 +1427,7 @@ namespace MECCG_Deck_Builder
 
             foreach (var ally in allyGroups)
             {
-                if (!string.IsNullOrWhiteSpace(ally.Specific) &&
-                    !allDraftedChars.Any(ch => CardFilterService.EqualsWithDiacriticFallback(ch.Name, ally.Specific)))
+                if (!MatchesCharacterRequirement(ally, allDraftedChars))
                 {
                     continue;
                 }
@@ -1848,15 +1845,11 @@ namespace MECCG_Deck_Builder
                     return false;
                 }
 
-                if (!string.IsNullOrWhiteSpace(card.Specific) &&
-                    !allDraftedChars.Any(ch => CardFilterService.EqualsWithDiacriticFallback(ch.Name, card.Specific)))
-                {
-                    return false;
-                }
+                if (!MatchesCharacterRequirement(card, allDraftedChars)) return false;
 
                 if (!SatisfiesExistingPrerequisites(card, allDeckNonSiteCards)) return false;
 
-                if (!MatchesSkillOrRaceRequirements(card, allDraftedChars)) return false;
+                if (!MatchesSkillRequirement(card, allDraftedChars)) return false;
 
                 if (enforceTargetSpecies && !MatchesItemTargetSpecies(card, allDraftedChars)) return false;
 
@@ -2240,15 +2233,11 @@ namespace MECCG_Deck_Builder
                     }
                 }
 
-                if (!string.IsNullOrWhiteSpace(card.Specific) &&
-                    !allDraftedChars.Any(ch => CardFilterService.EqualsWithDiacriticFallback(ch.Name, card.Specific)))
-                {
-                    return false;
-                }
+                if (!MatchesCharacterRequirement(card, allDraftedChars)) return false;
 
                 if (!SatisfiesExistingPrerequisites(card, allDeckNonSiteCards)) return false;
 
-                if (!MatchesSkillOrRaceRequirements(card, allDraftedChars)) return false;
+                if (!MatchesSkillRequirement(card, allDraftedChars)) return false;
 
                 if (!MatchesItemTargetSpecies(card, allDraftedChars)) return false;
 
@@ -2493,13 +2482,17 @@ namespace MECCG_Deck_Builder
                     return false;
                 }
 
-                if (!string.IsNullOrWhiteSpace(item.Specific) &&
-                    !allDraftedChars.Any(ch => CardFilterService.EqualsWithDiacriticFallback(ch.Name, item.Specific)))
+                if (!MatchesCharacterRequirement(item, allDraftedChars))
                 {
                     return false;
                 }
 
                 if (!SatisfiesExistingPrerequisites(item, allDeckNonSiteCards))
+                {
+                    return false;
+                }
+
+                if (!MatchesSkillRequirement(item, allDraftedChars))
                 {
                     return false;
                 }
@@ -2761,13 +2754,9 @@ namespace MECCG_Deck_Builder
                     return false;
                 }
 
-                if (!string.IsNullOrWhiteSpace(card.Specific) &&
-                    !allDraftedChars.Any(ch => CardFilterService.EqualsWithDiacriticFallback(ch.Name, card.Specific)))
-                {
-                    return false;
-                }
+                if (!MatchesCharacterRequirement(card, allDraftedChars)) return false;
 
-                if (!MatchesSkillOrRaceRequirements(card, allDraftedChars)) return false;
+                if (!MatchesSkillRequirement(card, allDraftedChars)) return false;
 
                 if (!MatchesItemTargetSpecies(card, allDraftedChars)) return false;
 
@@ -3495,17 +3484,22 @@ namespace MECCG_Deck_Builder
             return 3;
         }
 
-        private static int GetBestSpecificCharacterSourceRank(
+        private int GetBestSpecificCharacterSourceRank(
             Card faction,
             List<Card> poolChars,
             List<Card> resChars,
             List<Card> sideChars)
         {
-            if (string.IsNullOrWhiteSpace(faction.Specific)) return 3;
-
-            if (poolChars.Any(ch => CardFilterService.EqualsWithDiacriticFallback(ch.Name, faction.Specific))) return 0;
-            if (resChars.Any(ch => CardFilterService.EqualsWithDiacriticFallback(ch.Name, faction.Specific))) return 1;
-            if (sideChars.Any(ch => CardFilterService.EqualsWithDiacriticFallback(ch.Name, faction.Specific))) return 2;
+            var charReqs = _filterService.GetCardTagsForCategory(faction.Id, "Character Requirement");
+            if (charReqs.Count == 0) return 3;
+            bool MatchesIn(List<Card> chars) => charReqs.Any(branch =>
+            {
+                var terms = branch.Split("&&", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                return terms.Length > 0 && terms.All(name => chars.Any(ch => CardFilterService.EqualsWithDiacriticFallback(ch.Name, name)));
+            });
+            if (MatchesIn(poolChars)) return 0;
+            if (MatchesIn(resChars)) return 1;
+            if (MatchesIn(sideChars)) return 2;
             return 3;
         }
 

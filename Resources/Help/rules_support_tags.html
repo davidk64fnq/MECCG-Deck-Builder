@@ -32,6 +32,7 @@
         <a href="#adjacent-regions">Adjacent Regions</a> &bull;
         <a href="#adjacent-sites">Adjacent Sites</a> &bull;
         <a href="#automatic-attack">Automatic Attack</a> &bull;
+        <a href="#character-requirement">Character Requirement</a> &bull;
         <a href="#combat-bonus">Combat Bonus</a> &bull;
         <a href="#environment-requirement">Environment Requirement</a> &bull;
         <a href="#environment-stance">Environment Stance</a> &bull;
@@ -42,6 +43,7 @@
         <a href="#region-type">Region Type</a> &bull;
         <a href="#role">Role</a> &bull;
         <a href="#site-requirement">Site Requirement</a> &bull;
+        <a href="#skill-requirement">Skill Requirement</a> &bull;
         <a href="#special-ability">Special Ability</a> &bull;
         <a href="#target-item">Target Item</a> &bull;
         <a href="#target-species">Target Species</a>
@@ -110,6 +112,11 @@
             <td>Guardian creature species printed on site cards</td>
         </tr>
         <tr>
+            <td><a href="#character-requirement"><code>Character Requirement</code></a></td>
+            <td><span class="scope-pill">Resource</span> &bull; <span class="scope-pill">Hazard</span></td>
+            <td>Named unique character(s) required in your company to play or use the card</td>
+        </tr>
+        <tr>
             <td><a href="#combat-bonus"><code>Combat Bonus</code></a></td>
             <td><span class="scope-pill">Character</span></td>
             <td>Character combat bonuses against specific creature species</td>
@@ -158,6 +165,11 @@
             <td><a href="#site-requirement"><code>Site Requirement</code></a></td>
             <td><span class="scope-pill">Character</span> &bull; <span class="scope-pill">Resource</span> &bull; <span class="scope-pill">Hazard</span></td>
             <td>Specific destination sites or hold types required to play, recruit, or target</td>
+        </tr>
+        <tr>
+            <td><a href="#skill-requirement"><code>Skill Requirement</code></a></td>
+            <td><span class="scope-pill">Resource</span> (Items &amp; Events)</td>
+            <td>Mandatory character skill(s) needed for the card's primary effect (excludes perk-only bonuses)</td>
         </tr>
         <tr>
             <td><a href="#special-ability"><code>Special Ability</code></a></td>
@@ -247,6 +259,25 @@
         <li><code>Wolf</code> &rarr; <em>Isengard</em>, <em>Ost-in-Edhil</em>, <em>The White Towers</em>, <em>Weathertop</em></li>
         <li><code>Site=Ruins &amp; Lairs; Site=Shadow-hold</code> &rarr; <em>Framsburg</em> (METD &mdash; dynamic hold predicate)</li>
         <li><code>[Blank]</code> &rarr; All 4 Havens and 30 peaceful Free-holds and Border-holds (<em>Bag End</em>, <em>Bree</em>, <em>Edoras</em>, <em>Minas Tirith</em>, <em>Rivendell</em>, <em>Wellinghall</em>)</li>
+    </ul>
+    <div class="back-to-top">
+        <a href="#taxonomy-table">&#9650; Back to Matrix</a> &bull;
+        <a href="#top">&#9650; Top of Page</a>
+    </div>
+
+    <h3 id="character-requirement" class="entry-heading">Character Requirement</h3>
+    <div class="scope-badge">
+        <strong>Card Scope:</strong> <span class="scope-pill">Resource</span> &bull; <span class="scope-pill">Hazard</span>
+    </div>
+    <p>
+        Identifies exact, named unique <strong>Characters</strong> required in your deck/company to play or score the card. Unlike <code>Prerequisite</code> (which auto-drafts non-character partner cards such as factions, allies, items, and events), <code>Character Requirement</code> never auto-drafts characters—matching characters must be selected in Steps 2&ndash;3 of the Workbench. Separating character locks here also avoids Cardnum's ambiguous <code>Specific</code> field (which mixes characters with non-character objects like <em>Men of Lamedon</em> and <em>Gollum</em>).
+    </p>
+    <strong>Representative Examples:</strong>
+    <ul>
+        <li><code>Aragorn II</code> &rarr; Named hero required on <em>Army of the Dead</em> and <em>Return of the King</em></li>
+        <li><code>Gandalf</code> &rarr; Named wizard required on <em>Narya</em></li>
+        <li><code>Galadriel</code> &rarr; Named elf required on <em>Nenya</em></li>
+        <li><code>Elrond</code> &rarr; Named elf required on <em>Vilya</em></li>
     </ul>
     <div class="back-to-top">
         <a href="#taxonomy-table">&#9650; Back to Matrix</a> &bull;
@@ -369,13 +400,14 @@
         <strong>Card Scope:</strong> <span class="scope-pill">Resource</span> (Quests &amp; Multi-Card Storylines)
     </div>
     <p>
-        Identifies the exact, named partner card(s) that an objective or quest card requires in company, play, or discard to be played or scored. Used by procedural deck templates to automatically summon enabler events and relics without hardcoded titles.
+        Identifies the exact, named <strong>non-character</strong> partner card(s) (factions, allies, items, or events) that a card requires in company, play, or discard to be played or scored. Used by the Workbench and procedural templates to automatically bundle enabler cards without hardcoded titles. (Named character locks belong in <code>Character Requirement</code>.)
     </p>
     <strong>Representative Examples:</strong>
     <ul>
         <li><code>Paths of the Dead</code> &rarr; Enabler required on <em>Army of the Dead</em></li>
         <li><code>Narsil &amp;&amp; Reforging</code> &rarr; Relic and event required together on <em>And&uacute;ril, the Flame of the West</em></li>
-        <li><code>The One Ring</code> &rarr; Artifact required to complete <em>Cracks of Doom</em> and <em>Gollum's Fate</em></li>
+        <li><code>The One Ring</code> &rarr; Artifact required to complete <em>Cracks of Doom</em></li>
+        <li><code>Gollum &amp;&amp; The One Ring</code> &rarr; Ally and artifact required together on <em>Gollum's Fate</em></li>
         <li><code>Sapling of the White Tree</code> &rarr; Relic required to blossom <em>The White Tree</em></li>
         <li><code>Men of Lamedon</code> &rarr; Faction required on <em>Stone of Erech</em></li>
         <li><code>Ents of Fangorn; Leaflock; Quickbeam; Skinbark; Treebeard</code> &rarr; Active ally/faction required on <em>Ent-draughts</em></li>
@@ -549,7 +581,8 @@
     </div>
     <strong>Representative Examples:</strong>
     <ul>
-        <li><code>Haven</code> &rarr; Mandatory entry origin or arrival haven (<em>Bridge</em>, <em>Fellowship</em>, <em>Great-road</em>, <em>Old Road</em>)</li>
+        <li><code>Haven</code> &rarr; Mandatory entry origin or play haven (<em>Bridge</em>, <em>Fellowship</em>, <em>Wizard's Ring</em>)</li>
+        <li><code>GreaterItem=yes; Scroll=yes</code> &rarr; Playable at Greater Item sites or <em>Tolfalas</em> (<em>Scroll of Isildur</em>)</li>
         <li><code>Minas Tirith</code> &rarr; Target attachment and scoring stronghold (<em>Return of the King</em>, <em>The White Tree</em>)</li>
         <li><code>Mount Doom</code> &rarr; Climax site for Ring destruction quests (<em>Cracks of Doom</em>, <em>Gollum's Fate</em>)</li>
         <li><code>Vale of Erech</code> &rarr; Staging site for <em>Stone of Erech</em> and <em>Army of the Dead</em></li>
@@ -565,6 +598,27 @@
         <li><code>[Blank]</code> &rarr; Standard open combat, travel, and protection events playable anywhere</li>
         <li><code>Bag End</code> &rarr; Home-site-only recruitment restriction on Hobbits (playable in Starting Company <code>Pool</code> without <em>Bag End</em>, but requires <em>Bag End</em> when recruited into <code>Resources</code> or <code>Sideboard</code>)</li>
         <li><code>Framsburg</code> &rarr; Home-site-only recruitment restriction on <em>Fram Framson</em> (METD)</li>
+    </ul>
+    <div class="back-to-top">
+        <a href="#taxonomy-table">&#9650; Back to Matrix</a> &bull;
+        <a href="#top">&#9650; Top of Page</a>
+    </div>
+
+    <h3 id="skill-requirement" class="entry-heading">Skill Requirement</h3>
+    <div class="scope-badge">
+        <strong>Card Scope:</strong> <span class="scope-pill">Resource</span> (Items &amp; Events)
+    </div>
+    <p>
+        Records mandatory character classes (<code>Warrior</code>, <code>Scout</code>, <code>Ranger</code>, <code>Sage</code>, <code>Diplomat</code>) required for a non-character card's primary effect. Kept separate from Cardnum's raw <code>Skill</code> field so optional skill perks (such as the tap bonus on <em>Great-shield of Rohan</em> or <em>Shield of Iron-bound Ash</em>) remain <code>[Blank]</code> and never block non-matching companies, while missing Cardnum locks (such as <em>Sage</em> on <em>And&uacute;ril</em>, <em>Dreams of Lore</em>, <em>Ringlore</em>, and <em>Align Palant&iacute;r</em>) are cleanly enforced. Biological/caster locks (<em>Wizard</em>, <em>Hobbit</em>, <em>D&uacute;nadan</em>) are tracked under <code>Target Species</code>.
+    </p>
+    <strong>Representative Examples:</strong>
+    <ul>
+        <li><code>Diplomat</code> &rarr; <em>Eagle-mounts</em>, <em>Lordly Presence</em>, <em>New Friendship</em>, <em>Old Friendship</em>, <em>Persuasive Words</em></li>
+        <li><code>Ranger</code> &rarr; <em>Anduin River</em>, <em>Ash Mountains</em>, <em>Ford</em>, <em>Misty Mountains</em>, <em>Mountains of Shadow</em>, <em>White Mountains</em></li>
+        <li><code>Sage</code> &rarr; <em>Align Palant&iacute;r</em>, <em>And&uacute;ril, the Flame of the West</em>, <em>Dreams of Lore</em>, <em>Far-sight</em>, <em>Reforging</em>, <em>Ringlore</em>, <em>Secret Entrance</em>, <em>Test of Form</em>, <em>Test of Lore</em>, <em>The White Tree</em>, <em>Use Palant&iacute;r</em></li>
+        <li><code>Scout</code> &rarr; <em>Concealment</em>, <em>Hiding</em>, <em>Lucky Search</em>, <em>Morannon</em>, <em>Stealth</em>, <em>Thorough Search</em></li>
+        <li><code>Warrior</code> &rarr; <em>Black Arrow</em>, <em>Block</em>, <em>Hauberk of Bright Mail</em>, <em>Lucky Strike</em>, <em>Muster</em>, <em>Risky Blow</em>, <em>Sword of Gondolin</em></li>
+        <li><code>[Blank]</code> &rarr; Universal items and perk-only items (<em>Great-shield of Rohan</em>, <em>Shield of Iron-bound Ash</em>, <em>The Arkenstone</em>)</li>
     </ul>
     <div class="back-to-top">
         <a href="#taxonomy-table">&#9650; Back to Matrix</a> &bull;

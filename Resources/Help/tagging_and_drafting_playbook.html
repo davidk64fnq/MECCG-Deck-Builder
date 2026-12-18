@@ -84,8 +84,8 @@
                 <code>Secondary = Faction</code>
             </td>
             <td>
-                <strong>Categories:</strong> <code>Site Requirement</code>, <code>Prerequisite</code><br />
-                <strong>Specialized Attributes:</strong> <code>Specific</code> (named character requirement e.g. <code>Aragorn II</code> on <em>Army of the Dead</em>)
+                <strong>Categories:</strong> <code>Site Requirement</code>, <code>Prerequisite</code>, <code>Character Requirement</code> (e.g. <code>Aragorn II</code> on <em>Army of the Dead</em>)<br />
+                <strong>Specialized Attributes:</strong> <code>Specific</code> (used by JSON rule templates)
             </td>
         </tr>
         <tr>
@@ -125,8 +125,8 @@
                 <code>Secondary = Minor Item; Major Item; Greater Item; Gold Ring Item; Special Item</code>
             </td>
             <td>
-                <strong>Categories:</strong> <code>Role</code>, <code>Special Ability</code>, <code>Target Species</code>, <code>Site Requirement</code>, <code>Region Requirement</code>, <code>Prerequisite</code><br />
-                <strong>Specialized Attributes:</strong> <code>Race</code> (overloaded gear types: <code>Weapon</code>, <code>Armor</code>, <code>Shield</code>, <code>Lost Knowledge</code>, <code>Palant&iacute;r</code>, <code>Scroll</code>, <code>Treasure</code>, <code>Hoard Jewel</code>), <code>Corruption</code> (zero-burden <code>"[Blank]"</code> filtering), <code>Hoard</code>
+                <strong>Categories:</strong> <code>Role</code>, <code>Special Ability</code>, <code>Skill Requirement</code>, <code>Character Requirement</code>, <code>Target Species</code>, <code>Site Requirement</code>, <code>Region Requirement</code>, <code>Prerequisite</code><br />
+                <strong>Specialized Attributes:</strong> <code>Race</code> (overloaded gear types: <code>Weapon</code>, <code>Armor</code>, <code>Shield</code>, <code>Lost Knowledge</code>, <code>Palant&iacute;r</code>, <code>Treasure</code>, <code>Hoard Jewel</code>), <code>Corruption</code> (zero-burden <code>"[Blank]"</code> filtering), <code>Hoard</code>
             </td>
         </tr>
         <tr>
@@ -161,8 +161,8 @@
                 <span style="font-size: 8.5pt; color: #4A5568;"><em>(Spells, quests, combat buffs, travel, &amp; utility)</em></span>
             </td>
             <td>
-                <strong>Categories:</strong> <code>Role</code>, <code>Special Ability</code>, <code>Environment Requirement</code>, <code>Environment Stance</code>, <code>Prerequisite</code>, <code>Site Requirement</code>, <code>Region Requirement</code>, <code>Target Species</code>, <code>Target Item</code><br />
-                <strong>Specialized Attributes:</strong> <code>Skill</code> (class locks e.g. <code>Sage</code>, <code>Ranger</code>, <code>Warrior</code>, <code>Scout</code>, <code>Diplomat</code>; shield generic draws via <code>"[Blank]"</code>), <code>Specific</code> (character locks e.g. <code>Aragorn II</code> on <em>Return of the King</em>)
+                <strong>Categories:</strong> <code>Role</code>, <code>Special Ability</code>, <code>Skill Requirement</code>, <code>Character Requirement</code>, <code>Environment Requirement</code>, <code>Environment Stance</code>, <code>Prerequisite</code>, <code>Site Requirement</code>, <code>Region Requirement</code>, <code>Target Species</code>, <code>Target Item</code><br />
+                <strong>Specialized Attributes:</strong> <code>Skill</code> / <code>Specific</code> (used by JSON rule templates; Workbench reads <code>Skill Requirement</code> &amp; <code>Character Requirement</code>)
             </td>
         </tr>
     </table>
@@ -667,13 +667,13 @@
         <li><code>Paths of the Dead</code> &rarr; Mandatory enabler required to muster <em>Army of the Dead</em></li>
     </ul>
 
-    <h4 class="entry-heading-sub">Specific</h4>
+    <h4 class="entry-heading-sub">Character Requirement</h4>
     <div class="scope-badge">
-        <strong>Classification:</strong> <span class="scope-pill">Official Database Attribute</span> &bull;
+        <strong>Classification:</strong> <span class="scope-pill">Custom Category</span> &bull;
         <strong>Card Scope:</strong> <span class="scope-pill">Resource (Faction)</span>
     </div>
     <p>
-        Records the exact title of a named unique character required to recruit the faction. Indexed directly in the core catalog (<code>cards-dc.json</code>).
+        Records the exact title of a named unique character required in your company to recruit the faction (used by the Workbench alongside the official <code>Specific</code> attribute in JSON rule templates).
     </p>
     <strong>Representative Example:</strong>
     <ul>
@@ -1403,7 +1403,7 @@
         <li><code>Faction</code> &rarr; Direct faction recruitment tools (<em>Horn of Anor</em>, <em>Red Arrow</em>)</li>
         <li><code>Influence</code> &rarr; Mathematical bonuses to Direct Influence (DI) or general influence rolls (<em>Lesser Ring</em>, <em>Magic Ring of Words</em>, <em>Wizard's Ring</em>)</li>
         <li><code>Influence; Faction</code> &rarr; Direct Influence items explicitly boosting both characters and factions of a species (<em>Elf-stone</em>)</li>
-        <li><code>Influence; Readiness; Faction</code> &rarr; Dwarf and Dwarf-faction influence leadership plus stamina refreshing (<em>The Arkenstone</em>)</li>
+        <li><code>Faction; Influence; Readiness</code> &rarr; Universal Direct Influence and Dwarf-faction leadership plus stamina refreshing (<em>The Arkenstone</em>; any character may bear it, so <code>Target Species</code> remains blank)</li>
         <li><code>Item</code> &rarr; Modifying Gold Ring test rolls or searching play decks for items (<em>Scroll of Isildur</em>, <em>Dwarven Rings of Barin, B&aacute;vor, Dr&uacute;in, Dw&aacute;lin, Th&eacute;lor, Thr&aacute;r</em>)</li>
         <li><code>Site</code> &rarr; Untapping visited site cards (<em>Dwarven Ring of Durin's Tribe</em>)</li>
         <li><code>Quest</code> &rarr; Relics and storyline items delivering victory points when stored or planted at designated strongholds (<em>Earth of Galadriel's Orchard</em>, <em>Sapling of the White Tree</em>, <em>Book of Mazarbul</em>)</li>
@@ -1440,6 +1440,8 @@
         <li><code>Isengard</code> &rarr; Mandatory entry site for <em>Palant&iacute;r of Orthanc</em></li>
         <li><code>Minas Tirith</code> &rarr; Mandatory entry site for <em>Palant&iacute;r of Minas Tirith</em></li>
         <li><code>The White Towers</code> &rarr; Mandatory entry site for <em>Palant&iacute;r of Elostirion</em></li>
+        <li><code>Haven</code> &rarr; Playable only at a Haven (<em>Wizard's Ring</em>)</li>
+        <li><code>GreaterItem=yes; Scroll=yes</code> &rarr; Playable at Greater Item sites or <em>Tolfalas</em> (<em>Scroll of Isildur</em>)</li>
         <li><code>[Blank]</code> &rarr; Standard Minor, Major, Greater, Ring, and Hoard items (drafted via discrete site flags like <code>MajorItem: yes</code>)</li>
     </ul>
 
@@ -1476,17 +1478,14 @@
         <strong>Card Scope:</strong> <span class="scope-pill">Resource (Item)</span>
     </div>
     <p>
-        Indexes biological species that the item explicitly targets in combat, grants dedicated class/prowess perks to, or legally requires to be borne/used.
+        Indexes biological company/bearer species that the item grants dedicated class/prowess perks to or legally requires to be borne/used. Enemy attacker species countered by defensive or combat gear (such as <em>Glamdring</em>, <em>Orcrist</em>, <em>Star-glass</em>, and <em>The Iron Crown</em>) are omitted so <code>Target Species</code> on Resource cards strictly governs company eligibility.
     </p>
     <strong>Representative Examples:</strong>
     <ul>
         <li><code>D&uacute;nadan</code> &rarr; Mandatory bearer race for <em>Athelas</em></li>
         <li><code>Man</code> &rarr; Bearer race required to retain <em>Black Arrow</em></li>
-        <li><code>Dwarf</code> &rarr; Species bonus and check enabler on <em>Durin's Axe</em>, <em>The Arkenstone</em>, and all seven <em>Dwarven Rings</em></li>
+        <li><code>Dwarf</code> &rarr; Species bonus and check enabler on <em>Durin's Axe</em> and all seven <em>Dwarven Rings</em></li>
         <li><code>Hobbit</code> &rarr; Bearer prowess boost on <em>Sting</em> and recruitment check bonus on <em>Red Book of Westmarch</em></li>
-        <li><code>Orc</code> &rarr; Martial combat bonus on <em>Glamdring</em> and <em>Orcrist</em></li>
-        <li><code>Animal; Spider; Undead; Wolf</code> &rarr; Monster attack cancellation and prowess reduction on <em>Star-glass</em></li>
-        <li><code>Man; Orc; Troll</code> &rarr; Attack cancellation on <em>The Iron Crown</em></li>
         <li><code>Elf; Wizard</code> &rarr; Targeted corruption healing on <em>Palant&iacute;r of Elostirion</em></li>
         <li><code>Wizard</code> &rarr; Mandatory bearer race for <em>Wizard's Ring</em></li>
     </ul>
@@ -1754,19 +1753,22 @@
         <li><code>Coastal Sea</code> &rarr; Maritime travel protection for <em>Fair Sailing</em> and <em>Great Ship</em></li>
     </ul>
 
-    <h4 class="entry-heading-sub">Prerequisite</h4>
+    <h4 class="entry-heading-sub">Prerequisite &amp; Character Requirement</h4>
     <div class="scope-badge">
-        <strong>Classification:</strong> <span class="scope-pill">Custom Category</span> &bull;
+        <strong>Classification:</strong> <span class="scope-pill">Custom Categories</span> &bull;
         <strong>Card Scope:</strong> <span class="scope-pill">Resource (Event)</span>
     </div>
     <p>
-        Connects multi-card storyline objectives and enabler events without title hardcoding:
+        <code>Prerequisite</code> connects multi-card storyline objectives and non-character enabler cards, while <code>Character Requirement</code> specifies mandatory named characters:
     </p>
     <ul>
         <li><code>Prerequisite: Narsil &amp;&amp; Reforging</code> &rarr; Relic and event required by <em>And&uacute;ril, the Flame of the West</em></li>
-        <li><code>Prerequisite: The One Ring</code> &rarr; Artifact required to complete <em>Cracks of Doom</em> and <em>Gollum's Fate</em></li>
+        <li><code>Prerequisite: The One Ring</code> &rarr; Artifact required to complete <em>Cracks of Doom</em></li>
+        <li><code>Prerequisite: Gollum &amp;&amp; The One Ring</code> &rarr; Ally and artifact required to complete <em>Gollum's Fate</em></li>
         <li><code>Prerequisite: Sapling of the White Tree</code> &rarr; Stored relic required to blossom <em>The White Tree</em></li>
         <li><code>Prerequisite: Men of Lamedon</code> &rarr; Recruited faction required to awaken <em>Stone of Erech</em></li>
+        <li><code>Character Requirement: Aragorn II</code> &rarr; Named hero required on <em>Return of the King</em></li>
+        <li><code>Character Requirement: Gandalf / Galadriel / Elrond</code> &rarr; Named ring-bearers required on <em>Narya</em>, <em>Nenya</em>, and <em>Vilya</em></li>
     </ul>
 
     <h4 class="entry-heading-sub">Special Ability</h4>

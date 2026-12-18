@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Text;
 using System.Windows.Forms;
 using NaturalSort.Extension;
 
@@ -566,8 +567,7 @@ namespace MECCG_Deck_Builder
 
             if (string.Equals(card.Secondary, "Greater Item", StringComparison.OrdinalIgnoreCase))
             {
-                return string.Equals(site.GreaterItem, "yes", StringComparison.OrdinalIgnoreCase) ||
-                       (HasRaceToken(card, "Scroll") && string.Equals(site.Scroll, "yes", StringComparison.OrdinalIgnoreCase));
+                return string.Equals(site.GreaterItem, "yes", StringComparison.OrdinalIgnoreCase);
             }
 
             return false;
@@ -763,13 +763,36 @@ namespace MECCG_Deck_Builder
                 : raw;
         }
 
-        private static bool MatchesSkillOrRaceRequirements(Card card, List<Card> allDraftedChars)
+        private bool MatchesSkillRequirement(Card card, List<Card> allDraftedChars)
         {
-            if (string.IsNullOrWhiteSpace(card.Skill)) return true;
-            var tokens = card.Skill.Split([' ', '/', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            return tokens.Any(tok => allDraftedChars.Any(ch =>
-                CardFilterService.MatchesCardnumCriterion(ch, "Skill", tok) ||
-                CardFilterService.MatchesCardnumCriterion(ch, "Race", tok)));
+            if (card == null) return true;
+            var skillReqs = _filterService.GetCardTagsForCategory(card.Id, "Skill Requirement");
+            if (skillReqs.Count == 0) return true;
+            foreach (var orBranch in skillReqs)
+            {
+                var andTerms = orBranch.Split("&&", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                if (andTerms.Length == 0) continue;
+                bool branchMet = andTerms.All(tok =>
+                    allDraftedChars.Any(ch => CardFilterService.MatchesCardnumCriterion(ch, "Skill", tok)));
+                if (branchMet) return true;
+            }
+            return false;
+        }
+
+        private bool MatchesCharacterRequirement(Card card, List<Card> allDraftedChars)
+        {
+            if (card == null) return true;
+            var charReqs = _filterService.GetCardTagsForCategory(card.Id, "Character Requirement");
+            if (charReqs.Count == 0) return true;
+            foreach (var orBranch in charReqs)
+            {
+                var andTerms = orBranch.Split("&&", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                if (andTerms.Length == 0) continue;
+                bool branchMet = andTerms.All(charName =>
+                    allDraftedChars.Any(ch => CardFilterService.EqualsWithDiacriticFallback(ch.Name, charName)));
+                if (branchMet) return true;
+            }
+            return false;
         }
 
         private static bool IsPalantirItem(Card card) =>
@@ -1052,8 +1075,7 @@ namespace MECCG_Deck_Builder
                 }
                 if (string.Equals(item.Secondary, "Greater Item", StringComparison.OrdinalIgnoreCase))
                 {
-                    return string.Equals(site.GreaterItem, "yes", StringComparison.OrdinalIgnoreCase) ||
-                           (HasRaceToken(item, "Scroll") && string.Equals(site.Scroll, "yes", StringComparison.OrdinalIgnoreCase));
+                    return string.Equals(site.GreaterItem, "yes", StringComparison.OrdinalIgnoreCase);
                 }
                 return false;
             });
@@ -1153,8 +1175,8 @@ namespace MECCG_Deck_Builder
                         break;
                     }
 
-                    if (!string.IsNullOrWhiteSpace(prereqCard.Specific) &&
-                        !allDraftedChars.Any(ch => CardFilterService.EqualsWithDiacriticFallback(ch.Name, prereqCard.Specific)))
+                    if (!MatchesCharacterRequirement(prereqCard, allDraftedChars) ||
+                        !MatchesSkillRequirement(prereqCard, allDraftedChars))
                     {
                         branchSucceeded = false;
                         break;
@@ -1383,6 +1405,857 @@ namespace MECCG_Deck_Builder
             if (row.TxtBody != null) row.TxtBody.Text = settings.Body ?? string.Empty;
             if (row.ChkBackup != null) row.ChkBackup.Checked = settings.BackupInResources && row.IsActive;
         }
+
+        #region WORKBENCH_ELIGIBILITY_AUDIT
+
+        private void RunWorkbenchEligibilityAudit()
+        {
+            var activeSets = _getActiveSets();
+            var allCards = _catalog.Cards;
+
+            var cardsInActiveSets = allCards
+                .Where(c => activeSets.Count == 0 || activeSets.Contains(c.Set))
+                .ToList();
+
+            var allDistinctTitles = cardsInActiveSets
+                .Where(c => !string.IsNullOrWhiteSpace(c.Name))
+                .GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            var heroDistinctCards = allDistinctTitles
+                .Select(g => g.Where(c => IsHeroPlayableAlignment(c.Alignment)).ToList())
+                .Where(g => g.Count > 0)
+                .Select(PickHeroPreferredFromGroup)
+                .Where(c => c != null)
+                .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase.WithNaturalSort())
+                .ToList();
+
+            int skippedNonHeroCount = allDistinctTitles.Count - heroDistinctCards.Count;
+
+            // Build maximal world from Hero-playable cards in active sets
+            var graph = _filterService.BuildRegionAdjacencyGraph(allCards);
+
+            var allRegionsInWorld = heroDistinctCards
+                .Where(c => string.Equals(c.Primary, "Region", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            var allRegionNames = new HashSet<string>(
+                allRegionsInWorld.Select(r => r.Name.Trim()),
+                StringComparer.OrdinalIgnoreCase);
+
+            var allRegionTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var reg in allRegionsInWorld)
+            {
+                foreach (var rt in DeckGenerationService.GetRegionTypesForCard(reg, allCards, _filterService))
+                {
+                    if (!string.IsNullOrWhiteSpace(rt))
+                    {
+                        allRegionTypes.Add(rt.Trim());
+                    }
+                }
+            }
+
+            var allSitesInWorld = heroDistinctCards
+                .Where(c => string.Equals(c.Primary, "Site", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            var goldRingSites = allSitesInWorld
+                .Where(s => string.Equals(s.GoldRing, "yes", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            var allCharsInWorld = heroDistinctCards
+                .Where(c => string.Equals(c.Primary, "Character", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            var allHeroNonSiteCards = heroDistinctCards
+                .Where(c => !string.Equals(c.Primary, "Site", StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(c.Primary, "Region", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            var allHeroHazardCards = heroDistinctCards
+                .Where(c => string.Equals(c.Primary, "Hazard", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            bool hasGatesOfMorning = heroDistinctCards.Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, "Gates of Morning"));
+            bool hasDoorsOfNight = heroDistinctCards.Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, "Doors of Night"));
+
+            var allCheckedTerrains = new HashSet<string>(["Wilderness", "Border-land", "Free-domain", "Shadow-land", "Dark-domain", "Coastal Sea"], StringComparer.OrdinalIgnoreCase);
+            var allCheckedHolds = new HashSet<string>(["Free-hold", "Border-hold", "Ruins & Lairs", "Shadow-hold", "Dark-hold"], StringComparer.OrdinalIgnoreCase);
+            var (catalogRegionTypesByName, catalogSiteHoldByName) = BuildCatalogKeyingMaps();
+
+            var worldCreatureSpecies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var cr in heroDistinctCards.Where(c => IsStandardCreatureCard(c) || IsDualModeNonNazgulCreature(c) || IsNazgulCard(c)))
+            {
+                if (string.IsNullOrWhiteSpace(cr.Race)) continue;
+                foreach (var sp in cr.Race.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    if (!string.IsNullOrWhiteSpace(sp)) worldCreatureSpecies.Add(sp.Trim());
+                }
+            }
+
+            var worldAutoAttackSpecies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var s in allSitesInWorld)
+            {
+                foreach (var aa in _filterService.GetCardTagsForCategory(s.Id, "Automatic Attack"))
+                {
+                    if (!string.IsNullOrWhiteSpace(aa)) worldAutoAttackSpecies.Add(aa.Trim());
+                }
+            }
+
+            bool hasAnyRing = heroDistinctCards.Any(c =>
+                string.Equals(c.Secondary, "Gold Ring Item", StringComparison.OrdinalIgnoreCase) ||
+                IsSpecialRingItem(c) ||
+                (IsItemCard(c) && HasRaceToken(c, "Ring")));
+            bool hasAnyPalantir = heroDistinctCards.Any(IsPalantirItem);
+
+            var blockedEntries = new List<(string Step, string CardLabel, string Reasons)>();
+            var targetDeckOnlyWarnings = new List<(string Step, string CardLabel, string Reasons)>();
+            var infoNotes = new List<(string Step, string CardLabel, string Note)>();
+
+            List<string> CheckCharacterReqAndPrereqs(Card card, bool autoDraftPrereqs)
+            {
+                var reasons = new List<string>();
+                if (!MatchesCharacterRequirement(card, allCharsInWorld))
+                {
+                    var cReqs = _filterService.GetCardTagsForCategory(card.Id, "Character Requirement");
+                    reasons.Add($"Character Requirement unmatched ({string.Join("; ", cReqs)})");
+                }
+
+                if (autoDraftPrereqs)
+                {
+                    var dummy = new List<Card>();
+                    if (!TryResolvePrerequisiteChain(
+                        card,
+                        allCards,
+                        activeSets,
+                        allSitesInWorld,
+                        allCharsInWorld,
+                        dummy,
+                        new HashSet<string>(StringComparer.OrdinalIgnoreCase)))
+                    {
+                        var pTags = _filterService.GetCardTagsForCategory(card.Id, "Prerequisite");
+                        reasons.Add($"Prerequisite chain unresolvable ({string.Join(" | ", pTags)})");
+                    }
+                }
+                else if (!SatisfiesExistingPrerequisites(card, allHeroNonSiteCards))
+                {
+                    var pTags = _filterService.GetCardTagsForCategory(card.Id, "Prerequisite");
+                    reasons.Add($"Prerequisite missing from active Hero cards ({string.Join(" | ", pTags)})");
+                }
+
+                return reasons;
+            }
+
+            List<string> CheckCommonResourceEventAndItemGuards(Card card, bool checkRole, bool checkSkill, bool checkSitePlayability)
+            {
+                var reasons = new List<string>();
+
+                if (checkRole)
+                {
+                    var roles = _filterService.GetCardTagsForCategory(card.Id, "Role");
+                    if (roles.Count == 0)
+                    {
+                        reasons.Add("Missing 'Role' tag (excluded from Role filter)");
+                    }
+                }
+
+                if (!MatchesItemRegionRequirement(card, allRegionNames, allRegionTypes))
+                {
+                    var regReqs = _filterService.GetCardTagsForCategory(card.Id, "Region Requirement");
+                    reasons.Add($"Region Requirement unmatched ({string.Join("; ", regReqs)})");
+                }
+
+                if (checkSitePlayability)
+                {
+                    var siteReqs = _filterService.GetCardTagsForCategory(card.Id, "Site Requirement");
+                    if (siteReqs.Count > 0)
+                    {
+                        if (!siteReqs.Any(req => MatchesAnySiteRequirement(allSitesInWorld, req, _filterService)))
+                        {
+                            reasons.Add($"Site Requirement unmatched ({string.Join("; ", siteReqs)})");
+                        }
+                    }
+                    else if (IsItemCard(card) && !MatchesItemSitePlayability(card, allSitesInWorld))
+                    {
+                        reasons.Add($"No playable site in active sets (Secondary='{card.Secondary}', Hoard='{card.Hoard}')");
+                    }
+                }
+                else
+                {
+                    var siteReqs = _filterService.GetCardTagsForCategory(card.Id, "Site Requirement");
+                    if (siteReqs.Count > 0 && !siteReqs.Any(req => MatchesAnySiteRequirement(allSitesInWorld, req, _filterService)))
+                    {
+                        reasons.Add($"Site Requirement unmatched ({string.Join("; ", siteReqs)})");
+                    }
+                }
+
+                if (checkSkill && !MatchesSkillRequirement(card, allCharsInWorld))
+                {
+                    var skReqs = _filterService.GetCardTagsForCategory(card.Id, "Skill Requirement");
+                    reasons.Add($"Skill Requirement unmatched ({string.Join("; ", skReqs)})");
+                }
+
+                if (!MatchesItemTargetSpecies(card, allCharsInWorld))
+                {
+                    var ts = _filterService.GetCardTagsForCategory(card.Id, "Target Species");
+                    reasons.Add($"Target Species unmatched ({string.Join("; ", ts)})");
+                }
+
+                return reasons;
+            }
+
+            foreach (var card in heroDistinctCards)
+            {
+                string label = $"{card.Name} ({card.Set}) [{card.Primary}/{card.Secondary}]";
+
+                // 1. Regions
+                if (string.Equals(card.Primary, "Region", StringComparison.OrdinalIgnoreCase))
+                {
+                    var rTypes = DeckGenerationService.GetRegionTypesForCard(card, allCards, _filterService);
+                    if (!rTypes.Any(rt => allCheckedTerrains.Contains(rt.Trim())))
+                    {
+                        blockedEntries.Add(("1. Regions & Sites", label, "Missing or non-standard 'Region Type' tag"));
+                    }
+                    else if (!graph.TryGetValue(card.Name.Trim(), out var neighbors) || neighbors.Count == 0)
+                    {
+                        infoNotes.Add(("1. Regions & Sites", label, "No 'Adjacent Regions' edges (can only be drafted as Seed Region)"));
+                    }
+                    continue;
+                }
+
+                // 2. Sites
+                if (string.Equals(card.Primary, "Site", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (string.Equals(card.Site, "Haven", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (!HeroHavens.Any(h => CardFilterService.EqualsWithDiacriticFallback(h, card.Name)))
+                        {
+                            blockedEntries.Add(("1. Regions & Sites", label, "Haven not in automatic HeroHavens list (Rivendell/Lórien/Grey Havens/Edhellond)"));
+                        }
+                    }
+                    else
+                    {
+                        var reasons = new List<string>();
+                        if (string.IsNullOrWhiteSpace(card.Region) || !allRegionNames.Contains(card.Region.Trim()))
+                        {
+                            reasons.Add($"Site Region '{card.Region}' not found in active Regions");
+                        }
+                        if (string.IsNullOrWhiteSpace(card.Site) || !allCheckedHolds.Any(h => CardFilterService.MatchesSiteType(card.Site, h)))
+                        {
+                            reasons.Add($"Site hold '{card.Site}' not in Site Holds checklist");
+                        }
+                        var sTypes = DeckGenerationService.GetRegionTypesForCard(card, allCards, _filterService);
+                        if (!sTypes.Any(rt => allCheckedTerrains.Contains(rt.Trim())))
+                        {
+                            reasons.Add("Site has no matching Region Type (direct or via Region card)");
+                        }
+                        if (reasons.Count > 0)
+                        {
+                            blockedEntries.Add(("1. Regions & Sites", label, string.Join("; ", reasons)));
+                        }
+                    }
+                    continue;
+                }
+
+                // 3. Characters
+                if (string.Equals(card.Primary, "Character", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (IsAvatar(card))
+                    {
+                        if (!string.Equals(card.Race, "Wizard", StringComparison.OrdinalIgnoreCase))
+                        {
+                            blockedEntries.Add(("3. Wizards & Recruits", label, $"Avatar Race='{card.Race}' (Wizards & Recruits only drafts Race='Wizard')"));
+                        }
+                    }
+                    else
+                    {
+                        if (!SatisfiesRecruitSiteRequirement(card, allSitesInWorld))
+                        {
+                            var sr = _filterService.GetCardTagsForCategory(card.Id, "Site Requirement");
+                            blockedEntries.Add(("3. Wizards & Recruits", label, $"Recruit Site Requirement unmatched ({string.Join("; ", sr)})"));
+                        }
+                    }
+                    continue;
+                }
+
+                // 4. Resources
+                if (string.Equals(card.Primary, "Resource", StringComparison.OrdinalIgnoreCase))
+                {
+                    var charReqsNote = _filterService.GetCardTagsForCategory(card.Id, "Character Requirement");
+                    if (charReqsNote.Count > 0)
+                    {
+                        infoNotes.Add(("Character Requirement", label, string.Join("; ", charReqsNote)));
+                    }
+                    else if (!string.IsNullOrWhiteSpace(card.Specific))
+                    {
+                        infoNotes.Add(("Cardnum Specific (Unmapped)", label, $"Specific='{card.Specific}' (ignored by Workbench; add Character Requirement or Prerequisite if needed)"));
+                    }
+
+                    var skillReqsNote = _filterService.GetCardTagsForCategory(card.Id, "Skill Requirement");
+                    if (skillReqsNote.Count > 0)
+                    {
+                        infoNotes.Add(("Skill Requirement", label, string.Join("; ", skillReqsNote)));
+                    }
+                    else if (!string.IsNullOrWhiteSpace(card.Skill))
+                    {
+                        infoNotes.Add(("Cardnum Skill (Unmapped)", label, $"Skill='{card.Skill}' (ignored by Workbench; perk-only or race/spell lock)"));
+                    }
+
+                    if (string.Equals(card.Secondary, "Faction", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var reasons = new List<string>();
+                        var siteReqs = _filterService.GetCardTagsForCategory(card.Id, "Site Requirement");
+                        if (siteReqs.Count == 0)
+                        {
+                            reasons.Add("Missing 'Site Requirement' tag (required for Factions)");
+                        }
+                        else if (!siteReqs.Any(req => MatchesAnySiteRequirement(allSitesInWorld, req, _filterService)))
+                        {
+                            reasons.Add($"Site Requirement unmatched ({string.Join("; ", siteReqs)})");
+                        }
+                        reasons.AddRange(CheckCharacterReqAndPrereqs(card, autoDraftPrereqs: true));
+                        if (reasons.Count > 0) blockedEntries.Add(("4. Factions", label, string.Join("; ", reasons)));
+                        continue;
+                    }
+
+                    if (string.Equals(card.Secondary, "Ally", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var reasons = new List<string>();
+                        var siteReqs = _filterService.GetCardTagsForCategory(card.Id, "Site Requirement");
+                        if (siteReqs.Count == 0)
+                        {
+                            reasons.Add("Missing 'Site Requirement' tag (required for Allies)");
+                        }
+                        else if (!siteReqs.Any(req => MatchesAnySiteRequirement(allSitesInWorld, req, _filterService)))
+                        {
+                            reasons.Add($"Site Requirement unmatched ({string.Join("; ", siteReqs)})");
+                        }
+                        reasons.AddRange(CheckCharacterReqAndPrereqs(card, autoDraftPrereqs: true));
+                        if (reasons.Count > 0) blockedEntries.Add(("5. Allies", label, string.Join("; ", reasons)));
+                        continue;
+                    }
+
+                    if (IsQuestPackageCard(card))
+                    {
+                        var reasons = CheckCommonResourceEventAndItemGuards(card, checkRole: false, checkSkill: true, checkSitePlayability: true);
+                        if (!MatchesCharacterRequirement(card, allCharsInWorld))
+                        {
+                            var cReqs = _filterService.GetCardTagsForCategory(card.Id, "Character Requirement");
+                            reasons.Add($"Character Requirement unmatched ({string.Join("; ", cReqs)})");
+                        }
+                        var pTags = _filterService.GetCardTagsForCategory(card.Id, "Prerequisite");
+                        if (pTags.Count > 0)
+                        {
+                            bool anyBranchOk = false;
+                            foreach (var branch in pTags)
+                            {
+                                var terms = branch.Split("&&", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                                bool branchOk = terms.Length > 0 && terms.All(t =>
+                                {
+                                    if (CardFilterService.EqualsWithDiacriticFallback(t, "The One Ring"))
+                                    {
+                                        return goldRingSites.Count > 0 &&
+                                               heroDistinctCards.Any(IsOneRingCard) &&
+                                               heroDistinctCards.Any(g => string.Equals(g.Secondary, "Gold Ring Item", StringComparison.OrdinalIgnoreCase) && ScoreGoldRingForSpecials(g.Text, 1, 0, 0) > 0) &&
+                                               heroDistinctCards.Any(a => HasSpecialAbility(a, "Gold Ring: Allow Test") && !HasSpecialAbility(a, "Gold Ring: Exclude One Ring"));
+                                    }
+                                    var pCard = heroDistinctCards.FirstOrDefault(hc => CardFilterService.EqualsWithDiacriticFallback(hc.Name, t));
+                                    if (pCard == null) return false;
+                                    return CheckCommonResourceEventAndItemGuards(pCard, checkRole: false, checkSkill: true, checkSitePlayability: true).Count == 0 &&
+                                           MatchesCharacterRequirement(pCard, allCharsInWorld);
+                                });
+                                if (branchOk)
+                                {
+                                    anyBranchOk = true;
+                                    break;
+                                }
+                            }
+                            if (!anyBranchOk)
+                            {
+                                reasons.Add($"Prerequisite branch unresolvable ({string.Join(" | ", pTags)})");
+                            }
+                        }
+                        if (reasons.Count > 0) blockedEntries.Add(("9. Quests", label, string.Join("; ", reasons)));
+                        continue;
+                    }
+
+                    bool isRing = IsRingPackageCard(card);
+                    bool isPalantir = IsPalantirPackageCard(card);
+                    bool isBaseItem = IsEligibleBaseItem(card);
+
+                    if (isRing)
+                    {
+                        var reasons = new List<string>();
+                        if (goldRingSites.Count == 0)
+                        {
+                            reasons.Add("0 GoldRing='yes' sites in active sets");
+                        }
+                        if (IsDwarvenRingCard(card) || IsMagicRingCard(card) || IsLesserRingCard(card))
+                        {
+                            var roles = _filterService.GetCardTagsForCategory(card.Id, "Role");
+                            if (roles.Count == 0)
+                            {
+                                infoNotes.Add(("6. Rings", label, "No 'Role' tag (passes only because blank Role bypasses Special Ring Role filter)"));
+                            }
+                        }
+                        bool enforceSpecies = !IsDwarvenRingCard(card);
+                        bool checkStdFlags = IsStandardTierItem(card);
+                        if (!MatchesItemRegionRequirement(card, allRegionNames, allRegionTypes))
+                        {
+                            reasons.Add("Region Requirement unmatched");
+                        }
+                        var sReqs = _filterService.GetCardTagsForCategory(card.Id, "Site Requirement");
+                        if (sReqs.Count > 0)
+                        {
+                            if (!sReqs.Any(req => MatchesAnySiteRequirement(allSitesInWorld, req, _filterService)))
+                            {
+                                reasons.Add($"Site Requirement unmatched ({string.Join("; ", sReqs)})");
+                            }
+                        }
+                        else if (checkStdFlags && !MatchesItemSitePlayability(card, allSitesInWorld))
+                        {
+                            reasons.Add("No playable site in active sets");
+                        }
+                        if (!MatchesSkillRequirement(card, allCharsInWorld))
+                        {
+                            var skReqs = _filterService.GetCardTagsForCategory(card.Id, "Skill Requirement");
+                            reasons.Add($"Skill Requirement unmatched ({string.Join("; ", skReqs)})");
+                        }
+                        if (enforceSpecies && !MatchesItemTargetSpecies(card, allCharsInWorld))
+                        {
+                            reasons.Add("Target Species unmatched");
+                        }
+                        reasons.AddRange(CheckCharacterReqAndPrereqs(card, autoDraftPrereqs: false));
+                        if (reasons.Count > 0) blockedEntries.Add(("6. Rings", label, string.Join("; ", reasons)));
+                    }
+
+                    if (isPalantir)
+                    {
+                        var reasons = new List<string>();
+                        if (IsPalantirItem(card))
+                        {
+                            var roles = _filterService.GetCardTagsForCategory(card.Id, "Role");
+                            if (roles.Count == 0)
+                            {
+                                infoNotes.Add(("7. Palantíri", label, "No 'Role' tag (passes only because blank Role bypasses Palantír Role filter)"));
+                            }
+                            var sReqs = _filterService.GetCardTagsForCategory(card.Id, "Site Requirement");
+                            if (sReqs.Count > 0)
+                            {
+                                if (!sReqs.Any(req => MatchesAnySiteRequirement(allSitesInWorld, req, _filterService)))
+                                {
+                                    reasons.Add($"Site Requirement unmatched ({string.Join("; ", sReqs)})");
+                                }
+                            }
+                            else
+                            {
+                                bool needsHoard = string.Equals(card.Hoard, "yes", StringComparison.OrdinalIgnoreCase);
+                                bool hasSite = allSitesInWorld.Any(s =>
+                                    (!needsHoard || string.Equals(s.Hoard, "yes", StringComparison.OrdinalIgnoreCase)) &&
+                                    (string.Equals(s.GreaterItem, "yes", StringComparison.OrdinalIgnoreCase) ||
+                                     string.Equals(s.Palantiri, "yes", StringComparison.OrdinalIgnoreCase)));
+                                if (!hasSite) reasons.Add("No GreaterItem/Palantiri site in active sets");
+                            }
+                        }
+                        else
+                        {
+                            var sReqs = _filterService.GetCardTagsForCategory(card.Id, "Site Requirement");
+                            if (sReqs.Count > 0 && !sReqs.Any(req => MatchesAnySiteRequirement(allSitesInWorld, req, _filterService)))
+                            {
+                                reasons.Add($"Site Requirement unmatched ({string.Join("; ", sReqs)})");
+                            }
+                        }
+                        if (!MatchesItemRegionRequirement(card, allRegionNames, allRegionTypes)) reasons.Add("Region Requirement unmatched");
+                        if (!MatchesSkillRequirement(card, allCharsInWorld))
+                        {
+                            var skReqs = _filterService.GetCardTagsForCategory(card.Id, "Skill Requirement");
+                            reasons.Add($"Skill Requirement unmatched ({string.Join("; ", skReqs)})");
+                        }
+                        if (!MatchesItemTargetSpecies(card, allCharsInWorld)) reasons.Add("Target Species unmatched");
+                        reasons.AddRange(CheckCharacterReqAndPrereqs(card, autoDraftPrereqs: false));
+                        if (reasons.Count > 0) blockedEntries.Add(("7. Palantíri", label, string.Join("; ", reasons)));
+                    }
+
+                    if (isBaseItem)
+                    {
+                        var reasons = CheckCommonResourceEventAndItemGuards(card, checkRole: true, checkSkill: true, checkSitePlayability: true);
+                        reasons.AddRange(CheckCharacterReqAndPrereqs(card, autoDraftPrereqs: false));
+                        if (reasons.Count > 0) blockedEntries.Add(("8. Items", label, string.Join("; ", reasons)));
+                    }
+
+                    if (isRing || isPalantir || isBaseItem) continue;
+
+                    if (IsFactionSupportEvent(card))
+                    {
+                        var reasons = CheckCommonResourceEventAndItemGuards(card, checkRole: false, checkSkill: true, checkSitePlayability: false);
+                        reasons.AddRange(CheckCharacterReqAndPrereqs(card, autoDraftPrereqs: false));
+                        if (reasons.Count > 0) blockedEntries.Add(("4. Factions (Support)", label, string.Join("; ", reasons)));
+                        continue;
+                    }
+
+                    if (CardFilterService.EqualsWithDiacriticFallback(card.Name, "Gates of Morning") ||
+                        CardFilterService.EqualsWithDiacriticFallback(card.Name, "Twilight"))
+                    {
+                        continue;
+                    }
+
+                    if (IsEligibleBaseResourceEvent(card))
+                    {
+                        var reasons = CheckCommonResourceEventAndItemGuards(card, checkRole: true, checkSkill: true, checkSitePlayability: false);
+                        var envReqs = _filterService.GetCardTagsForCategory(card.Id, "Environment Requirement");
+                        if (envReqs.Count > 0)
+                        {
+                            bool envOk = envReqs.Any(req =>
+                                (CardFilterService.EqualsWithDiacriticFallback(req, "Gates of Morning") && hasGatesOfMorning) ||
+                                (CardFilterService.EqualsWithDiacriticFallback(req, "Doors of Night") && hasDoorsOfNight));
+                            if (!envOk) reasons.Add($"Environment Requirement unmatched ({string.Join("; ", envReqs)})");
+                        }
+                        reasons.AddRange(CheckCharacterReqAndPrereqs(card, autoDraftPrereqs: false));
+                        if (reasons.Count > 0) blockedEntries.Add(("10. Resource Events", label, string.Join("; ", reasons)));
+                        continue;
+                    }
+
+                    blockedEntries.Add(("Unassigned (Resource)", label, "Not claimed by any Workbench step"));
+                    continue;
+                }
+
+                // 5. Hazards
+                if (string.Equals(card.Primary, "Hazard", StringComparison.OrdinalIgnoreCase))
+                {
+                    var hazCharReqs = _filterService.GetCardTagsForCategory(card.Id, "Character Requirement");
+                    if (hazCharReqs.Count > 0)
+                    {
+                        infoNotes.Add(("Character Requirement", label, string.Join("; ", hazCharReqs)));
+                    }
+
+                    if (IsCreaturesTabCard(card))
+                    {
+                        if (IsNazgulCard(card) || IsNazgulSupportCard(card))
+                        {
+                            continue;
+                        }
+
+                        var unkReasons = new List<string>();
+                        if (string.IsNullOrWhiteSpace(card.Race))
+                        {
+                            unkReasons.Add("Missing 'Race' attribute (excluded from Creature Race filter)");
+                        }
+                        var envReqs = _filterService.GetCardTagsForCategory(card.Id, "Environment Requirement");
+                        if (envReqs.Count > 0 && !envReqs.Any(req => CardFilterService.EqualsWithDiacriticFallback(req, "Doors of Night") && hasDoorsOfNight))
+                        {
+                            unkReasons.Add($"Environment Requirement unmatched ({string.Join("; ", envReqs)})");
+                        }
+                        if (!PassesUnknownOpponentKeying(card, allCheckedTerrains, allCheckedHolds, catalogRegionTypesByName, catalogSiteHoldByName))
+                        {
+                            var rTags = _filterService.GetCardTagsForCategory(card.Id, "Region Requirement");
+                            var sTags = _filterService.GetCardTagsForCategory(card.Id, "Site Requirement");
+                            unkReasons.Add($"Unknown-Opponent Keying unmatched (RegionReq=[{string.Join("; ", rTags)}], SiteReq=[{string.Join("; ", sTags)}])");
+                        }
+
+                        if (unkReasons.Count > 0)
+                        {
+                            blockedEntries.Add(("11. Creatures", label, string.Join("; ", unkReasons)));
+                        }
+                        else
+                        {
+                            bool hasRegionKey = _filterService.GetCardTagsForCategory(card.Id, "Region Requirement")
+                                .Any(req => allRegionNames.Contains(req.Trim()) || allRegionTypes.Contains(req.Trim()));
+                            bool hasSiteKey = _filterService.GetCardTagsForCategory(card.Id, "Site Requirement")
+                                .Any(req => MatchesAnySiteRequirement(allSitesInWorld, req, _filterService));
+                            if (!hasRegionKey && !hasSiteKey)
+                            {
+                                targetDeckOnlyWarnings.Add(("11. Creatures", label, "Keyable in Unknown Opponent mode, but 0 Region/Site Requirements match active-set Sites/Regions in Target Current Deck mode"));
+                            }
+                        }
+                        continue;
+                    }
+
+                    if (CardFilterService.EqualsWithDiacriticFallback(card.Name, "Doors of Night") ||
+                        CardFilterService.EqualsWithDiacriticFallback(card.Name, "Twilight"))
+                    {
+                        continue;
+                    }
+
+                    if (IsEligibleBaseHazardEvent(card))
+                    {
+                        var unkReasons = new List<string>();
+                        var roles = _filterService.GetCardTagsForCategory(card.Id, "Role");
+                        if (roles.Count == 0)
+                        {
+                            unkReasons.Add("Missing 'Role' tag (excluded from Role filter)");
+                        }
+                        var envReqs = _filterService.GetCardTagsForCategory(card.Id, "Environment Requirement");
+                        if (envReqs.Count > 0)
+                        {
+                            bool envOk = envReqs.Any(req =>
+                                (CardFilterService.EqualsWithDiacriticFallback(req, "Doors of Night") && hasDoorsOfNight) ||
+                                (CardFilterService.EqualsWithDiacriticFallback(req, "Gates of Morning") && hasGatesOfMorning));
+                            if (!envOk) unkReasons.Add($"Environment Requirement unmatched ({string.Join("; ", envReqs)})");
+                        }
+                        if (!PassesUnknownOpponentKeying(card, allCheckedTerrains, allCheckedHolds, catalogRegionTypesByName, catalogSiteHoldByName))
+                        {
+                            unkReasons.Add("Unknown-Opponent Keying unmatched");
+                        }
+                        if (!SatisfiesExistingPrerequisites(card, allHeroHazardCards))
+                        {
+                            var pTags = _filterService.GetCardTagsForCategory(card.Id, "Prerequisite");
+                            unkReasons.Add($"Prerequisite missing from Hazard cards ({string.Join(" | ", pTags)})");
+                        }
+                        var speciesTags = _filterService.GetCardTagsForCategory(card.Id, "Target Species");
+                        if (speciesTags.Count > 0)
+                        {
+                            bool isCombatEsc = HasRoleTag(card, "Combat");
+                            bool unkSpeciesOk = speciesTags.Any(tag =>
+                            {
+                                if (CardFilterService.TryParsePredicate(tag, out _, out _, out _)) return true;
+                                bool isHeroRace = HeroTargetSpecies.Any(hr => CardFilterService.EqualsWithDiacriticFallback(tag, hr));
+                                if (!isHeroRace || isCombatEsc)
+                                {
+                                    return worldCreatureSpecies.Any(cs => CardFilterService.EqualsWithDiacriticFallback(cs, tag));
+                                }
+                                return true;
+                            });
+                            if (!unkSpeciesOk)
+                            {
+                                unkReasons.Add($"Target Species unmatched by active-set creatures ({string.Join("; ", speciesTags)})");
+                            }
+                        }
+
+                        if (unkReasons.Count > 0)
+                        {
+                            blockedEntries.Add(("12. Hazard Events", label, string.Join("; ", unkReasons)));
+                        }
+                        else
+                        {
+                            var targetReasons = new List<string>();
+                            if (!MatchesTargetDeckRegionOrSite(card, allRegionNames, allRegionTypes, allSitesInWorld))
+                            {
+                                targetReasons.Add("Region/Site Requirement unmatched in active sets");
+                            }
+                            var itemTags = _filterService.GetCardTagsForCategory(card.Id, "Target Item");
+                            if (itemTags.Count > 0 && !itemTags.Any(t =>
+                                (CardFilterService.EqualsWithDiacriticFallback(t, "Ring") && hasAnyRing) ||
+                                (CardFilterService.EqualsWithDiacriticFallback(t, "Palantír") && hasAnyPalantir)))
+                            {
+                                targetReasons.Add($"Target Item unmatched ({string.Join("; ", itemTags)})");
+                            }
+                            if (speciesTags.Count > 0)
+                            {
+                                bool isCombatEsc = HasRoleTag(card, "Combat");
+                                bool tgtSpeciesOk = speciesTags.Any(tag =>
+                                {
+                                    if (CardFilterService.TryParsePredicate(tag, out _, out _, out _))
+                                    {
+                                        return allCharsInWorld.Any(ch => CardFilterService.MatchesPredicate(ch, tag, _filterService));
+                                    }
+                                    bool isHeroRace = HeroTargetSpecies.Any(hr => CardFilterService.EqualsWithDiacriticFallback(tag, hr));
+                                    if (!isHeroRace || isCombatEsc)
+                                    {
+                                        return worldCreatureSpecies.Any(cs => CardFilterService.EqualsWithDiacriticFallback(cs, tag)) ||
+                                               worldAutoAttackSpecies.Any(aa => CardFilterService.EqualsWithDiacriticFallback(aa, tag));
+                                    }
+                                    return allCharsInWorld.Any(ch => CardFilterService.MatchesCardnumCriterion(ch, "Race", tag));
+                                });
+                                if (!tgtSpeciesOk)
+                                {
+                                    targetReasons.Add($"Target Species unmatched ({string.Join("; ", speciesTags)})");
+                                }
+                            }
+                            if (!MatchesCharacterRequirement(card, allCharsInWorld))
+                            {
+                                var cReqs = _filterService.GetCardTagsForCategory(card.Id, "Character Requirement");
+                                targetReasons.Add($"Character Requirement unmatched ({string.Join("; ", cReqs)})");
+                            }
+
+                            if (targetReasons.Count > 0)
+                            {
+                                targetDeckOnlyWarnings.Add(("12. Hazard Events", label, string.Join("; ", targetReasons)));
+                            }
+                        }
+                        continue;
+                    }
+
+                    blockedEntries.Add(("Unassigned (Hazard)", label, "Not claimed by any Workbench step"));
+                    continue;
+                }
+
+                blockedEntries.Add(("Unassigned (Other)", label, $"Unhandled Primary='{card.Primary}'"));
+            }
+
+            var sb = new StringBuilder();
+            string setNames = activeSets.Count > 0 ? string.Join(", ", activeSets.OrderBy(s => s, StringComparer.OrdinalIgnoreCase)) : "All Sets";
+            sb.AppendLine("================================================================================");
+            sb.AppendLine("WORKBENCH ELIGIBILITY AUDIT REPORT");
+            sb.AppendLine("================================================================================");
+            sb.AppendLine($"Active Sets:               {setNames}");
+            sb.AppendLine($"Hero-Playable Titles:      {heroDistinctCards.Count} (Skipped non-Hero titles: {skippedNonHeroCount})");
+            sb.AppendLine($"Undraftable (Blocked):     {blockedEntries.Count}");
+            sb.AppendLine($"Target-Deck Mode Blocks:   {targetDeckOnlyWarnings.Count}");
+            sb.AppendLine($"Cardnum / Tag Notes:       {infoNotes.Count}");
+            sb.AppendLine();
+
+            sb.AppendLine("=== 1. UNDRAFTABLE CARDS (BLOCKED IN WORKBENCH) ===");
+            if (blockedEntries.Count == 0)
+            {
+                sb.AppendLine("  (None — 100% of Hero-playable titles pass Workbench eligibility!)");
+            }
+            else
+            {
+                foreach (var grp in blockedEntries.GroupBy(b => b.Step))
+                {
+                    sb.AppendLine($"  [{grp.Key}] ({grp.Count()})");
+                    foreach (var (_, cardLabel, reasons) in grp)
+                    {
+                        sb.AppendLine($"    [BLOCKED] {cardLabel} -> {reasons}");
+                    }
+                    sb.AppendLine();
+                }
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("=== 2. HAZARDS BLOCKED ONLY IN 'TAILOR HAZARDS TO CURRENT DECK' MODE ===");
+            if (targetDeckOnlyWarnings.Count == 0)
+            {
+                sb.AppendLine("  (None)");
+            }
+            else
+            {
+                foreach (var grp in targetDeckOnlyWarnings.GroupBy(w => w.Step))
+                {
+                    sb.AppendLine($"  [{grp.Key}] ({grp.Count()})");
+                    foreach (var (_, cardLabel, reasons) in grp)
+                    {
+                        sb.AppendLine($"    [TARGET-DECK ONLY] {cardLabel} -> {reasons}");
+                    }
+                    sb.AppendLine();
+                }
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("=== 3. TAXONOMY & CARDNUM AUDIT SUMMARY (INFORMATIONAL) ===");
+            if (infoNotes.Count == 0)
+            {
+                sb.AppendLine("  (None)");
+            }
+            else
+            {
+                foreach (var grp in infoNotes.GroupBy(n => n.Step))
+                {
+                    sb.AppendLine($"  [{grp.Key}] ({grp.Count()})");
+                    foreach (var (_, cardLabel, note) in grp)
+                    {
+                        sb.AppendLine($"    [NOTE] {cardLabel} -> {note}");
+                    }
+                    sb.AppendLine();
+                }
+            }
+
+            ShowAuditReportDialog(sb.ToString());
+        }
+
+        private void ShowAuditReportDialog(string reportText)
+        {
+            using var dlg = new Form
+            {
+                Text = "Workbench Eligibility Audit Report",
+                ClientSize = new Size(860, 600),
+                MinimumSize = new Size(640, 420),
+                FormBorderStyle = FormBorderStyle.Sizable,
+                StartPosition = FormStartPosition.CenterParent,
+                ShowInTaskbar = false,
+                Font = new Font("Segoe UI", 9.0f)
+            };
+
+            var rtb = new RichTextBox
+            {
+                Dock = DockStyle.Fill,
+                ReadOnly = true,
+                BackColor = Color.White,
+                Font = new Font("Consolas", 9.0f),
+                WordWrap = true,
+                DetectUrls = false
+            };
+
+            var lines = reportText.Split(["\r\n", "\n"], StringSplitOptions.None);
+            using var regularFont = new Font("Consolas", 9.0f, FontStyle.Regular);
+            using var boldFont = new Font("Consolas", 9.0f, FontStyle.Bold);
+            rtb.SuspendLayout();
+            foreach (string line in lines)
+            {
+                Color color = Color.FromArgb(26, 32, 44);
+                Font font = regularFont;
+                if (line.StartsWith("===", StringComparison.Ordinal) || line.StartsWith("WORKBENCH ELIGIBILITY", StringComparison.Ordinal))
+                {
+                    color = Color.FromArgb(26, 54, 93);
+                    font = boldFont;
+                }
+                else if (line.Contains("[BLOCKED]", StringComparison.Ordinal))
+                {
+                    color = Color.Firebrick;
+                    font = boldFont;
+                }
+                else if (line.Contains("[TARGET-DECK ONLY]", StringComparison.Ordinal))
+                {
+                    color = Color.FromArgb(180, 83, 9);
+                    font = boldFont;
+                }
+                else if (line.Contains("[NOTE]", StringComparison.Ordinal))
+                {
+                    color = Color.FromArgb(74, 85, 104);
+                }
+
+                rtb.SelectionStart = rtb.TextLength;
+                rtb.SelectionLength = 0;
+                rtb.SelectionColor = color;
+                rtb.SelectionFont = font;
+                rtb.AppendText(line + Environment.NewLine);
+            }
+            rtb.SelectionStart = 0;
+            rtb.ScrollToCaret();
+            rtb.ResumeLayout();
+
+            var pnlHost = new Panel
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(12, 12, 12, 6)
+            };
+            pnlHost.Controls.Add(rtb);
+
+            var pnlBottom = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 46
+            };
+
+            var btnCopy = new Button
+            {
+                Text = "Copy Report",
+                Location = new Point(12, 8),
+                Size = new Size(115, 28)
+            };
+            btnCopy.Click += (s, e) =>
+            {
+                Clipboard.SetText(reportText);
+                btnCopy.Text = "Copied!";
+            };
+
+            var btnClose = new Button
+            {
+                Text = "Close",
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                Location = new Point(768, 8),
+                Size = new Size(80, 28),
+                DialogResult = DialogResult.OK
+            };
+
+            pnlBottom.Controls.AddRange([btnCopy, btnClose]);
+            dlg.Controls.AddRange([pnlHost, pnlBottom]);
+            dlg.AcceptButton = btnClose;
+            dlg.CancelButton = btnClose;
+            dlg.ShowDialog(this);
+        }
+
+        #endregion
     }
 
     internal sealed class CharacterRowControls
