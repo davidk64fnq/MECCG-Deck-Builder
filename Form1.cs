@@ -2297,11 +2297,12 @@ namespace MECCG_Deck_Builder
             if (_assemblyWorkbench == null || _assemblyWorkbench.IsDisposed)
             {
                 _assemblyWorkbench = new DeckAssemblyMatrixDialog(
-    _currentDeck,
-    _catalogService,
-    _filterService,
-    () => _currentDeck.IncludedSets,
-    section => RefreshMainDeckUI(section));
+                    _currentDeck,
+                    _catalogService,
+                    _filterService,
+                    () => _currentDeck.IncludedSets,
+                    section => RefreshMainDeckUI(section),
+                    card => PreviewCard(card));
             }
 
             if (_assemblyWorkbench.WindowState == FormWindowState.Minimized)
@@ -2354,6 +2355,56 @@ namespace MECCG_Deck_Builder
                     UpdateTaxonomyView(null);
                 }
             }
+        }
+
+        internal async void PreviewCard(Card card)
+        {
+            if (card == null) return;
+
+            int masterIdx = _masterCards.FindIndex(c => string.Equals(c.Id, card.Id, StringComparison.OrdinalIgnoreCase));
+            if (masterIdx >= 0)
+            {
+                ListBoxMaster.SelectedIndex = -1;
+                ListBoxMaster.SelectedIndex = masterIdx;
+                return;
+            }
+
+            // Card is filtered out of the current Master List: preview image & taxonomy without altering filters
+            _isSyncingListSelection = true;
+            try
+            {
+                ListBoxMaster.ClearSelected();
+                ListBoxPool.ClearSelected();
+                ListBoxResources.ClearSelected();
+                ListBoxHazards.ClearSelected();
+                ListBoxSideboard.ClearSelected();
+                ListBoxSites.ClearSelected();
+            }
+            finally
+            {
+                _isSyncingListSelection = false;
+            }
+
+            _inspectedCard = card;
+            UpdateTaxonomyView(card);
+            PopulateAssignTagsForCategory();
+
+            string imageUrl = $"https://cardnum.net/img/cards/{card.Set}/{card.ImageName}";
+
+            _imageLoadCts?.Cancel();
+            _imageLoadCts?.Dispose();
+            _imageLoadCts = new CancellationTokenSource();
+            var token = _imageLoadCts.Token;
+
+            try
+            {
+                var bitmap = await _cardImageCache.GetOrCreateAsync(imageUrl, card.Set, card.ImageName, token);
+                if (!token.IsCancellationRequested && bitmap != null)
+                {
+                    PictureBoxCardImage.Image = bitmap;
+                }
+            }
+            catch (OperationCanceledException) { }
         }
 
         private void NotifyWorkbenchCatalogChanged()

@@ -15,6 +15,7 @@ namespace MECCG_Deck_Builder
         private readonly CardFilterService _filterService;
         private readonly Func<ISet<string>> _getActiveSets;
         private readonly Action<DeckSectionType?> _notifyDeckCallback;
+        private readonly Action<Card> _previewCardCallback;
 
         // Whole-workbench session snapshot
         private sealed record DeckSnapshot(
@@ -60,13 +61,15 @@ namespace MECCG_Deck_Builder
         private ComboBox _cmbDraftVariety;
         private CheckBox _chkTailorHazardsToCurrentDeck;
 
-        // --- TAB 2: REGIONS & SITES ---
+        // --- TAB 2: ENV, REGIONS & SITES ---
         private ComboBox _cmbSeedRegion;
         private NumericUpDown _numRegionCount;
         private NumericUpDown _numMaxSiteCount;
         private CheckBox _chkRequireHavenInRegionGroup;
         private CheckedListBox _clbRegionTypes;
         private CheckedListBox _clbSiteTypes;
+        private DataGridView _dgvEnvModifiers;
+        private bool _isUpdatingEnvModifiers;
         private RichTextBox _rtbTheaterStatus;
         private bool _isUpdatingSeedDropdown;
 
@@ -227,13 +230,15 @@ namespace MECCG_Deck_Builder
             CardCatalogService catalog,
             CardFilterService filterService,
             Func<ISet<string>> getActiveSets,
-            Action<DeckSectionType?> notifyDeckChanged)
+            Action<DeckSectionType?> notifyDeckChanged,
+            Action<Card> previewCard = null)
         {
             _deck = deck ?? throw new ArgumentNullException(nameof(deck));
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _filterService = filterService ?? throw new ArgumentNullException(nameof(filterService));
             _getActiveSets = getActiveSets ?? (() => new HashSet<string>());
             _notifyDeckCallback = notifyDeckChanged ?? (_ => { });
+            _previewCardCallback = previewCard;
 
             Text = "Modular Deck Assembly Workbench";
             ClientSize = new Size(1056, 676);
@@ -289,7 +294,7 @@ namespace MECCG_Deck_Builder
             var navEntries = new (string Key, string Label, Panel Page)[]
             {
                 ("General Settings", "General Settings", tabGeneral),
-                ("Regions & Sites", "1. Regions & Sites", tabTheater),
+                ("Regions & Sites", "1. Env, Regions & Sites", tabTheater),
                 ("Starting Company", "2. Starting Company", tabStarter),
                 ("Wizards & Recruits", "3. Wizards & Recruits", tabRecruits),
                 ("Factions", "4. Factions", tabFactions),
@@ -394,6 +399,7 @@ namespace MECCG_Deck_Builder
             if (IsDisposed) return;
 
             PopulateSeedRegionDropdown();
+            PopulateEnvModifiersGrid();
             UpdateCharacterMinimumsAvailabilityCounts();
             UpdateResourcePoolAvailabilityCounts();
             PopulateItemRolesChecklist();
@@ -759,7 +765,10 @@ namespace MECCG_Deck_Builder
                 }
 
                 bool hasAlert = info.StatusControl.Text.Contains('⚠');
-                btn.Text = hasAlert ? $"{i + 1}. {key}  ⚠" : $"{i + 1}. {key}";
+                string navLabel = string.Equals(key, "Regions & Sites", StringComparison.OrdinalIgnoreCase)
+                    ? "Env, Regions & Sites"
+                    : key;
+                btn.Text = hasAlert ? $"{i + 1}. {navLabel}  ⚠" : $"{i + 1}. {navLabel}";
             }
 
             foreach (var (key, btn) in _navButtons)
@@ -1191,6 +1200,7 @@ namespace MECCG_Deck_Builder
                 RequireHavenInRegionGroup = _chkRequireHavenInRegionGroup.Checked,
                 SelectedRegionTypes = [.. _clbRegionTypes.CheckedItems.Cast<string>()],
                 SelectedSiteTypes = [.. _clbSiteTypes.CheckedItems.Cast<string>()],
+                EnvModifierCounts = ExportEnvModifierCounts(),
 
                 StarterRows = [.. _starterRows.Select(r => new CharacterRowSettings
                 {
@@ -1344,6 +1354,7 @@ namespace MECCG_Deck_Builder
             SetCheckedItems(_clbSiteTypes, config.SelectedSiteTypes);
             PopulateSeedRegionDropdown(config.SeedRegion);
             UpdateSeedTooltip();
+            PopulateEnvModifiersGrid(config.EnvModifierCounts);
 
             foreach (var row in _starterRows) row.Clear();
             if (config.StarterRows != null)
@@ -1514,6 +1525,7 @@ namespace MECCG_Deck_Builder
             _numHazTwilight.Value = Math.Clamp(config.HazardTwilightCount, (int)_numHazTwilight.Minimum, (int)_numHazTwilight.Maximum);
             _numSideHazTwilight.Value = Math.Clamp(config.SideboardHazardTwilightCount, (int)_numSideHazTwilight.Minimum, (int)_numSideHazTwilight.Maximum);
             _numSideboardHazardEvents.Value = Math.Clamp(config.SideboardHazardEventCount, (int)_numSideboardHazardEvents.Minimum, (int)_numSideboardHazardEvents.Maximum);
+            UpdateEnvModifierRowStates();
 
             PopulateHazardEventRolesChecklist(
                 new HashSet<string>(config.ExcludedHazardEventRoles ?? [], StringComparer.OrdinalIgnoreCase),
@@ -1619,7 +1631,10 @@ namespace MECCG_Deck_Builder
             int sidePalCards = (int)_numSidePalantiri.Value + (int)_numSideAllowPalantirUse.Value;
             int resQuests = (int)_numResourceQuests.Value;
             int sideQuests = (int)_numSideboardQuests.Value;
-            int resEnvEvents = (int)_numResGatesOfMorning.Value + (int)_numResTwilight.Value;
+            UpdateEnvModifierRowStates();
+            var (envModRes, envModHaz, envModSide) = GetActiveEnvModifierTotals();
+
+            int resEnvEvents = (int)_numResGatesOfMorning.Value + (int)_numResTwilight.Value + envModRes;
             int sideEnvEvents = (int)_numSideGatesOfMorning.Value + (int)_numSideTwilight.Value;
             int sideAutoEvents = (int)_numSideboardResourceEvents.Value;
             int hazNazgul = (int)_numHazNazgul.Value;
@@ -1634,9 +1649,12 @@ namespace MECCG_Deck_Builder
             int hazCreaturesTotal = hazNazgul + hazNazSup + hazStdCr + hazDualCr;
             int sideCreatures = sideNazgul + sideNazSup + sideStdCr + sideDualCr;
 
+            int gomTotal = (int)_numResGatesOfMorning.Value + (int)_numSideGatesOfMorning.Value;
+            int resTwiTotal = (int)_numResTwilight.Value + (int)_numSideTwilight.Value;
             int hazDonTotal = (int)_numHazDoorsOfNight.Value + (int)_numSideDoorsOfNight.Value;
             int hazTwiTotal = (int)_numHazTwilight.Value + (int)_numSideHazTwilight.Value;
-            int hazEventsEnv = (int)_numHazDoorsOfNight.Value + (int)_numHazTwilight.Value;
+            int combinedTwiTotal = resTwiTotal + hazTwiTotal;
+            int hazEventsEnv = (int)_numHazDoorsOfNight.Value + (int)_numHazTwilight.Value + envModHaz;
             int hazEventsSide = (int)_numSideDoorsOfNight.Value + (int)_numSideHazTwilight.Value + (int)_numSideboardHazardEvents.Value;
             int totalConfiguredHaz = hazCreaturesTotal + hazEventsEnv;
             int hazAutoTarget = Math.Max(0, (int)_numPlayDeckSize.Value - totalConfiguredHaz);
@@ -1693,10 +1711,28 @@ namespace MECCG_Deck_Builder
                     Color.Firebrick,
                     FontStyle.Bold);
             }
+            else if (gomTotal > 3)
+            {
+                hasTheaterError = true;
+                SetRichPlainStatus(_rtbTheaterStatus, "⚠ Gates of Morning is non-unique: combined Resources + Sideboard count cannot exceed 3.", Color.Firebrick, FontStyle.Bold);
+            }
+            else if (hazDonTotal > 3)
+            {
+                hasTheaterError = true;
+                SetRichPlainStatus(_rtbTheaterStatus, "⚠ Doors of Night is non-unique: combined Hazards + Sideboard count cannot exceed 3.", Color.Firebrick, FontStyle.Bold);
+            }
+            else if (combinedTwiTotal > 3)
+            {
+                hasTheaterError = true;
+                SetRichPlainStatus(_rtbTheaterStatus, $"⚠ Twilight is non-unique: combined Resources + Hazards + Sideboard count ({combinedTwiTotal}) cannot exceed 3.", Color.Firebrick, FontStyle.Bold);
+            }
             else if (_rtbTheaterStatus.ForeColor == Color.Firebrick &&
                      (_rtbTheaterStatus.Text.StartsWith("⚠ At least one Region Terrain", StringComparison.Ordinal) ||
                       _rtbTheaterStatus.Text.StartsWith("⚠ Seed Region '", StringComparison.Ordinal) ||
-                      _rtbTheaterStatus.Text.StartsWith("⚠ 'Region group must contain a haven'", StringComparison.Ordinal)))
+                      _rtbTheaterStatus.Text.StartsWith("⚠ 'Region group must contain a haven'", StringComparison.Ordinal) ||
+                      _rtbTheaterStatus.Text.StartsWith("⚠ Gates of Morning", StringComparison.Ordinal) ||
+                      _rtbTheaterStatus.Text.StartsWith("⚠ Doors of Night", StringComparison.Ordinal) ||
+                      _rtbTheaterStatus.Text.StartsWith("⚠ Twilight", StringComparison.Ordinal)))
             {
                 SetRichPlainStatus(_rtbTheaterStatus, TheaterIdleStatusText, idleColor, FontStyle.Italic);
             }
@@ -2104,7 +2140,7 @@ namespace MECCG_Deck_Builder
 
             // --- Shared Play Deck & Sideboard Budget Validation (Tabs 5-13) ---
             int totalConfiguredRes = companionCount + wizInRes + resFactions + resFactionSupport + resAllies + resItems + resRingCards + resPalCards + resQuests + resEnvEvents;
-            int totalConfiguredSide = totalSideboardChars + sideFactions + sideFactionSupport + sideAllies + sideItems + sideRingCards + sidePalCards + sideQuests + sideEnvEvents + sideAutoEvents + sideCreatures + hazEventsSide;
+            int totalConfiguredSide = totalSideboardChars + sideFactions + sideFactionSupport + sideAllies + sideItems + sideRingCards + sidePalCards + sideQuests + sideEnvEvents + sideAutoEvents + sideCreatures + hazEventsSide + envModSide;
 
             string resBreakdown = FormatNonZeroBreakdown(
                 (companionCount + wizInRes, "character", "characters"),
@@ -2115,7 +2151,7 @@ namespace MECCG_Deck_Builder
                 (resRingCards, "ring card", "ring cards"),
                 (resPalCards, "palantír card", "palantír cards"),
                 (resQuests, "quest", "quests"),
-                (resEnvEvents, "env event", "env events"));
+                (resEnvEvents, "env/modifier", "env/modifiers"));
             string resCardWord = totalConfiguredRes == 1 ? "card" : "cards";
             string resVerb = totalConfiguredRes == 1 ? "exceeds" : "exceed";
             string resOverMsg =
@@ -2131,7 +2167,7 @@ namespace MECCG_Deck_Builder
                 (sideRingCards, "ring card", "ring cards"),
                 (sidePalCards, "palantír card", "palantír cards"),
                 (sideQuests, "quest", "quests"),
-                (sideEnvEvents + sideAutoEvents + hazEventsSide, "event", "events"),
+                (sideEnvEvents + sideAutoEvents + hazEventsSide + envModSide, "event", "events"),
                 (sideCreatures, "creature/Nazgûl", "creatures/Nazgûl"));
             string sideTotalCardWord = totalConfiguredSide == 1 ? "card" : "cards";
             string sideTotalVerb = totalConfiguredSide == 1 ? "exceeds" : "exceed";
@@ -2311,41 +2347,53 @@ namespace MECCG_Deck_Builder
             }
 
             // --- Tab 11 (Resource Events) ---
-            int gomTotal = (int)_numResGatesOfMorning.Value + (int)_numSideGatesOfMorning.Value;
-            int twiTotal = (int)_numResTwilight.Value + (int)_numSideTwilight.Value;
-            int combinedTwiTotal = twiTotal + hazTwiTotal;
             bool needsAutoEvents = totalConfiguredRes < playDeckLimit || sideAutoEvents > 0;
 
-            if (gomTotal > 3)
+            if (!hasTheaterError && totalConfiguredRes > playDeckLimit && resEnvEvents > 0)
             {
-                hasResourceEventsError = true;
-                SetRichPlainStatus(_rtbResourceEventsStatus, "⚠ Gates of Morning is non-unique: combined Resources + Sideboard count cannot exceed 3.", Color.Firebrick, FontStyle.Bold);
+                hasTheaterError = true;
+                SetRichPlainStatus(_rtbTheaterStatus, resOverMsg, Color.Firebrick, FontStyle.Bold);
             }
-            else if (twiTotal > 3)
+            else if (!hasTheaterError && totalConfiguredHaz > playDeckLimit && hazEventsEnv > 0)
             {
-                hasResourceEventsError = true;
-                SetRichPlainStatus(_rtbResourceEventsStatus, "⚠ Twilight is non-unique: combined Resources + Sideboard count cannot exceed 3.", Color.Firebrick, FontStyle.Bold);
+                hasTheaterError = true;
+                string hazEnvBreakdown = FormatNonZeroBreakdown(
+                    (hazCreaturesTotal, "creature/Nazgûl", "creatures/Nazgûl"),
+                    (hazEventsEnv, "env/modifier", "env/modifiers"));
+                string hazTotalCardWord = totalConfiguredHaz == 1 ? "card" : "cards";
+                string hazTotalVerb = totalConfiguredHaz == 1 ? "exceeds" : "exceed";
+                SetRichPlainStatus(
+                    _rtbTheaterStatus,
+                    $"⚠ Configured Hazards {hazTotalCardWord} ({hazEnvBreakdown}) {hazTotalVerb} Play Deck Size ({playDeckLimit}).\n" +
+                    "Reduce Hazard counts or increase Play Deck Size on General Settings.",
+                    Color.Firebrick,
+                    FontStyle.Bold);
             }
-            else if (needsAutoEvents && HasAnyGridRows(_dgvResourceEventRoles) && GetCheckedGridTags(_dgvResourceEventRoles).Count == 0)
+            else if (!hasTheaterError && totalConfiguredSide > sideboardLimit && (sideEnvEvents + (int)_numSideDoorsOfNight.Value + (int)_numSideHazTwilight.Value + envModSide) > 0)
+            {
+                hasTheaterError = true;
+                SetRichPlainStatus(_rtbTheaterStatus, sideOverMsg, Color.Firebrick, FontStyle.Bold);
+            }
+            else if (!hasTheaterError && _rtbTheaterStatus.ForeColor == Color.Firebrick &&
+                     (_rtbTheaterStatus.Text.StartsWith("⚠ Configured Resources", StringComparison.Ordinal) ||
+                      _rtbTheaterStatus.Text.StartsWith("⚠ Configured Hazards", StringComparison.Ordinal) ||
+                      _rtbTheaterStatus.Text.StartsWith("⚠ Configured Sideboard", StringComparison.Ordinal)))
+            {
+                SetRichPlainStatus(_rtbTheaterStatus, TheaterIdleStatusText, idleColor, FontStyle.Italic);
+            }
+
+            if (needsAutoEvents && HasAnyGridRows(_dgvResourceEventRoles) && GetCheckedGridTags(_dgvResourceEventRoles).Count == 0)
             {
                 hasResourceEventsError = true;
                 SetRichPlainStatus(_rtbResourceEventsStatus, "⚠ At least one Role must be checked under Role to auto-fill Resource Events.", Color.Firebrick, FontStyle.Bold);
             }
-            else if (totalConfiguredRes > playDeckLimit && resEnvEvents > 0)
-            {
-                hasResourceEventsError = true;
-                SetRichPlainStatus(_rtbResourceEventsStatus, resOverMsg, Color.Firebrick, FontStyle.Bold);
-            }
-            else if (totalConfiguredSide > sideboardLimit && (sideEnvEvents + sideAutoEvents) > 0)
+            else if (totalConfiguredSide > sideboardLimit && sideAutoEvents > 0)
             {
                 hasResourceEventsError = true;
                 SetRichPlainStatus(_rtbResourceEventsStatus, sideOverMsg, Color.Firebrick, FontStyle.Bold);
             }
             else if ((_rtbResourceEventsStatus.ForeColor == Color.Firebrick &&
-                      (_rtbResourceEventsStatus.Text.StartsWith("⚠ Gates of Morning", StringComparison.Ordinal) ||
-                       _rtbResourceEventsStatus.Text.StartsWith("⚠ Twilight", StringComparison.Ordinal) ||
-                       _rtbResourceEventsStatus.Text.StartsWith("⚠ At least one Role", StringComparison.Ordinal) ||
-                       _rtbResourceEventsStatus.Text.StartsWith("⚠ Configured Resources", StringComparison.Ordinal) ||
+                      (_rtbResourceEventsStatus.Text.StartsWith("⚠ At least one Role", StringComparison.Ordinal) ||
                        _rtbResourceEventsStatus.Text.StartsWith("⚠ Configured Sideboard", StringComparison.Ordinal))) ||
                      (_deck.Resources.All(c => !IsGeneralResourceEvent(c)) &&
                       _deck.Sideboard.All(c => !IsGeneralResourceEvent(c)) &&
@@ -2424,17 +2472,7 @@ namespace MECCG_Deck_Builder
             }
 
             // --- Tab 13 (Hazard Events) ---
-            if (hazDonTotal > 3)
-            {
-                hasHazardEventsError = true;
-                SetRichPlainStatus(_rtbHazardEventsStatus, "⚠ Doors of Night is non-unique: combined Hazards + Sideboard count cannot exceed 3.", Color.Firebrick, FontStyle.Bold);
-            }
-            else if (combinedTwiTotal > 3)
-            {
-                hasHazardEventsError = true;
-                SetRichPlainStatus(_rtbHazardEventsStatus, $"⚠ Twilight is non-unique: combined Resources + Hazards + Sideboard count ({combinedTwiTotal}) cannot exceed 3.", Color.Firebrick, FontStyle.Bold);
-            }
-            else if ((hazAutoTarget > 0 || sideHazAuto > 0) && HasAnyGridRows(_dgvHazardEventRoles) && GetCheckedGridTags(_dgvHazardEventRoles).Count == 0)
+            if ((hazAutoTarget > 0 || sideHazAuto > 0) && HasAnyGridRows(_dgvHazardEventRoles) && GetCheckedGridTags(_dgvHazardEventRoles).Count == 0)
             {
                 hasHazardEventsError = true;
                 SetRichPlainStatus(_rtbHazardEventsStatus, "⚠ At least one Role must be checked under Role to auto-fill Hazard Events.", Color.Firebrick, FontStyle.Bold);
@@ -2446,32 +2484,14 @@ namespace MECCG_Deck_Builder
                 hasHazardEventsError = true;
                 SetRichPlainStatus(_rtbHazardEventsStatus, "⚠ At least one Region Terrain or Site Hold must be checked under Keying Filters (or enable Tailor Hazards to current deck).", Color.Firebrick, FontStyle.Bold);
             }
-            else if (totalConfiguredHaz > playDeckLimit && hazEventsEnv > 0)
-            {
-                hasHazardEventsError = true;
-                string hazEnvBreakdown = FormatNonZeroBreakdown(
-                    (hazCreaturesTotal, "creature/Nazgûl", "creatures/Nazgûl"),
-                    (hazEventsEnv, "env event", "env events"));
-                string hazTotalCardWord = totalConfiguredHaz == 1 ? "card" : "cards";
-                string hazTotalVerb = totalConfiguredHaz == 1 ? "exceeds" : "exceed";
-                SetRichPlainStatus(
-                    _rtbHazardEventsStatus,
-                    $"⚠ Configured Hazards {hazTotalCardWord} ({hazEnvBreakdown}) {hazTotalVerb} Play Deck Size ({playDeckLimit}).\n" +
-                    "Reduce Hazard counts or increase Play Deck Size on General Settings.",
-                    Color.Firebrick,
-                    FontStyle.Bold);
-            }
-            else if (totalConfiguredSide > sideboardLimit && hazEventsSide > 0)
+            else if (totalConfiguredSide > sideboardLimit && sideHazAuto > 0)
             {
                 hasHazardEventsError = true;
                 SetRichPlainStatus(_rtbHazardEventsStatus, sideOverMsg, Color.Firebrick, FontStyle.Bold);
             }
             else if ((_rtbHazardEventsStatus.ForeColor == Color.Firebrick &&
-                      (_rtbHazardEventsStatus.Text.StartsWith("⚠ Doors of Night", StringComparison.Ordinal) ||
-                       _rtbHazardEventsStatus.Text.StartsWith("⚠ Twilight", StringComparison.Ordinal) ||
-                       _rtbHazardEventsStatus.Text.StartsWith("⚠ At least one Role", StringComparison.Ordinal) ||
+                      (_rtbHazardEventsStatus.Text.StartsWith("⚠ At least one Role", StringComparison.Ordinal) ||
                        _rtbHazardEventsStatus.Text.StartsWith("⚠ At least one Region Terrain", StringComparison.Ordinal) ||
-                       _rtbHazardEventsStatus.Text.StartsWith("⚠ Configured Hazards", StringComparison.Ordinal) ||
                        _rtbHazardEventsStatus.Text.StartsWith("⚠ Configured Sideboard", StringComparison.Ordinal))) ||
                      (_deck.Hazards.All(c => !IsGeneralHazardEvent(c)) &&
                       _deck.Sideboard.All(c => !IsGeneralHazardEvent(c)) &&

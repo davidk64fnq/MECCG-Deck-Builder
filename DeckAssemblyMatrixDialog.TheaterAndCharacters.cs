@@ -16,7 +16,7 @@ namespace MECCG_Deck_Builder
             "Starting characters prioritize: 1) drafted region group (including local havens), 2) any matching character.";
 
         private const string TheaterIdleStatusText =
-            "Configure seed region, region/site counts, and terrain/hold filters, then click Run Pipeline on General Settings.";
+            "Configure seed region, region/site counts, terrain/hold filters, and Environment anchors/modifiers, then click Run Pipeline on General Settings.";
 
         private Panel BuildRegionsAndSitesPage()
         {
@@ -25,11 +25,11 @@ namespace MECCG_Deck_Builder
             var grpDraftOpts = new GroupBox
             {
                 Text = "Drafting Guidelines",
-                Location = new Point(16, 16),
-                Size = new Size(415, 235)
+                Location = new Point(16, 12),
+                Size = new Size(415, 218)
             };
 
-            var lblSeed = new Label { Text = "Seed Region:", Location = new Point(12, 27), Size = new Size(134, 20) };
+            var lblSeed = new Label { Text = "Seed Region:", Location = new Point(12, 25), Size = new Size(134, 20) };
             _toolTip.SetToolTip(
                 lblSeed,
                 "The starting region from which the connected region group\n" +
@@ -37,7 +37,7 @@ namespace MECCG_Deck_Builder
 
             _cmbSeedRegion = new ComboBox
             {
-                Location = new Point(150, 24),
+                Location = new Point(150, 22),
                 Size = new Size(252, 23),
                 DropDownStyle = ComboBoxStyle.DropDownList
             };
@@ -49,10 +49,10 @@ namespace MECCG_Deck_Builder
                 ValidateWorkbenchReadiness();
             };
 
-            var lblRegCount = new Label { Text = "Region Count:", Location = new Point(12, 59), Size = new Size(134, 20) };
+            var lblRegCount = new Label { Text = "Region Count:", Location = new Point(12, 55), Size = new Size(134, 20) };
             _numRegionCount = new NumericUpDown
             {
-                Location = new Point(150, 56),
+                Location = new Point(150, 52),
                 Size = new Size(60, 23),
                 Minimum = 4,
                 Maximum = 12,
@@ -65,10 +65,10 @@ namespace MECCG_Deck_Builder
             _toolTip.SetToolTip(lblRegCount, regCountTip);
             _toolTip.SetToolTip(_numRegionCount, regCountTip);
 
-            var lblMaxSites = new Label { Text = "Max Sites:", Location = new Point(12, 91), Size = new Size(134, 20) };
+            var lblMaxSites = new Label { Text = "Max Sites:", Location = new Point(12, 85), Size = new Size(134, 20) };
             _numMaxSiteCount = new NumericUpDown
             {
-                Location = new Point(150, 88),
+                Location = new Point(150, 82),
                 Size = new Size(60, 23),
                 Minimum = 1,
                 Maximum = 50,
@@ -83,7 +83,7 @@ namespace MECCG_Deck_Builder
             _chkRequireHavenInRegionGroup = new CheckBox
             {
                 Text = "Region group must contain a haven",
-                Location = new Point(12, 120),
+                Location = new Point(12, 111),
                 Size = new Size(390, 22),
                 Checked = false
             };
@@ -96,8 +96,8 @@ namespace MECCG_Deck_Builder
 
             var lblTheaterRulesNote = new Label
             {
-                Location = new Point(12, 148),
-                Size = new Size(390, 74),
+                Location = new Point(12, 138),
+                Size = new Size(390, 70),
                 ForeColor = Color.DimGray,
                 UseMnemonic = false,
                 Text =
@@ -117,8 +117,8 @@ namespace MECCG_Deck_Builder
             var grpFilters = new GroupBox
             {
                 Text = "Terrain && Hold Classifications (Uncheck to exclude)",
-                Location = new Point(445, 16),
-                Size = new Size(380, 235)
+                Location = new Point(445, 12),
+                Size = new Size(380, 218)
             };
 
             var lblRegTypes = new Label
@@ -130,8 +130,8 @@ namespace MECCG_Deck_Builder
 
             _clbRegionTypes = new CheckedListBox
             {
-                Location = new Point(12, 42),
-                Size = new Size(172, 178),
+                Location = new Point(12, 40),
+                Size = new Size(172, 166),
                 CheckOnClick = true
             };
             _clbRegionTypes.Items.AddRange(["Wilderness", "Border-land", "Free-domain", "Shadow-land", "Dark-domain", "Coastal Sea"]);
@@ -161,8 +161,8 @@ namespace MECCG_Deck_Builder
 
             _clbSiteTypes = new CheckedListBox
             {
-                Location = new Point(196, 42),
-                Size = new Size(172, 178),
+                Location = new Point(196, 40),
+                Size = new Size(172, 166),
                 CheckOnClick = true
             };
             _clbSiteTypes.Items.AddRange(["Free-hold", "Border-hold", "Ruins & Lairs", "Shadow-hold", "Dark-hold"]);
@@ -176,11 +176,458 @@ namespace MECCG_Deck_Builder
 
             grpFilters.Controls.AddRange([lblRegTypes, _clbRegionTypes, lblSiteTypes, _clbSiteTypes]);
 
-            GroupBox grpTheaterStatus;
-            (grpTheaterStatus, _rtbTheaterStatus) = CreateStatusGroupBox(16, 260, 809, 230, TheaterIdleStatusText);
+            // --- Row 2: Environment Anchors & Terrain/Site Modifiers ---
+            var grpEnvAnchors = new GroupBox
+            {
+                Text = "Environment Anchors",
+                Location = new Point(16, 238),
+                Size = new Size(292, 224)
+            };
 
-            tabTheater.Controls.AddRange([grpDraftOpts, grpFilters, grpTheaterStatus]);
+            var lblHdrAnchor = new Label { Text = "Card", Location = new Point(12, 24), Size = new Size(126, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
+            var lblHdrAnchorPlay = new Label { Text = "Play", Location = new Point(142, 24), Size = new Size(60, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
+            var lblHdrAnchorSide = new Label { Text = "Side", Location = new Point(214, 24), Size = new Size(60, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
+
+            NumericUpDown CreateEnvSpinner(int x, int y, string tip)
+            {
+                var nud = CreateItemSpinner(x, y, 0, 3, 0);
+                nud.Size = new Size(58, 23);
+                _toolTip.SetToolTip(nud, tip);
+                return nud;
+            }
+
+            var lblGom = new Label { Text = "Gates of Morning:", Location = new Point(12, 51), Size = new Size(128, 20), UseMnemonic = false };
+            _numResGatesOfMorning = CreateEnvSpinner(142, 48, "Resource Permanent-event (up to 3 total across Resources + Sideboard). Unlocks GoM modifiers.");
+            _numSideGatesOfMorning = CreateEnvSpinner(214, 48, "Sideboard Gates of Morning (up to 3 total across Resources + Sideboard). Unlocks GoM modifiers.");
+
+            var lblDon = new Label { Text = "Doors of Night:", Location = new Point(12, 83), Size = new Size(128, 20), UseMnemonic = false };
+            _numHazDoorsOfNight = CreateEnvSpinner(142, 80, "Hazard Permanent-event (up to 3 total across Hazards + Sideboard). Unlocks DoN modifiers.");
+            _numSideDoorsOfNight = CreateEnvSpinner(214, 80, "Sideboard Doors of Night (up to 3 total across Hazards + Sideboard). Unlocks DoN modifiers.");
+
+            var lblResTwi = new Label { Text = "Twilight (Res):", Location = new Point(12, 115), Size = new Size(130, 20), UseMnemonic = false };
+            _numResTwilight = CreateEnvSpinner(142, 112, "Shares 3-copy limit across Resources, Hazards & Sideboard.");
+            _numSideTwilight = CreateEnvSpinner(214, 112, "Sideboard Twilight counted in Resources (shares 3-copy limit across deck).");
+
+            var lblHazTwi = new Label { Text = "Twilight (Haz):", Location = new Point(12, 147), Size = new Size(130, 20), UseMnemonic = false };
+            _numHazTwilight = CreateEnvSpinner(142, 144, "Shares 3-copy limit across Resources, Hazards & Sideboard.");
+            _numSideHazTwilight = CreateEnvSpinner(214, 144, "Sideboard Twilight counted in Hazards (shares 3-copy limit across deck).");
+
+            var lblEnvAnchorNote = new Label
+            {
+                Location = new Point(12, 176),
+                Size = new Size(268, 40),
+                ForeColor = Color.DimGray,
+                Font = new Font("Segoe UI", 8.0f),
+                UseMnemonic = false,
+                Text = "Twilight shares a 3-copy cap across the deck. Setting GoM/DoN > 0 unlocks the modifiers at right."
+            };
+
+            grpEnvAnchors.Controls.AddRange([
+                lblHdrAnchor, lblHdrAnchorPlay, lblHdrAnchorSide,
+                lblGom, _numResGatesOfMorning, _numSideGatesOfMorning,
+                lblDon, _numHazDoorsOfNight, _numSideDoorsOfNight,
+                lblResTwi, _numResTwilight, _numSideTwilight,
+                lblHazTwi, _numHazTwilight, _numSideHazTwilight,
+                lblEnvAnchorNote
+            ]);
+
+            var grpEnvModifiers = new GroupBox
+            {
+                Text = "Terrain && Site Modifiers (Greyed Out Without Anchor)",
+                Location = new Point(320, 238),
+                Size = new Size(505, 224)
+            };
+
+            _dgvEnvModifiers = new DataGridView
+            {
+                Location = new Point(12, 22),
+                Size = new Size(481, 164),
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                AllowUserToResizeColumns = false,
+                RowHeadersVisible = false,
+                ColumnHeadersVisible = true,
+                ColumnHeadersHeight = 22,
+                ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
+                BackgroundColor = Color.White,
+                BorderStyle = BorderStyle.FixedSingle,
+                GridColor = Color.FromArgb(237, 242, 247),
+                CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
+                EditMode = DataGridViewEditMode.EditOnEnter,
+                MultiSelect = false,
+                SelectionMode = DataGridViewSelectionMode.CellSelect,
+                EnableHeadersVisualStyles = false,
+                ShowCellToolTips = true
+            };
+            _dgvEnvModifiers.RowTemplate.Height = 21;
+            _dgvEnvModifiers.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(242, 245, 249);
+            _dgvEnvModifiers.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(45, 55, 72);
+            _dgvEnvModifiers.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 8.0f, FontStyle.Bold);
+            _dgvEnvModifiers.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(242, 245, 249);
+            _dgvEnvModifiers.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.FromArgb(45, 55, 72);
+            _dgvEnvModifiers.DataError += (s, e) => { e.ThrowException = false; };
+
+            var colModCard = new DataGridViewTextBoxColumn
+            {
+                HeaderText = "Card",
+                ReadOnly = true,
+                Width = 136,
+                Resizable = DataGridViewTriState.False,
+                SortMode = DataGridViewColumnSortMode.NotSortable
+            };
+            var colModEffect = new DataGridViewTextBoxColumn
+            {
+                HeaderText = "Effect",
+                ReadOnly = true,
+                AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+                Resizable = DataGridViewTriState.False,
+                SortMode = DataGridViewColumnSortMode.NotSortable,
+                DefaultCellStyle = new DataGridViewCellStyle { Font = new Font("Segoe UI", 8.0f) },
+                ToolTipText =
+                    "Scope: all = all matching regions/sites, 1 = one chosen region/site\n" +
+                    "Region: f=Free, b=Border, w=Wild, s=Shadow, d=Dark, c=Coastal Sea\n" +
+                    "Site Hold: F=Free, B=Border, R=Ruins & Lairs, S=Shadow, D=Dark\n" +
+                    "Hover any row for full card text."
+            };
+            var colModDeck = new DataGridViewTextBoxColumn
+            {
+                HeaderText = "Deck",
+                ReadOnly = true,
+                Width = 36,
+                Resizable = DataGridViewTriState.False,
+                SortMode = DataGridViewColumnSortMode.NotSortable
+            };
+            var colModReq = new DataGridViewTextBoxColumn
+            {
+                HeaderText = "Req",
+                ReadOnly = true,
+                Width = 74,
+                Resizable = DataGridViewTriState.False,
+                SortMode = DataGridViewColumnSortMode.NotSortable
+            };
+            var colModPlay = new DataGridViewComboBoxColumn
+            {
+                HeaderText = "Play",
+                Width = 40,
+                Resizable = DataGridViewTriState.False,
+                FlatStyle = FlatStyle.Flat,
+                DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton,
+                SortMode = DataGridViewColumnSortMode.NotSortable
+            };
+            colModPlay.Items.AddRange(["0", "1", "2", "3"]);
+            var colModSide = new DataGridViewComboBoxColumn
+            {
+                HeaderText = "Side",
+                Width = 40,
+                Resizable = DataGridViewTriState.False,
+                FlatStyle = FlatStyle.Flat,
+                DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton,
+                SortMode = DataGridViewColumnSortMode.NotSortable
+            };
+            colModSide.Items.AddRange(["0", "1", "2", "3"]);
+
+            _dgvEnvModifiers.Columns.AddRange([colModCard, colModEffect, colModDeck, colModReq, colModPlay, colModSide]);
+            _dgvEnvModifiers.CurrentCellDirtyStateChanged += (s, e) =>
+            {
+                if (_dgvEnvModifiers.IsCurrentCellDirty)
+                {
+                    _dgvEnvModifiers.CommitEdit(DataGridViewDataErrorContexts.Commit);
+                }
+            };
+            _dgvEnvModifiers.CellValueChanged += (s, e) =>
+            {
+                if (_isUpdatingEnvModifiers || e.RowIndex < 0) return;
+                ValidateWorkbenchReadiness();
+            };
+            _dgvEnvModifiers.CellClick += (s, e) =>
+            {
+                if (e.RowIndex < 0 || e.ColumnIndex < 0 || e.ColumnIndex >= 4) return;
+                if (_dgvEnvModifiers.Rows[e.RowIndex].Tag is EnvModifierRowInfo info)
+                {
+                    _previewCardCallback?.Invoke(info.Card);
+                }
+            };
+
+            var lblEnvModNote = new Label
+            {
+                Location = new Point(12, 190),
+                Size = new Size(481, 28),
+                ForeColor = Color.DimGray,
+                Font = new Font("Segoe UI", 8.0f),
+                UseMnemonic = false,
+                Text = "Drafted in Step 1 when anchor > 0 (greyed-out rows are skipped, keeping picks remembered). Remaining copies (to 3) can still auto-fill in Steps 10 & 12."
+            };
+
+            grpEnvModifiers.Controls.AddRange([_dgvEnvModifiers, lblEnvModNote]);
+
+            GroupBox grpTheaterStatus;
+            (grpTheaterStatus, _rtbTheaterStatus) = CreateStatusGroupBox(16, 470, 809, 192, TheaterIdleStatusText);
+
+            tabTheater.Controls.AddRange([grpDraftOpts, grpFilters, grpEnvAnchors, grpEnvModifiers, grpTheaterStatus]);
             return tabTheater;
+        }
+
+        private sealed record EnvModifierRowInfo(Card Card, string RequiresKey);
+
+        private void PopulateEnvModifiersGrid(Dictionary<string, EnvModifierCountSetting> countsOverride = null)
+        {
+            if (_dgvEnvModifiers == null) return;
+
+            var savedCounts = countsOverride ?? ExportEnvModifierCounts();
+            var activeSets = _getActiveSets();
+
+            var modifierCards = _catalog.Cards
+                .Where(c =>
+                    (activeSets.Count == 0 || activeSets.Contains(c.Set)) &&
+                    (string.Equals(c.Primary, "Resource", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(c.Primary, "Hazard", StringComparison.OrdinalIgnoreCase)) &&
+                    IsHeroPlayableAlignment(c.Alignment) &&
+                    (HasSpecialAbility(c, "Terrain: Modify") || HasSpecialAbility(c, "Site: Modify")))
+                .GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(PickHeroPreferredFromGroup)
+                .Where(c => c != null)
+                .OrderBy(c => string.Equals(c.Primary, "Resource", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                .ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase.WithNaturalSort())
+                .ToList();
+
+            _isUpdatingEnvModifiers = true;
+            try
+            {
+                _dgvEnvModifiers.SuspendLayout();
+                _dgvEnvModifiers.Rows.Clear();
+
+                foreach (var card in modifierCards)
+                {
+                    var envTags = _filterService.GetCardTagsForCategory(card.Id, "Environment Requirement");
+                    if (envTags.Count == 0)
+                    {
+                        envTags = _filterService.GetCardTagsForCategory(card.Id, "Environment Stance");
+                    }
+
+                    bool reqGoM = envTags.Any(t => CardFilterService.EqualsWithDiacriticFallback(t, "Gates of Morning"));
+                    bool reqDoN = envTags.Any(t => CardFilterService.EqualsWithDiacriticFallback(t, "Doors of Night"));
+
+                    string reqKey = (reqGoM, reqDoN) switch
+                    {
+                        (true, true) => "GoM / DoN",
+                        (true, false) => "GoM",
+                        (false, true) => "DoN",
+                        _ => "Any"
+                    };
+
+                    string deckLabel = string.Equals(card.Primary, "Resource", StringComparison.OrdinalIgnoreCase) ? "Res" : "Haz";
+                    int playVal = 0;
+                    int sideVal = 0;
+                    if (savedCounts != null && savedCounts.TryGetValue(card.Name, out var s))
+                    {
+                        playVal = Math.Clamp(s.PlayCount, 0, 3);
+                        sideVal = Math.Clamp(s.SideboardCount, 0, 3);
+                    }
+
+                    string effectShorthand = ExtractTerrainSiteEffectShorthand(card.Text);
+                    int rowIdx = _dgvEnvModifiers.Rows.Add(card.Name, effectShorthand, deckLabel, reqKey, playVal.ToString(), sideVal.ToString());
+                    var row = _dgvEnvModifiers.Rows[rowIdx];
+                    row.Tag = new EnvModifierRowInfo(card, reqKey);
+                    string tipText = !string.IsNullOrWhiteSpace(card.Text) ? WrapTooltipText(card.Text, 65) : card.Name;
+                    for (int cIdx = 0; cIdx < row.Cells.Count; cIdx++)
+                    {
+                        row.Cells[cIdx].ToolTipText = tipText;
+                    }
+                }
+
+                _dgvEnvModifiers.ClearSelection();
+                _dgvEnvModifiers.ResumeLayout();
+            }
+            finally
+            {
+                _isUpdatingEnvModifiers = false;
+            }
+
+            UpdateEnvModifierRowStates();
+        }
+
+        private bool IsEnvModifierAnchorActive(string requiresKey)
+        {
+            bool hasGoM = (_numResGatesOfMorning.Value + _numSideGatesOfMorning.Value) > 0;
+            bool hasDoN = (_numHazDoorsOfNight.Value + _numSideDoorsOfNight.Value) > 0;
+
+            return requiresKey switch
+            {
+                "GoM" => hasGoM,
+                "DoN" => hasDoN,
+                "GoM / DoN" => hasGoM || hasDoN,
+                _ => true
+            };
+        }
+
+        private void UpdateEnvModifierRowStates()
+        {
+            if (_dgvEnvModifiers == null || _numResGatesOfMorning == null || _numHazDoorsOfNight == null) return;
+
+            _isUpdatingEnvModifiers = true;
+            try
+            {
+                foreach (DataGridViewRow row in _dgvEnvModifiers.Rows)
+                {
+                    if (row.Tag is not EnvModifierRowInfo info) continue;
+                    bool active = IsEnvModifierAnchorActive(info.RequiresKey);
+
+                    Color fore = active ? Color.FromArgb(26, 32, 44) : Color.FromArgb(160, 174, 192);
+                    Color back = active ? Color.White : Color.FromArgb(245, 247, 250);
+
+                    row.DefaultCellStyle.ForeColor = fore;
+                    row.DefaultCellStyle.BackColor = back;
+                    row.DefaultCellStyle.SelectionForeColor = fore;
+                    row.DefaultCellStyle.SelectionBackColor = active ? Color.FromArgb(235, 242, 250) : back;
+                    row.Cells[4].ReadOnly = !active;
+                    row.Cells[5].ReadOnly = !active;
+                }
+            }
+            finally
+            {
+                _isUpdatingEnvModifiers = false;
+            }
+        }
+
+        private static string ExtractTerrainSiteEffectShorthand(string cardText)
+        {
+            if (string.IsNullOrWhiteSpace(cardText)) return "—";
+
+            static string ToCode(string term)
+            {
+                string t = System.Text.RegularExpressions.Regex
+                    .Replace(term.Trim().ToLowerInvariant(), @"[\u2010-\u2014\s]+", "-");
+                if (t.StartsWith("free-domain") || t.StartsWith("freedomain")) return "f";
+                if (t.StartsWith("border-land") || t.StartsWith("borderland")) return "b";
+                if (t.StartsWith("wilderness")) return "w";
+                if (t.StartsWith("shadow-land") || t.StartsWith("shadowland")) return "s";
+                if (t.StartsWith("dark-domain") || t.StartsWith("darkdomain")) return "d";
+                if (t.StartsWith("coastal-sea") || t.StartsWith("coastalsea")) return "c";
+                if (t.StartsWith("free-hold") || t.StartsWith("freehold")) return "F";
+                if (t.StartsWith("border-hold") || t.StartsWith("borderhold")) return "B";
+                if (t.StartsWith("ruins")) return "R";
+                if (t.StartsWith("shadow-hold") || t.StartsWith("shadowhold")) return "S";
+                if (t.StartsWith("dark-hold") || t.StartsWith("darkhold")) return "D";
+                return term.Trim();
+            }
+
+            const string termPattern =
+                @"(Free[-\u2010-\u2014\s]?domains?|Border[-\u2010-\u2014\s]?lands?|Wilderness(?:es)?|Shadow[-\u2010-\u2014\s]?lands?|Dark[-\u2010-\u2014\s]?domains?|Coastal\s+Seas?|Free[-\u2010-\u2014\s]?holds?|Border[-\u2010-\u2014\s]?holds?|Ruins\s*(?:&|and)\s*Lairs?|Shadow[-\u2010-\u2014\s]?holds?|Dark[-\u2010-\u2014\s]?holds?)";
+            string pattern = $@"{termPattern}(?:\s*[\[\(\{{][^\]\)\}}]*[\]\)\}}])?(?:,?\s+(?:(?:is|are|may\s+be)\s+treated|to\s+treat))?\s*,?\s+(?:as|to|into)\s+(?:an?\s+)?{termPattern}";
+
+            var matches = System.Text.RegularExpressions.Regex.Matches(
+                cardText, pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (matches.Count == 0) return "—";
+
+            int firstStart = matches[0].Index;
+            string prefixSlice = cardText[Math.Max(0, firstStart - 24)..firstStart];
+            string scopePrefix = string.Empty;
+            if (System.Text.RegularExpressions.Regex.IsMatch(prefixSlice, @"\ball\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            {
+                scopePrefix = "all: ";
+            }
+            else if (System.Text.RegularExpressions.Regex.IsMatch(prefixSlice, @"\bone\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            {
+                scopePrefix = "1: ";
+            }
+
+            var sb = new System.Text.StringBuilder(scopePrefix);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            int prevEnd = -1;
+
+            foreach (System.Text.RegularExpressions.Match m in matches)
+            {
+                string entry = $"{ToCode(m.Groups[1].Value)}→{ToCode(m.Groups[2].Value)}";
+                if (!seen.Add(entry)) continue;
+
+                if (prevEnd >= 0)
+                {
+                    string between = cardText[prevEnd..m.Index];
+                    if (between.Contains("Doors of Night", StringComparison.OrdinalIgnoreCase) ||
+                        between.Contains("Gates of Morning", StringComparison.OrdinalIgnoreCase))
+                    {
+                        sb.Append(" | ");
+                    }
+                    else if (System.Text.RegularExpressions.Regex.IsMatch(between, @"\bor\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                    {
+                        sb.Append(" or ");
+                    }
+                    else
+                    {
+                        sb.Append(", ");
+                    }
+                }
+
+                sb.Append(entry);
+                prevEnd = m.Index + m.Length;
+            }
+
+            return sb.Length > scopePrefix.Length ? sb.ToString() : "—";
+        }
+
+        private static string WrapTooltipText(string text, int maxLineLength = 65)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+            var words = text.Replace("\r", " ").Replace("\n", " ")
+                            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var sb = new System.Text.StringBuilder();
+            int lineLen = 0;
+
+            foreach (var w in words)
+            {
+                if (lineLen > 0 && lineLen + 1 + w.Length > maxLineLength)
+                {
+                    sb.AppendLine();
+                    lineLen = 0;
+                }
+                if (lineLen > 0)
+                {
+                    sb.Append(' ');
+                    lineLen++;
+                }
+                sb.Append(w);
+                lineLen += w.Length;
+            }
+
+            return sb.ToString();
+        }
+
+        private Dictionary<string, EnvModifierCountSetting> ExportEnvModifierCounts()
+        {
+            var result = new Dictionary<string, EnvModifierCountSetting>(StringComparer.OrdinalIgnoreCase);
+            if (_dgvEnvModifiers == null) return result;
+
+            foreach (DataGridViewRow row in _dgvEnvModifiers.Rows)
+            {
+                if (row.Tag is not EnvModifierRowInfo info) continue;
+                int playVal = int.TryParse(row.Cells[4].Value?.ToString(), out int p) ? Math.Clamp(p, 0, 3) : 0;
+                int sideVal = int.TryParse(row.Cells[5].Value?.ToString(), out int s) ? Math.Clamp(s, 0, 3) : 0;
+                if (playVal > 0 || sideVal > 0)
+                {
+                    result[info.Card.Name] = new EnvModifierCountSetting { PlayCount = playVal, SideboardCount = sideVal };
+                }
+            }
+
+            return result;
+        }
+
+        private (int ResPlay, int HazPlay, int SideTotal) GetActiveEnvModifierTotals()
+        {
+            int res = 0, haz = 0, side = 0;
+            if (_dgvEnvModifiers == null) return (0, 0, 0);
+
+            foreach (DataGridViewRow row in _dgvEnvModifiers.Rows)
+            {
+                if (row.Tag is not EnvModifierRowInfo info || !IsEnvModifierAnchorActive(info.RequiresKey)) continue;
+                int playVal = int.TryParse(row.Cells[4].Value?.ToString(), out int p) ? Math.Clamp(p, 0, 3) : 0;
+                int sideVal = int.TryParse(row.Cells[5].Value?.ToString(), out int s) ? Math.Clamp(s, 0, 3) : 0;
+                if (string.Equals(info.Card.Primary, "Resource", StringComparison.OrdinalIgnoreCase)) res += playVal;
+                else haz += playVal;
+                side += sideVal;
+            }
+
+            return (res, haz, side);
         }
 
         private Panel BuildStartingCompanyPage()
@@ -1207,6 +1654,108 @@ namespace MECCG_Deck_Builder
 
             _deck.Sites.Clear();
             _deck.Sites.AddRange(draftedSitesAndRegions);
+
+            // Draft Environment Anchors & active Terrain/Site Modifiers directly into Resources/Hazards/Sideboard
+            var usedCountsByName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var c in _deck.Pool.Concat(_deck.Resources).Concat(_deck.Hazards).Concat(_deck.Sideboard))
+            {
+                usedCountsByName[c.Name] = usedCountsByName.GetValueOrDefault(c.Name, 0) + 1;
+            }
+
+            int resCap = Math.Max(0, (int)_numPlayDeckSize.Value - _deck.Resources.Count);
+            int hazCap = Math.Max(0, (int)_numPlayDeckSize.Value - _deck.Hazards.Count);
+            int sideCap = Math.Max(0, (int)_numSideboardSize.Value - _deck.Sideboard.Count);
+
+            List<Card> DraftEnvCopies(Card card, List<Card> targetSection, int requested, ref int cap)
+            {
+                var added = new List<Card>();
+                if (card == null || requested <= 0 || cap <= 0) return added;
+                int max = string.Equals(card.Unique, "Unique", StringComparison.OrdinalIgnoreCase) ? 1 : 3;
+                int cur = usedCountsByName.GetValueOrDefault(card.Name, 0);
+                while (added.Count < requested && cap > 0 && cur < max)
+                {
+                    targetSection.Add(card);
+                    cur++;
+                    usedCountsByName[card.Name] = cur;
+                    added.Add(card);
+                    cap--;
+                }
+                return added;
+            }
+
+            Card gomCard = FindHeroPreferredCard(allCards, activeSets, "Resource", "Gates of Morning");
+            Card donCard = FindHeroPreferredCard(allCards, activeSets, "Hazard", "Doors of Night");
+            Card twilightCard = allCards
+                .Where(c =>
+                    (activeSets.Count == 0 || activeSets.Contains(c.Set)) &&
+                    CardFilterService.EqualsWithDiacriticFallback(c.Name, "Twilight"))
+                .OrderBy(c => string.Equals(c.Alignment, "Neutral", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                .FirstOrDefault();
+
+            var draftedEnvAnchors = new List<Card>();
+            var warnings = new List<string>();
+
+            var dResGom = DraftEnvCopies(gomCard, _deck.Resources, (int)_numResGatesOfMorning.Value, ref resCap);
+            var dSideGom = DraftEnvCopies(gomCard, _deck.Sideboard, (int)_numSideGatesOfMorning.Value, ref sideCap);
+            var dHazDon = DraftEnvCopies(donCard, _deck.Hazards, (int)_numHazDoorsOfNight.Value, ref hazCap);
+            var dSideDon = DraftEnvCopies(donCard, _deck.Sideboard, (int)_numSideDoorsOfNight.Value, ref sideCap);
+            var dResTwi = DraftEnvCopies(twilightCard, _deck.Resources, (int)_numResTwilight.Value, ref resCap);
+            var dSideResTwi = DraftEnvCopies(twilightCard, _deck.Sideboard, (int)_numSideTwilight.Value, ref sideCap);
+            var dHazTwi = DraftEnvCopies(twilightCard, _deck.Hazards, (int)_numHazTwilight.Value, ref hazCap);
+            var dSideHazTwi = DraftEnvCopies(twilightCard, _deck.Sideboard, (int)_numSideHazTwilight.Value, ref sideCap);
+
+            draftedEnvAnchors.AddRange(dResGom);
+            draftedEnvAnchors.AddRange(dSideGom);
+            draftedEnvAnchors.AddRange(dHazDon);
+            draftedEnvAnchors.AddRange(dSideDon);
+            draftedEnvAnchors.AddRange(dResTwi);
+            draftedEnvAnchors.AddRange(dSideResTwi);
+            draftedEnvAnchors.AddRange(dHazTwi);
+            draftedEnvAnchors.AddRange(dSideHazTwi);
+
+            if (dResGom.Count < (int)_numResGatesOfMorning.Value) warnings.Add($"Resources Gates of Morning Shortfall: Drafted {dResGom.Count} of {(int)_numResGatesOfMorning.Value}.");
+            if (dSideGom.Count < (int)_numSideGatesOfMorning.Value) warnings.Add($"Sideboard Gates of Morning Shortfall: Drafted {dSideGom.Count} of {(int)_numSideGatesOfMorning.Value}.");
+            if (dHazDon.Count < (int)_numHazDoorsOfNight.Value) warnings.Add($"Hazards Doors of Night Shortfall: Drafted {dHazDon.Count} of {(int)_numHazDoorsOfNight.Value}.");
+            if (dSideDon.Count < (int)_numSideDoorsOfNight.Value) warnings.Add($"Sideboard Doors of Night Shortfall: Drafted {dSideDon.Count} of {(int)_numSideDoorsOfNight.Value}.");
+            if (dResTwi.Count < (int)_numResTwilight.Value) warnings.Add($"Resources Twilight Shortfall: Drafted {dResTwi.Count} of {(int)_numResTwilight.Value}.");
+            if (dSideResTwi.Count < (int)_numSideTwilight.Value) warnings.Add($"Sideboard Twilight (Res) Shortfall: Drafted {dSideResTwi.Count} of {(int)_numSideTwilight.Value}.");
+            if (dHazTwi.Count < (int)_numHazTwilight.Value) warnings.Add($"Hazards Twilight Shortfall: Drafted {dHazTwi.Count} of {(int)_numHazTwilight.Value}.");
+            if (dSideHazTwi.Count < (int)_numSideHazTwilight.Value) warnings.Add($"Sideboard Twilight (Haz) Shortfall: Drafted {dSideHazTwi.Count} of {(int)_numSideHazTwilight.Value}.");
+
+            var draftedEnvMods = new List<Card>();
+            if (_dgvEnvModifiers != null)
+            {
+                foreach (DataGridViewRow row in _dgvEnvModifiers.Rows)
+                {
+                    if (row.Tag is not EnvModifierRowInfo info || !IsEnvModifierAnchorActive(info.RequiresKey)) continue;
+                    int playReq = int.TryParse(row.Cells[4].Value?.ToString(), out int p) ? Math.Clamp(p, 0, 3) : 0;
+                    int sideReq = int.TryParse(row.Cells[5].Value?.ToString(), out int s) ? Math.Clamp(s, 0, 3) : 0;
+                    bool isRes = string.Equals(info.Card.Primary, "Resource", StringComparison.OrdinalIgnoreCase);
+
+                    if (playReq > 0)
+                    {
+                        var addedPlay = isRes
+                            ? DraftEnvCopies(info.Card, _deck.Resources, playReq, ref resCap)
+                            : DraftEnvCopies(info.Card, _deck.Hazards, playReq, ref hazCap);
+                        draftedEnvMods.AddRange(addedPlay);
+                        if (addedPlay.Count < playReq)
+                        {
+                            warnings.Add($"{(isRes ? "Resources" : "Hazards")} {info.Card.Name} Shortfall: Drafted {addedPlay.Count} of {playReq}.");
+                        }
+                    }
+
+                    if (sideReq > 0)
+                    {
+                        var addedSide = DraftEnvCopies(info.Card, _deck.Sideboard, sideReq, ref sideCap);
+                        draftedEnvMods.AddRange(addedSide);
+                        if (addedSide.Count < sideReq)
+                        {
+                            warnings.Add($"Sideboard {info.Card.Name} Shortfall: Drafted {addedSide.Count} of {sideReq}.");
+                        }
+                    }
+                }
+            }
+
             _deck.SortSections();
 
             if (!silent)
@@ -1231,7 +1780,15 @@ namespace MECCG_Deck_Builder
                 ("Sites:", advSitesStr)
             };
 
-            var warnings = new List<string>();
+            if (draftedEnvAnchors.Count > 0)
+            {
+                bullets.Add(("Env Anchors:", FormatCardCountList(draftedEnvAnchors)));
+            }
+            if (draftedEnvMods.Count > 0)
+            {
+                bullets.Add(("Env Modifiers:", FormatCardCountList(draftedEnvMods)));
+            }
+
             if (bestCluster.Count < targetRegions)
             {
                 warnings.Add($"Region Shortfall: Found only {bestCluster.Count} of {targetRegions} connected regions matching checked terrains.");

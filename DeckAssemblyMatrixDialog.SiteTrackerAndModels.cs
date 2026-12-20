@@ -1601,7 +1601,7 @@ namespace MECCG_Deck_Builder
 
             if (needsByKey.Count == 0) return true;
 
-            int hazRemaining = Math.Max(0, (int)_numPlayDeckSize.Value - (int)_numHazDoorsOfNight.Value - (int)_numHazTwilight.Value);
+            int hazRemaining = Math.Max(0, (int)_numPlayDeckSize.Value - _deck.Hazards.Count);
             int hazNazAvail = Math.Min((int)_numHazNazgul.Value, hazRemaining);
             int hazSupAvail = Math.Min((int)_numHazNazgulSupport.Value, Math.Max(0, hazRemaining - hazNazAvail));
             int hazStdAvail = Math.Min((int)_numHazStandardCreatures.Value, Math.Max(0, hazRemaining - hazNazAvail - hazSupAvail));
@@ -2667,6 +2667,12 @@ namespace MECCG_Deck_Builder
         }
     }
 
+    public sealed class EnvModifierCountSetting
+    {
+        public int PlayCount { get; set; }
+        public int SideboardCount { get; set; }
+    }
+
     public sealed class CharacterRowSettings
     {
         public string Skill { get; set; } = "Any";
@@ -2695,6 +2701,7 @@ namespace MECCG_Deck_Builder
         public bool RequireHavenInRegionGroup { get; set; }
         public List<string> SelectedRegionTypes { get; set; } = [];
         public List<string> SelectedSiteTypes { get; set; } = [];
+        public Dictionary<string, EnvModifierCountSetting> EnvModifierCounts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
         // Tab 3: Starting Company
         public List<CharacterRowSettings> StarterRows { get; set; } = [];

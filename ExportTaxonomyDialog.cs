@@ -361,11 +361,11 @@ namespace MECCG_Deck_Builder
 
                 "Hazard Events (Short, Long, Permanent)" =>
                     (["Secondary"],
-                     ["Role", "Environment Requirement", "Environment Stance", "Region Requirement", "Site Requirement", "Target Species", "Target Item", "Character Requirement"]),
+                     ["Role", "Special Ability", "Environment Requirement", "Environment Stance", "Region Requirement", "Site Requirement", "Target Species", "Target Item", "Character Requirement"]),
 
                 "Resource Events (Short, Long, Permanent)" =>
                     (["Secondary"],
-                     ["Role", "Skill Requirement", "Character Requirement", "Countered Species", "Environment Requirement", "Environment Stance", "Prerequisite", "Site Requirement", "Region Requirement"]),
+                     ["Role", "Special Ability", "Skill Requirement", "Character Requirement", "Countered Species", "Environment Requirement", "Environment Stance", "Prerequisite", "Site Requirement", "Region Requirement"]),
 
                 "Sites & Havens" =>
                     (["Site", "Region", "Haven", "MinorItem", "MajorItem", "GreaterItem", "GoldRing", "Hoard"],

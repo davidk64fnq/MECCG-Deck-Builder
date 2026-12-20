@@ -2527,11 +2527,10 @@ namespace MECCG_Deck_Builder
                 _filterService.GetCardTagsForCategory(c.Id, "Role").Any(r => prioritizedRoles.Contains(r));
 
             bool tailorToDeck = _chkTailorHazardsToCurrentDeck.Checked;
-            bool hasOrPlannedGatesOfMorning =
-                _deck.Resources.Concat(_deck.Sideboard).Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, "Gates of Morning")) ||
-                ((int)_numResGatesOfMorning.Value + (int)_numSideGatesOfMorning.Value) > 0;
-            bool hasOrPlannedDoorsOfNight =
-                ((int)_numHazDoorsOfNight.Value + (int)_numSideDoorsOfNight.Value) > 0;
+            bool hasOrPlannedGatesOfMorning = _deck.Resources.Concat(_deck.Sideboard)
+                .Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, "Gates of Morning"));
+            bool hasOrPlannedDoorsOfNight = _deck.Hazards.Concat(_deck.Sideboard)
+                .Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, "Doors of Night"));
 
             Func<Card, bool> resReactiveGuard = tailorToDeck
                 ? item => CanStep11CoverReactiveNeeds(

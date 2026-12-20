@@ -3669,6 +3669,7 @@
       "Role": "Automatic Attack",
       "set": "METW",
       "Site Requirement": "Border-hold",
+      "Special Ability": "Terrain: Modify",
       "Target Species": "Wolf"
     },
     {
@@ -3696,7 +3697,8 @@
       "id": "335",
       "name": "Moon",
       "Role": "Terrain",
-      "set": "METW"
+      "set": "METW",
+      "Special Ability": "Terrain: Modify"
     },
     {
       "Environment Requirement": "Doors of Night",
@@ -3705,7 +3707,8 @@
       "id": "133",
       "name": "Morgul Night",
       "Role": "Terrain",
-      "set": "METW"
+      "set": "METW",
+      "Special Ability": "Terrain: Modify"
     },
     {
       "Environment Stance": "Doors of Night",
@@ -3752,7 +3755,8 @@
       "id": "291",
       "name": "Fog",
       "Role": "Terrain",
-      "set": "METW"
+      "set": "METW",
+      "Special Ability": "Terrain: Modify"
     },
     {
       "Environment Stance": "Gates of Morning",
@@ -4211,7 +4215,8 @@
       "name": "Awaken the Earth's Fire",
       "Role": "Automatic Attack",
       "set": "METW",
-      "Site Requirement": "Dark-hold; Shadow-hold"
+      "Site Requirement": "Dark-hold; Shadow-hold",
+      "Special Ability": "Site: Modify; Terrain: Modify"
     },
     {
       "fullCode": "Block (TW)",
@@ -4252,7 +4257,8 @@
       "name": "Choking Shadows",
       "Role": "Automatic Attack",
       "set": "METW",
-      "Site Requirement": "Ruins & Lairs"
+      "Site Requirement": "Ruins & Lairs",
+      "Special Ability": "Site: Modify; Terrain: Modify"
     },
     {
       "fullCode": "Concealment (TW)",
@@ -4418,7 +4424,8 @@
       "id": "112",
       "name": "Gloom",
       "Role": "Combat",
-      "set": "METW"
+      "set": "METW",
+      "Special Ability": "Site: Modify; Terrain: Modify"
     },
     {
       "fullCode": "Gollum's Fate (TW)",
@@ -5288,6 +5295,7 @@
       "name": "New Moon",
       "Role": "Readiness",
       "set": "METW",
+      "Special Ability": "Site: Modify; Terrain: Modify",
       "Target Species": "Elf"
     },
     {
@@ -5358,7 +5366,8 @@
       "name": "Quiet Lands",
       "Role": "Automatic Attack",
       "set": "METW",
-      "Site Requirement": "Ruins & Lairs; Shadow-hold"
+      "Site Requirement": "Ruins & Lairs; Shadow-hold",
+      "Special Ability": "Site: Modify; Terrain: Modify"
     },
     {
       "fullCode": "Rangers of Ithilien (TW)",
@@ -5446,7 +5455,8 @@
       "id": "380",
       "name": "Stars",
       "Role": "Combat",
-      "set": "METW"
+      "set": "METW",
+      "Special Ability": "Terrain: Modify"
     },
     {
       "fullCode": "Stealth (TW)",
@@ -5502,6 +5512,7 @@
       "name": "The Evenstar",
       "Role": "Combat",
       "set": "METW",
+      "Special Ability": "Terrain: Modify",
       "Target Species": "Elf"
     },
     {
@@ -6337,7 +6348,9 @@
       "Gold Ring: Aid Test",
       "Gold Ring: Allow Test",
       "Gold Ring: Exclude One Ring",
-      "Palantír: Allow Use"
+      "Palantír: Allow Use",
+      "Site: Modify",
+      "Terrain: Modify"
     ],
     [
       "Target Item",

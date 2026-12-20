@@ -26,7 +26,7 @@
     <div class="chapter-nav">
         <strong>Jump to Page:</strong>
         <a href="#tab-general">General Settings</a> &bull;
-        <a href="#tab-regions-sites">1. Regions &amp; Sites</a> &bull;
+        <a href="#tab-regions-sites">1. Env, Regions &amp; Sites</a> &bull;
         <a href="#tab-starting-company">2. Starting Company</a> &bull;
         <a href="#tab-wizards-recruits">3. Wizards &amp; Recruits</a> &bull;
         <a href="#tab-factions">4. Factions</a> &bull;
@@ -60,9 +60,9 @@
             <td>Sizing, cycle capacity, hazard mode, profiles, &amp; pipeline runner</td>
         </tr>
         <tr>
-            <td><a href="#tab-regions-sites">1. Regions &amp; Sites</a></td>
-            <td>Sites</td>
-            <td>4 Hero havens, connected region group, &amp; sites</td>
+            <td><a href="#tab-regions-sites">1. Env, Regions &amp; Sites</a></td>
+            <td>Sites &bull; Resources &bull; Hazards &bull; Sideboard</td>
+            <td>4 Hero havens, connected region group, sites, Environment anchors &amp; Terrain/Site Modifiers</td>
         </tr>
         <tr>
             <td><a href="#tab-starting-company">2. Starting Company</a></td>
@@ -107,7 +107,7 @@
         <tr>
             <td><a href="#tab-resource-events">10. Resource Events</a></td>
             <td>Resources &bull; Sideboard</td>
-            <td><em>Gates of Morning</em>, <em>Twilight</em>, &amp; proportionate event auto-fill</td>
+            <td>Proportionate Resource event auto-fill across checked roles</td>
         </tr>
         <tr>
             <td><a href="#tab-creatures">11. Creatures</a></td>
@@ -117,7 +117,7 @@
         <tr>
             <td><a href="#tab-hazard-events">12. Hazard Events</a></td>
             <td>Hazards &bull; Sideboard</td>
-            <td><em>Doors of Night</em>, <em>Twilight</em>, &amp; proportionate event auto-fill</td>
+            <td>Proportionate Hazard event auto-fill across checked roles</td>
         </tr>
     </table>
 
@@ -170,19 +170,19 @@
     <!-- ================================================================== -->
     <!-- CHAPTER 2: REGIONS & SITES                                         -->
     <!-- ================================================================== -->
-    <h3 id="tab-regions-sites" class="entry-heading">1. Regions &amp; Sites</h3>
+    <h3 id="tab-regions-sites" class="entry-heading">1. Env, Regions &amp; Sites</h3>
     <div class="scope-badge">
         <strong>Pipeline Step:</strong> <span class="scope-pill">Step 1</span> &bull;
-        <strong>Target Section:</strong> <span class="scope-pill">Sites</span> &bull;
-        <strong>Card Scope:</strong> <span class="scope-pill">Region</span> &bull; <span class="scope-pill">Site</span>
+        <strong>Target Sections:</strong> <span class="scope-pill">Sites</span> &bull; <span class="scope-pill">Resources</span> &bull; <span class="scope-pill">Hazards</span> &bull; <span class="scope-pill">Sideboard</span> &bull;
+        <strong>Card Scope:</strong> <span class="scope-pill">Region</span> &bull; <span class="scope-pill">Site</span> &bull; <span class="scope-pill">Environment Anchors &amp; Modifiers</span>
     </div>
     <p>
-        Establishes the playable Middle-earth geography before any character or resource step runs, drafting all four Hero havens, a connected region group, and eligible sites.
+        Establishes the playable Middle-earth geography and Environment stance before any character or resource step runs: drafts all four Hero havens, a connected region group, eligible sites, Environment anchors (<em>Gates of Morning</em>, <em>Doors of Night</em>, <em>Twilight</em>), and any selected Terrain/Site Modifiers unlocked by those anchors.
     </p>
     <h4>Attributes &amp; Categories Read</h4>
     <ul>
-        <li><span class="lead-in">Official Attributes:</span> <code>Primary</code> (<code>Region</code>, <code>Site</code>), <code>Site</code> (<code>Haven</code> vs. site hold types), <code>Region</code>, <code>Alignment</code>, <code>Name</code>, <code>Set</code>.</li>
-        <li><span class="lead-in">Custom Categories:</span> <code>Adjacent Regions</code> (used to build a map of the regions), <code>Region Type</code>.</li>
+        <li><span class="lead-in">Official Attributes:</span> <code>Primary</code> (<code>Region</code>, <code>Site</code>, <code>Resource</code>, <code>Hazard</code>), <code>Site</code> (<code>Haven</code> vs. site hold types), <code>Region</code>, <code>Alignment</code>, <code>Name</code>, <code>Set</code>.</li>
+        <li><span class="lead-in">Custom Categories:</span> <code>Adjacent Regions</code> (used to build a map of the regions), <code>Region Type</code>, <code>Special Ability</code> (<code>Terrain: Modify</code>, <code>Site: Modify</code>), <code>Environment Requirement</code>, <code>Environment Stance</code>.</li>
     </ul>
     <h4>Selection Rules</h4>
     <ul>
@@ -191,6 +191,7 @@
         <li><span class="lead-in">Region group must contain a haven</span> (unchecked by default): When checked, requires the drafted region group to include at least one Hero haven's region (<em>Rivendell</em>, <em>L&oacute;rien</em>, <em>Grey Havens</em>, or <em>Edhellond</em>) reachable through checked <strong>Region Terrains</strong> within <strong>Region Count</strong> regions (counting both the seed and the haven region). If no haven region matches checked terrains, or if a named <strong>Seed Region</strong> needs more than <strong>Region Count</strong> regions to reach one, <strong>Run Pipeline</strong> is disabled with a &#9888; validation error.</li>
         <li><span class="lead-in">Region Group Search</span> (up to 50 attempts): Builds a region group&mdash;where every region shares a border with at least one other region in the group&mdash;up to <strong>Region Count</strong> (4&ndash;12, default 5). Stops on the first group that hits <strong>Region Count</strong> with 1 to <strong>Max Sites</strong> (1&ndash;50, default 12) matching sites&mdash;or, if every roll exceeds the cap, keeps a random group and trims its sites randomly to <strong>Max Sites</strong>.</li>
         <li><span class="lead-in">Site Filtering &amp; Cap:</span> Drafts sites inside the chosen region group whose <code>Site</code> hold is checked in <strong>Site Holds</strong> and whose <code>Region Type</code> is checked in <strong>Region Terrains</strong>. If more than <strong>Max Sites</strong> match, a random subset up to the cap is kept. Duplicate titles in Sites are never added.</li>
+        <li><span class="lead-in">Environment Anchors &amp; Terrain/Site Modifiers:</span> Drafts requested <em>Gates of Morning</em> (&le; 3), <em>Doors of Night</em> (&le; 3), and <em>Twilight</em> (shared &le; 3 cap across Resources, Hazards, and Sideboard) directly into their sections so downstream steps inspect the live deck without lookahead. The <strong>Terrain &amp; Site Modifiers</strong> grid lists Hero-playable events tagged <code>Special Ability: Terrain: Modify</code> or <code>Site: Modify</code>; rows whose required anchor (<code>GoM</code>, <code>DoN</code>, or <code>GoM / DoN</code>) is set to 0 appear greyed out and are skipped during drafting (keeping your selections remembered if you re-enable the anchor). Remaining copies up to the 3-copy limit stay eligible by primary <code>Role</code> in Steps 10 and 12.</li>
     </ul>
     <h4>Warnings &amp; Edge Cases</h4>
     <ul>
@@ -509,7 +510,7 @@
     <h4>Exclusions &amp; Rules</h4>
     <ul>
         <li><span class="lead-in">Reserved Exclusions:</span> Excludes <em>Gates of Morning</em>, <em>Twilight</em>, <code>Role = Quest</code> events, <code>Role = Faction</code> events, <code>Gold Ring: Allow Test</code> events, and <code>Palant&iacute;r: Allow Use</code> events from the general auto-fill pool so earlier steps and the environment spinners stay in control.</li>
-        <li><span class="lead-in">Environment Cards First:</span> Drafts requested <em>Gates of Morning</em> (&le; 3) and <em>Twilight</em> (preferring <code>Neutral</code> printing; &le; 3 combined across the entire deck) before auto-fill runs.</li>
+        <li><span class="lead-in">Environment Anchors on Step 1:</span> <em>Gates of Morning</em>, <em>Twilight</em>, and selected Terrain/Site Modifiers are configured and drafted on Step 1 (<strong>1. Env, Regions &amp; Sites</strong>). Remaining copies (up to 3 total) of Step 1 modifiers remain eligible here under their primary <code>Role</code>.</li>
         <li><span class="lead-in">Environment Gating &amp; Favoring:</span> Events carrying <code>Environment Requirement</code> (such as <em>Clear Skies</em>, <em>Fog</em>, and <em>Moon</em>) are excluded unless <em>Gates of Morning</em> is drafted in Resources or Sideboard (or <em>Doors of Night</em> is planned on <strong>Hazard Events</strong> when <strong>Tailor Hazards to current deck</strong> is enabled). When <em>Gates of Morning</em> is included, events carrying <code>Environment Stance: Gates of Morning</code> receive 3x selection weight inside each role bucket.</li>
         <li><span class="lead-in">Proportionate Role Allocation &amp; Priority:</span> Finds eligible events that meet all requirements (checked <strong>Use</strong> tags in <strong>Role</strong> with distinct-title counts <em>(N)</em>, <code>Environment Requirement</code>, <code>Region Requirement</code>, <code>Site Requirement</code>, <code>Character Requirement</code>, existing <code>Prerequisite</code> in Pool + Resources + Sideboard, <code>Skill Requirement</code>, and <code>Target Species</code>). Allocates slots proportionately to eligible cards per role (guaranteeing at least 1 per eligible role when enough slots exist; roles checked as <strong>Pri</strong> receive 3x quota weight and are drafted first), using the global <strong>Draft Variety</strong> setting inside each bucket.</li>
         <li><span class="lead-in">Reactive Defense Cards &amp; Paired-Deck Targeting:</span> In <em>Unknown Opponent</em> mode, reactive defense events draft freely assuming a standard opposing Hazard deck. When <strong>Tailor Hazards to current deck</strong> is enabled, events carrying <code>Countered Species</code> (<em>Praise to Elbereth</em>, <em>Stars</em>, <em>The Cock Crows</em>, and <em>Dark Quarrels</em>) are only drafted if their fallback environment card is included (via <code>Environment Stance</code>), a drafted site carries a matching <code>Automatic Attack</code>, or Step 11 (<strong>Creatures</strong>) can legally draft a matching Nazg&ucirc;l or creature within your configured settings.</li>
@@ -596,7 +597,7 @@
     <h4>Exclusions &amp; Rules</h4>
     <ul>
         <li><span class="lead-in">Reserved Exclusions:</span> Excludes <em>Doors of Night</em>, <em>Twilight</em>, and all cards belonging to Step 11 (<strong>Creatures</strong> tab: Nazg&ucirc;l, Nazg&ucirc;l Support, Standard Creatures, and Dual-Mode Half-Creatures).</li>
-        <li><span class="lead-in">Shared <em>Twilight</em> Cap:</span> Drafts <em>Doors of Night</em> (&le; 3) and <em>Twilight</em> first; <em>Twilight</em> strictly shares a single 3-copy limit across Resources + Hazards + Sideboard.</li>
+        <li><span class="lead-in">Environment Anchors on Step 1:</span> <em>Doors of Night</em>, <em>Twilight</em>, and selected Terrain/Site Modifiers are configured and drafted on Step 1 (<strong>1. Env, Regions &amp; Sites</strong>), enforcing the shared 3-copy <em>Twilight</em> cap across Resources + Hazards + Sideboard. Remaining copies (up to 3 total) of Step 1 modifiers remain eligible here under their primary <code>Role</code>.</li>
         <li><span class="lead-in">Environment Gating &amp; Favoring:</span> Events carrying <code>Environment Requirement: Doors of Night</code> (such as <em>Clouds</em>, <em>Morgul Night</em>, <em>Snowstorm</em>, <em>Storms of Oss&euml;</em>, and <em>The Will of Sauron</em>) are excluded whenever <em>Doors of Night</em> is not drafted in Hazards or Sideboard (in both targeting modes). When <em>Doors of Night</em> is included, events carrying <code>Environment Stance: Doors of Night</code> receive 3x selection weight inside each role bucket.</li>
         <li><span class="lead-in">Proportionate Role Auto-Fill &amp; <code>Duration</code> Requirement:</span> Distributes remaining Hazards and Sideboard event slots proportionately across checked <strong>Use</strong> buckets in <strong>Role</strong> (shown with distinct-title counts <em>(N)</em>; roles checked as <strong>Pri</strong> receive 3x quota weight and are drafted first), using the global <strong>Draft Variety</strong> setting inside each bucket. Events tagged <code>Role: Duration</code> (<em>The Will of Sauron</em>) remain held in the last bucket and are only drafted if at least one Hazard <code>Long-event</code> is already present in Hazards + Sideboard.</li>
     </ul>

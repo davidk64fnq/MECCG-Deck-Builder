@@ -10,7 +10,7 @@ namespace MECCG_Deck_Builder
     {
         private const string ResourceEventsIdleStatusText =
             "Fills remaining Play Deck (Resources) capacity up to Play Deck Size, plus requested Sideboard events.\n" +
-            "Drafts Environment cards (Gates of Morning, Twilight) first, then distributes remaining slots proportionately across checked Role tags.";
+            "Environment anchors (Gates of Morning, Twilight) & Terrain/Site Modifiers are configured on Step 1 (1. Env, Regions & Sites).";
 
         private const string CreaturesIdleStatusText =
             "Drafts Nazgûl, Nazgûl Support events, Standard Creatures (1.0), and non-Nazgûl Dual-Mode Half-Creatures (0.5).\n" +
@@ -18,62 +18,22 @@ namespace MECCG_Deck_Builder
 
         private const string HazardEventsIdleStatusText =
             "Fills remaining Play Deck (Hazards) capacity up to Play Deck Size, plus requested Sideboard events.\n" +
-            "Drafts Environment cards (Doors of Night, Twilight) first, then distributes remaining slots proportionately across checked Role tags.";
+            "Environment anchors (Doors of Night, Twilight) & Terrain/Site Modifiers are configured on Step 1 (1. Env, Regions & Sites).";
 
         private Panel BuildResourceEventsPage()
         {
             var tabResourceEvents = new Panel { Dock = DockStyle.Fill, Visible = false };
 
-            var grpEnv = new GroupBox
-            {
-                Text = "Environment (Resources && Sideboard)",
-                Location = new Point(16, 16),
-                Size = new Size(495, 148)
-            };
-
-            var lblEnvHdrCard = new Label { Text = "Card", Location = new Point(16, 22), Size = new Size(165, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-            var lblEnvHdrRes = new Label { Text = "Resources", Location = new Point(190, 22), Size = new Size(85, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-            var lblEnvHdrSide = new Label { Text = "Sideboard", Location = new Point(295, 22), Size = new Size(85, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-
-            var lblGom = new Label { Text = "Gates of Morning:", Location = new Point(16, 51), Size = new Size(165, 20) };
-            _numResGatesOfMorning = CreateItemSpinner(190, 48, 0, 3, 0);
-            _numSideGatesOfMorning = CreateItemSpinner(295, 48, 0, 3, 0);
-            _toolTip.SetToolTip(_numResGatesOfMorning, "Permanent-event (up to 3 total across Resources + Sideboard).");
-            _toolTip.SetToolTip(_numSideGatesOfMorning, "Permanent-event (up to 3 total across Resources + Sideboard).");
-
-            var lblTwi = new Label { Text = "Twilight:", Location = new Point(16, 83), Size = new Size(165, 20) };
-            _numResTwilight = CreateItemSpinner(190, 80, 0, 3, 0);
-            _numSideTwilight = CreateItemSpinner(295, 80, 0, 3, 0);
-            _toolTip.SetToolTip(_numResTwilight, "Dual-purpose Resource/Hazard Short-event (shares 3-copy limit across Resources, Hazards & Sideboard).");
-            _toolTip.SetToolTip(_numSideTwilight, "Dual-purpose Resource/Hazard Short-event (shares 3-copy limit across Resources, Hazards & Sideboard).");
-
-            var lblEnvNote = new Label
-            {
-                Location = new Point(16, 112),
-                Size = new Size(465, 30),
-                ForeColor = Color.DimGray,
-                Font = new Font("Segoe UI", 8.5f),
-                UseMnemonic = false,
-                Text = "Twilight counts as Resource or Hazard and shares its 3-copy limit across Resources, Hazards & Sideboard."
-            };
-
-            grpEnv.Controls.AddRange([
-                lblEnvHdrCard, lblEnvHdrRes, lblEnvHdrSide,
-                lblGom, _numResGatesOfMorning, _numSideGatesOfMorning,
-                lblTwi, _numResTwilight, _numSideTwilight,
-                lblEnvNote
-            ]);
-
             var grpAutoFill = new GroupBox
             {
                 Text = "Resource Events Auto-Fill && Sideboard",
-                Location = new Point(16, 174),
-                Size = new Size(495, 134)
+                Location = new Point(16, 16),
+                Size = new Size(495, 292)
             };
 
             var lblAutoPlayDeck = new Label
             {
-                Location = new Point(16, 24),
+                Location = new Point(16, 32),
                 Size = new Size(465, 20),
                 UseMnemonic = false,
                 Text = "Play Deck (Resources):   Auto-fills all remaining slots up to Play Deck Size."
@@ -82,25 +42,29 @@ namespace MECCG_Deck_Builder
             var lblSideAuto = new Label
             {
                 Text = "Additional Events in Sideboard:",
-                Location = new Point(16, 54),
+                Location = new Point(16, 66),
                 Size = new Size(205, 20)
             };
-            _numSideboardResourceEvents = CreateItemSpinner(228, 51, 0, 20, 4);
+            _numSideboardResourceEvents = CreateItemSpinner(228, 63, 0, 20, 4);
             _toolTip.SetToolTip(
                 _numSideboardResourceEvents,
-                "Number of general Resource Events to draft into Sideboard (beyond Sideboard Gates of Morning / Twilight).");
+                "Number of general Resource Events to draft into Sideboard (beyond Step 1 Gates of Morning / Twilight / Modifiers).");
 
             var lblAutoNote = new Label
             {
-                Location = new Point(16, 82),
-                Size = new Size(465, 44),
+                Location = new Point(16, 108),
+                Size = new Size(465, 160),
                 ForeColor = Color.DimGray,
                 Font = new Font("Segoe UI", 8.5f),
                 UseMnemonic = false,
                 Text =
-                    "• Distributes slots proportionately by eligible cards per checked Role (min 1 each if slots permit).\n" +
-                    "• Excludes Gates of Morning, Twilight, Quests, Faction events, Ring Tests & Palantír Use events.\n" +
-                    "• Enforces Skill/Character/Site/Region Requirements, Target Species & existing Prerequisites."
+                    "• Environment anchors (Gates of Morning, Twilight) and Terrain/Site Modifiers\n" +
+                    "  are configured and drafted on Step 1 (1. Env, Regions & Sites).\n\n" +
+                    "• Distributes remaining slots proportionately by eligible cards per checked Role\n" +
+                    "  (min 1 each if slots permit).\n\n" +
+                    "• Excludes Gates of Morning, Twilight, Quests, Faction events, Ring Tests &\n" +
+                    "  Palantír Use events. Remaining copies (up to 3) of Step 1 modifiers remain eligible\n" +
+                    "  under their primary Role (e.g. Combat, Automatic Attack)."
             };
 
             grpAutoFill.Controls.AddRange([lblAutoPlayDeck, lblSideAuto, _numSideboardResourceEvents, lblAutoNote]);
@@ -143,7 +107,7 @@ namespace MECCG_Deck_Builder
             GroupBox grpResourceEventsStatus;
             (grpResourceEventsStatus, _rtbResourceEventsStatus) = CreateStatusGroupBox(16, 318, 809, 344, ResourceEventsIdleStatusText);
 
-            tabResourceEvents.Controls.AddRange([grpEnv, grpAutoFill, grpResEventRoles, grpResourceEventsStatus]);
+            tabResourceEvents.Controls.AddRange([grpAutoFill, grpResEventRoles, grpResourceEventsStatus]);
             return tabResourceEvents;
         }
 
@@ -350,56 +314,16 @@ namespace MECCG_Deck_Builder
         {
             var tabHazardEvents = new Panel { Dock = DockStyle.Fill, Visible = false };
 
-            var grpHazEnv = new GroupBox
-            {
-                Text = "Environment (Hazards && Sideboard)",
-                Location = new Point(16, 14),
-                Size = new Size(475, 148)
-            };
-
-            var lblHazEnvHdrCard = new Label { Text = "Card", Location = new Point(16, 22), Size = new Size(165, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-            var lblHazEnvHdrHaz = new Label { Text = "Hazards", Location = new Point(190, 22), Size = new Size(80, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-            var lblHazEnvHdrSide = new Label { Text = "Sideboard", Location = new Point(282, 22), Size = new Size(80, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-
-            var lblDon = new Label { Text = "Doors of Night:", Location = new Point(16, 51), Size = new Size(165, 20) };
-            _numHazDoorsOfNight = CreateItemSpinner(190, 48, 0, 3, 0);
-            _numSideDoorsOfNight = CreateItemSpinner(282, 48, 0, 3, 0);
-            _toolTip.SetToolTip(_numHazDoorsOfNight, "Permanent-event (up to 3 total across Hazards + Sideboard).");
-            _toolTip.SetToolTip(_numSideDoorsOfNight, "Permanent-event (up to 3 total across Hazards + Sideboard).");
-
-            var lblHazTwi = new Label { Text = "Twilight:", Location = new Point(16, 83), Size = new Size(165, 20) };
-            _numHazTwilight = CreateItemSpinner(190, 80, 0, 3, 0);
-            _numSideHazTwilight = CreateItemSpinner(282, 80, 0, 3, 0);
-            _toolTip.SetToolTip(_numHazTwilight, "Dual-purpose Resource/Hazard Short-event (shares 3-copy limit across Resources, Hazards & Sideboard).");
-            _toolTip.SetToolTip(_numSideHazTwilight, "Dual-purpose Resource/Hazard Short-event (shares 3-copy limit across Resources, Hazards & Sideboard).");
-
-            var lblHazEnvNote = new Label
-            {
-                Location = new Point(16, 112),
-                Size = new Size(445, 30),
-                ForeColor = Color.DimGray,
-                Font = new Font("Segoe UI", 8.5f),
-                UseMnemonic = false,
-                Text = "Twilight shares its 3-copy limit across Resources, Hazards & Sideboard."
-            };
-
-            grpHazEnv.Controls.AddRange([
-                lblHazEnvHdrCard, lblHazEnvHdrHaz, lblHazEnvHdrSide,
-                lblDon, _numHazDoorsOfNight, _numSideDoorsOfNight,
-                lblHazTwi, _numHazTwilight, _numSideHazTwilight,
-                lblHazEnvNote
-            ]);
-
             var grpHazAutoFill = new GroupBox
             {
                 Text = "Hazard Events Auto-Fill && Sideboard",
-                Location = new Point(16, 170),
-                Size = new Size(475, 140)
+                Location = new Point(16, 14),
+                Size = new Size(475, 296)
             };
 
             var lblHazAutoPlayDeck = new Label
             {
-                Location = new Point(16, 24),
+                Location = new Point(16, 32),
                 Size = new Size(445, 20),
                 UseMnemonic = false,
                 Text = "Play Deck (Hazards):   Auto-fills all remaining slots up to Play Deck Size."
@@ -408,24 +332,28 @@ namespace MECCG_Deck_Builder
             var lblSideHazAuto = new Label
             {
                 Text = "Additional Events in Sideboard:",
-                Location = new Point(16, 54),
+                Location = new Point(16, 66),
                 Size = new Size(205, 20)
             };
-            _numSideboardHazardEvents = CreateItemSpinner(228, 51, 0, 20, 4);
+            _numSideboardHazardEvents = CreateItemSpinner(228, 63, 0, 20, 4);
             _toolTip.SetToolTip(
                 _numSideboardHazardEvents,
-                "Number of general Hazard Events to draft into Sideboard (beyond Sideboard Doors of Night / Twilight).");
+                "Number of general Hazard Events to draft into Sideboard (beyond Step 1 Doors of Night / Twilight / Modifiers).");
 
             var lblHazAutoNote = new Label
             {
-                Location = new Point(16, 82),
-                Size = new Size(445, 50),
+                Location = new Point(16, 108),
+                Size = new Size(445, 165),
                 ForeColor = Color.DimGray,
                 Font = new Font("Segoe UI", 8.5f),
                 UseMnemonic = false,
                 Text =
-                    "• Distributes slots proportionately by eligible cards per checked Role (min 1 each if slots permit).\n" +
+                    "• Environment anchors (Doors of Night, Twilight) and Terrain/Site Modifiers\n" +
+                    "  are configured and drafted on Step 1 (1. Env, Regions & Sites).\n\n" +
+                    "• Distributes remaining slots proportionately by eligible cards per checked Role\n" +
+                    "  (min 1 each if slots permit).\n\n" +
                     "• Excludes Doors of Night, Twilight, Dual-Mode Creatures & Nazgûl Support.\n" +
+                    "  Remaining copies (up to 3) of Step 1 modifiers remain eligible by Role.\n\n" +
                     "• Duration (The Will of Sauron) is held last and requires >= 1 Hazard Long-event."
             };
 
@@ -542,7 +470,7 @@ namespace MECCG_Deck_Builder
             (grpHazardEventsStatus, _rtbHazardEventsStatus) = CreateStatusGroupBox(16, 320, 475, 342, HazardEventsIdleStatusText);
 
             tabHazardEvents.Controls.AddRange([
-                grpHazEnv, grpHazAutoFill,
+                grpHazAutoFill,
                 grpHazEventRoles, grpHazEventKeying, _lblHazardEventKeyingNote,
                 grpHazardEventsStatus
             ]);
@@ -734,10 +662,6 @@ namespace MECCG_Deck_Builder
 
         private bool RunResourceEventsDraft(bool silent = false)
         {
-            int reqResGom = (int)_numResGatesOfMorning.Value;
-            int reqSideGom = (int)_numSideGatesOfMorning.Value;
-            int reqResTwi = (int)_numResTwilight.Value;
-            int reqSideTwi = (int)_numSideTwilight.Value;
             int reqSideAuto = (int)_numSideboardResourceEvents.Value;
 
             bool FailResourceEvents(string msg)
@@ -750,21 +674,11 @@ namespace MECCG_Deck_Builder
                 return false;
             }
 
-            if (reqResGom + reqSideGom > 3)
-            {
-                return FailResourceEvents("Gates of Morning is non-unique: combined Resources + Sideboard count cannot exceed 3.");
-            }
-
-            if (reqResTwi + reqSideTwi > 3)
-            {
-                return FailResourceEvents("Twilight is non-unique: combined Resources + Sideboard count cannot exceed 3.");
-            }
-
             int resCapacity = Math.Max(0, (int)_numPlayDeckSize.Value - _deck.Resources.Count);
             int sideCapacity = Math.Max(0, (int)_numSideboardSize.Value - _deck.Sideboard.Count);
 
-            int resAutoTarget = Math.Max(0, resCapacity - reqResGom - reqResTwi);
-            int sideAutoTarget = Math.Min(reqSideAuto, Math.Max(0, sideCapacity - reqSideGom - reqSideTwi));
+            int resAutoTarget = resCapacity;
+            int sideAutoTarget = Math.Min(reqSideAuto, sideCapacity);
 
             var checkedRoles = GetCheckedGridTags(_dgvResourceEventRoles);
             var prioritizedRoles = GetPrioritizedGridTags(_dgvResourceEventRoles);
@@ -816,47 +730,13 @@ namespace MECCG_Deck_Builder
                 usedCountsByName[c.Name] = usedCountsByName.GetValueOrDefault(c.Name, 0) + 1;
             }
 
-            // 1. Draft Environment cards first (Gates of Morning, Twilight)
-            Card gomCard = FindHeroPreferredCard(allCards, activeSets, "Resource", "Gates of Morning");
-            Card twilightCard = allCards
-                .Where(c =>
-                    (activeSets.Count == 0 || activeSets.Contains(c.Set)) &&
-                    CardFilterService.EqualsWithDiacriticFallback(c.Name, "Twilight"))
-                .OrderBy(c => string.Equals(c.Alignment, "Neutral", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-                .FirstOrDefault();
-
-            List<Card> DraftFixedCopies(Card card, List<Card> targetSection, int requested, ref int cap)
-            {
-                var added = new List<Card>();
-                if (card == null || requested <= 0 || cap <= 0) return added;
-
-                int max = string.Equals(card.Unique, "Unique", StringComparison.OrdinalIgnoreCase) ? 1 : 3;
-                int cur = usedCountsByName.GetValueOrDefault(card.Name, 0);
-
-                while (added.Count < requested && cap > 0 && cur < max)
-                {
-                    targetSection.Add(card);
-                    cur++;
-                    usedCountsByName[card.Name] = cur;
-                    added.Add(card);
-                    cap--;
-                }
-                return added;
-            }
-
-            var draftedResGom = DraftFixedCopies(gomCard, _deck.Resources, reqResGom, ref resCapacity);
-            var draftedResTwi = DraftFixedCopies(twilightCard, _deck.Resources, reqResTwi, ref resCapacity);
-            var draftedSideGom = DraftFixedCopies(gomCard, _deck.Sideboard, reqSideGom, ref sideCapacity);
-            var draftedSideTwi = DraftFixedCopies(twilightCard, _deck.Sideboard, reqSideTwi, ref sideCapacity);
-
+            // Environment anchors (Gates of Morning, Twilight) & Terrain/Site Modifiers were drafted in Step 1.
             bool hasGatesOfMorning = _deck.Resources.Concat(_deck.Sideboard)
                 .Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, "Gates of Morning"));
-            bool hasPlannedDoorsForMoon = _chkTailorHazardsToCurrentDeck.Checked &&
-                ((int)_numHazDoorsOfNight.Value + (int)_numSideDoorsOfNight.Value > 0);
-
+            bool hasOrPlannedDoorsOfNight = _deck.Hazards.Concat(_deck.Sideboard)
+                .Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, "Doors of Night"));
+            bool hasPlannedDoorsForMoon = _chkTailorHazardsToCurrentDeck.Checked && hasOrPlannedDoorsOfNight;
             bool tailorToDeck = _chkTailorHazardsToCurrentDeck.Checked;
-            bool hasOrPlannedDoorsOfNight =
-                ((int)_numHazDoorsOfNight.Value + (int)_numSideDoorsOfNight.Value) > 0;
 
             // 2. Build eligible general Resource Events pool
             bool PassesResourceEventGuards(Card evt, bool isSideboardTarget)
@@ -968,8 +848,8 @@ namespace MECCG_Deck_Builder
             }
 
             // 4. Status & Shortfall Reporting
-            var resAll = draftedResGom.Concat(draftedResTwi).Concat(draftedResAuto).ToList();
-            var sideAll = draftedSideGom.Concat(draftedSideTwi).Concat(draftedSideAuto).ToList();
+            var resAll = draftedResAuto;
+            var sideAll = draftedSideAuto;
 
             string resText = resAll.Count > 0 ? FormatCardCountList(resAll) : "(None)";
             string sideText = sideAll.Count > 0 ? FormatCardCountList(sideAll) : "(None)";
@@ -986,10 +866,6 @@ namespace MECCG_Deck_Builder
             }
 
             var warnings = new List<string>();
-            if (draftedResGom.Count < reqResGom) warnings.Add($"Resources Gates of Morning Shortfall: Drafted {draftedResGom.Count} of {reqResGom}.");
-            if (draftedSideGom.Count < reqSideGom) warnings.Add($"Sideboard Gates of Morning Shortfall: Drafted {draftedSideGom.Count} of {reqSideGom}.");
-            if (draftedResTwi.Count < reqResTwi) warnings.Add($"Resources Twilight Shortfall: Drafted {draftedResTwi.Count} of {reqResTwi}.");
-            if (draftedSideTwi.Count < reqSideTwi) warnings.Add($"Sideboard Twilight Shortfall: Drafted {draftedSideTwi.Count} of {reqSideTwi}.");
             if (draftedResAuto.Count < resAutoTarget)
             {
                 string availCopiesText = draftedResAuto.Count == 0
@@ -1320,7 +1196,8 @@ namespace MECCG_Deck_Builder
             }
 
             var (catalogRegionTypesByName, catalogSiteHoldByName) = BuildCatalogKeyingMaps();
-            bool hasDoorsOfNight = ((int)_numHazDoorsOfNight.Value + (int)_numSideDoorsOfNight.Value) > 0;
+            bool hasDoorsOfNight = _deck.Hazards.Concat(_deck.Sideboard)
+                .Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, "Doors of Night"));
             bool hasGatesOfMorning = _deck.Resources.Concat(_deck.Sideboard)
                 .Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, "Gates of Morning"));
             bool hasDraftedRing = HasDraftedRingInDeck();
@@ -2001,10 +1878,6 @@ namespace MECCG_Deck_Builder
 
         private bool RunHazardEventsDraft(bool silent = false)
         {
-            int reqHazDon = (int)_numHazDoorsOfNight.Value;
-            int reqSideDon = (int)_numSideDoorsOfNight.Value;
-            int reqHazTwi = (int)_numHazTwilight.Value;
-            int reqSideTwi = (int)_numSideHazTwilight.Value;
             int reqSideAuto = (int)_numSideboardHazardEvents.Value;
 
             bool FailHazardEvents(string msg)
@@ -2017,21 +1890,11 @@ namespace MECCG_Deck_Builder
                 return false;
             }
 
-            if (reqHazDon + reqSideDon > 3)
-            {
-                return FailHazardEvents("Doors of Night is non-unique: combined Hazards + Sideboard count cannot exceed 3.");
-            }
-
-            if (reqHazTwi + reqSideTwi > 3)
-            {
-                return FailHazardEvents("Twilight is non-unique: combined Hazards + Sideboard count cannot exceed 3.");
-            }
-
             int hazCapacity = Math.Max(0, (int)_numPlayDeckSize.Value - _deck.Hazards.Count);
             int sideCapacity = Math.Max(0, (int)_numSideboardSize.Value - _deck.Sideboard.Count);
 
-            int hazAutoTarget = Math.Max(0, hazCapacity - reqHazDon - reqHazTwi);
-            int sideAutoTarget = Math.Min(reqSideAuto, Math.Max(0, sideCapacity - reqSideDon - reqSideTwi));
+            int hazAutoTarget = hazCapacity;
+            int sideAutoTarget = Math.Min(reqSideAuto, sideCapacity);
 
             var checkedRoles = GetCheckedGridTags(_dgvHazardEventRoles);
             var prioritizedRoles = GetPrioritizedGridTags(_dgvHazardEventRoles);
@@ -2115,39 +1978,7 @@ namespace MECCG_Deck_Builder
                 usedCountsByName[c.Name] = usedCountsByName.GetValueOrDefault(c.Name, 0) + 1;
             }
 
-            // 1. Draft Environment cards first (Doors of Night, Twilight)
-            Card donCard = FindHeroPreferredCard(allCards, activeSets, "Hazard", "Doors of Night");
-            Card twilightCard = allCards
-                .Where(c =>
-                    (activeSets.Count == 0 || activeSets.Contains(c.Set)) &&
-                    CardFilterService.EqualsWithDiacriticFallback(c.Name, "Twilight"))
-                .OrderBy(c => string.Equals(c.Alignment, "Neutral", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-                .FirstOrDefault();
-
-            List<Card> DraftFixedCopies(Card card, List<Card> targetSection, int requested, ref int cap)
-            {
-                var added = new List<Card>();
-                if (card == null || requested <= 0 || cap <= 0) return added;
-
-                int max = string.Equals(card.Unique, "Unique", StringComparison.OrdinalIgnoreCase) ? 1 : 3;
-                int cur = usedCountsByName.GetValueOrDefault(card.Name, 0);
-
-                while (added.Count < requested && cap > 0 && cur < max)
-                {
-                    targetSection.Add(card);
-                    cur++;
-                    usedCountsByName[card.Name] = cur;
-                    added.Add(card);
-                    cap--;
-                }
-                return added;
-            }
-
-            var draftedHazDon = DraftFixedCopies(donCard, _deck.Hazards, reqHazDon, ref hazCapacity);
-            var draftedHazTwi = DraftFixedCopies(twilightCard, _deck.Hazards, reqHazTwi, ref hazCapacity);
-            var draftedSideDon = DraftFixedCopies(donCard, _deck.Sideboard, reqSideDon, ref sideCapacity);
-            var draftedSideTwi = DraftFixedCopies(twilightCard, _deck.Sideboard, reqSideTwi, ref sideCapacity);
-
+            // Environment anchors (Doors of Night, Twilight) & Terrain/Site Modifiers were drafted in Step 1.
             bool hasDoorsOfNight = _deck.Hazards.Concat(_deck.Sideboard)
                 .Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, "Doors of Night"));
             bool hasGatesOfMorning = _deck.Resources.Concat(_deck.Sideboard)
@@ -2286,8 +2117,8 @@ namespace MECCG_Deck_Builder
             }
 
             // 4. Status & Shortfall Reporting
-            var hazAll = draftedHazDon.Concat(draftedHazTwi).Concat(draftedHazAuto).ToList();
-            var sideAll = draftedSideDon.Concat(draftedSideTwi).Concat(draftedSideAuto).ToList();
+            var hazAll = draftedHazAuto;
+            var sideAll = draftedSideAuto;
 
             string hazText = hazAll.Count > 0 ? FormatCardCountList(hazAll) : "(None)";
             string sideText = sideAll.Count > 0 ? FormatCardCountList(sideAll) : "(None)";
@@ -2304,10 +2135,6 @@ namespace MECCG_Deck_Builder
             }
 
             var warnings = new List<string>();
-            if (draftedHazDon.Count < reqHazDon) warnings.Add($"Hazards Doors of Night Shortfall: Drafted {draftedHazDon.Count} of {reqHazDon}.");
-            if (draftedSideDon.Count < reqSideDon) warnings.Add($"Sideboard Doors of Night Shortfall: Drafted {draftedSideDon.Count} of {reqSideDon}.");
-            if (draftedHazTwi.Count < reqHazTwi) warnings.Add($"Hazards Twilight Shortfall: Drafted {draftedHazTwi.Count} of {reqHazTwi} (3-copy limit shared across deck).");
-            if (draftedSideTwi.Count < reqSideTwi) warnings.Add($"Sideboard Twilight Shortfall: Drafted {draftedSideTwi.Count} of {reqSideTwi} (3-copy limit shared across deck).");
             if (draftedHazAuto.Count < hazAutoTarget)
             {
                 string availCopiesText = draftedHazAuto.Count == 0
