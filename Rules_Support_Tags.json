@@ -3666,7 +3666,7 @@
       "fullCode": "Fell Winter (TW)",
       "id": "105",
       "name": "Fell Winter",
-      "Role": "Automatic Attack; Terrain",
+      "Role": "Automatic Attack",
       "set": "METW",
       "Site Requirement": "Border-hold",
       "Target Species": "Wolf"
@@ -3677,7 +3677,7 @@
       "id": "106",
       "name": "Foul Fumes",
       "Region Requirement": "Dark-domain; Shadow-land",
-      "Role": "Movement; Site",
+      "Role": "Movement",
       "set": "METW"
     },
     {
@@ -3686,7 +3686,7 @@
       "id": "120",
       "name": "Long Winter",
       "Region Requirement": "Wilderness",
-      "Role": "Movement; Site",
+      "Role": "Movement",
       "set": "METW"
     },
     {
@@ -3714,7 +3714,7 @@
       "name": "Night",
       "Role": "Combat",
       "set": "METW",
-      "Target Species": "Dúnadan; Man"
+      "Target Species": "Dúnadan; Skill!=Ranger"
     },
     {
       "Environment Requirement": "Doors of Night",
@@ -3759,9 +3759,9 @@
       "fullCode": "Sun (TW)",
       "id": "384",
       "name": "Sun",
-      "Role": "Automatic Attack; Combat",
+      "Role": "Combat",
       "set": "METW",
-      "Target Species": "Dúnadan; Man"
+      "Target Species": "Dúnadan"
     },
     {
       "fullCode": "Awaken Denizens (TW)",
@@ -4098,8 +4098,7 @@
       "fullCode": "The Nazgûl are Abroad (TW)",
       "id": "167",
       "name": "The Nazgûl are Abroad",
-      "Prerequisite": "The One Ring",
-      "Role": "Combat; Card Flow",
+      "Role": "Combat",
       "set": "METW",
       "Target Item": "Ring",
       "Target Species": "Nazgûl"
@@ -4210,7 +4209,7 @@
       "fullCode": "Awaken the Earth's Fire (TW)",
       "id": "82",
       "name": "Awaken the Earth's Fire",
-      "Role": "Automatic Attack; Terrain",
+      "Role": "Automatic Attack",
       "set": "METW",
       "Site Requirement": "Dark-hold; Shadow-hold"
     },
@@ -4251,7 +4250,7 @@
       "fullCode": "Choking Shadows (TW)",
       "id": "91",
       "name": "Choking Shadows",
-      "Role": "Automatic Attack; Terrain",
+      "Role": "Automatic Attack",
       "set": "METW",
       "Site Requirement": "Ruins & Lairs"
     },
@@ -4273,6 +4272,7 @@
       "Site Requirement": "Mount Doom"
     },
     {
+      "Countered Species": "Giant; Man; Orc; Troll",
       "Environment Stance": "Gates of Morning",
       "fullCode": "Dark Quarrels (TW)",
       "id": "259",
@@ -4302,7 +4302,7 @@
       "id": "100",
       "name": "Drowning Seas",
       "Region Requirement": "Coastal Sea",
-      "Role": "Card Flow; Item; Movement",
+      "Role": "Card Flow; Item",
       "set": "METW"
     },
     {
@@ -4417,7 +4417,7 @@
       "fullCode": "Gloom (TW)",
       "id": "112",
       "name": "Gloom",
-      "Role": "Combat; Terrain",
+      "Role": "Combat",
       "set": "METW"
     },
     {
@@ -4860,11 +4860,12 @@
       "set": "METW"
     },
     {
+      "Countered Species": "Nazgûl",
       "Environment Stance": "Doors of Night",
       "fullCode": "Praise to Elbereth (TW)",
       "id": "355",
       "name": "Praise to Elbereth",
-      "Role": "Combat; Protection",
+      "Role": "Protection",
       "set": "METW"
     },
     {
@@ -4875,6 +4876,7 @@
       "Site Requirement": "Southron Oasis"
     },
     {
+      "Countered Species": "Animal; Spider; Undead; Wolf",
       "fullCode": "Star-glass (TW)",
       "id": "379",
       "name": "Star-glass",
@@ -5284,7 +5286,7 @@
       "fullCode": "New Moon (TW)",
       "id": "140",
       "name": "New Moon",
-      "Role": "Readiness; Site; Terrain",
+      "Role": "Readiness",
       "set": "METW",
       "Target Species": "Elf"
     },
@@ -5354,7 +5356,7 @@
       "fullCode": "Quiet Lands (TW)",
       "id": "358",
       "name": "Quiet Lands",
-      "Role": "Automatic Attack; Site",
+      "Role": "Automatic Attack",
       "set": "METW",
       "Site Requirement": "Ruins & Lairs; Shadow-hold"
     },
@@ -5438,11 +5440,12 @@
       "Site Requirement": "Ruins & Lairs"
     },
     {
+      "Countered Species": "Undead",
       "Environment Stance": "Gates of Morning",
       "fullCode": "Stars (TW)",
       "id": "380",
       "name": "Stars",
-      "Role": "Combat; Terrain",
+      "Role": "Combat",
       "set": "METW"
     },
     {
@@ -5484,11 +5487,12 @@
       "set": "METW"
     },
     {
+      "Countered Species": "Troll",
       "Environment Stance": "Gates of Morning",
       "fullCode": "The Cock Crows (TW)",
       "id": "390",
       "name": "The Cock Crows",
-      "Role": "Card Flow",
+      "Role": "Protection",
       "set": "METW"
     },
     {
@@ -5496,7 +5500,7 @@
       "fullCode": "The Evenstar (TW)",
       "id": "391",
       "name": "The Evenstar",
-      "Role": "Combat; Terrain",
+      "Role": "Combat",
       "set": "METW",
       "Target Species": "Elf"
     },
@@ -6051,6 +6055,18 @@
       "Orc"
     ],
     [
+      "Countered Species",
+      "Animal",
+      "Giant",
+      "Man",
+      "Nazgûl",
+      "Orc",
+      "Spider",
+      "Troll",
+      "Undead",
+      "Wolf"
+    ],
+    [
       "Environment Requirement",
       "Doors of Night",
       "Gates of Morning"
@@ -6345,6 +6361,7 @@
       "Race!=Hobbit && Race!=Dwarf && Race!=Orc && Race!=Nazgûl",
       "Race!=Hobbit && Race!=Wizard",
       "Race!=Wizard",
+      "Skill!=Ranger",
       "Spider",
       "Troll",
       "Undead",

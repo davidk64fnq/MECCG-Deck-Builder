@@ -734,6 +734,42 @@ namespace MECCG_Deck_Builder
             IsStandardCreatureCard(card) ||
             IsDualModeNonNazgulCreature(card);
 
+        private bool HasDraftedRingInDeck() =>
+            _deck.Pool.Concat(_deck.Resources).Concat(_deck.Sideboard)
+                .Any(c =>
+                    string.Equals(c.Secondary, "Gold Ring Item", StringComparison.OrdinalIgnoreCase) ||
+                    IsSpecialRingItem(c) ||
+                    (IsItemCard(c) && HasRaceToken(c, "Ring")));
+
+        private bool HasDraftedPalantirInDeck() =>
+            _deck.Pool.Concat(_deck.Resources).Concat(_deck.Sideboard)
+                .Any(IsPalantirItem);
+
+        private bool MatchesHazardTargetItem(
+            Card card,
+            bool hasDraftedRing,
+            bool hasDraftedPalantir,
+            bool hasDoorsOfNight,
+            bool hasGatesOfMorning)
+        {
+            var itemTags = _filterService.GetCardTagsForCategory(card.Id, "Target Item");
+            if (itemTags.Count == 0) return true;
+
+            return itemTags.Any(t =>
+            {
+                if (CardFilterService.TryParsePredicate(t, out string predAttr, out string predOp, out string predVal) &&
+                    string.Equals(predAttr, "Environment", StringComparison.OrdinalIgnoreCase) &&
+                    (predOp is "=" or "=="))
+                {
+                    return (CardFilterService.EqualsWithDiacriticFallback(predVal, "Doors of Night") && hasDoorsOfNight) ||
+                           (CardFilterService.EqualsWithDiacriticFallback(predVal, "Gates of Morning") && hasGatesOfMorning);
+                }
+
+                return (CardFilterService.EqualsWithDiacriticFallback(t, "Ring") && hasDraftedRing) ||
+                       (CardFilterService.EqualsWithDiacriticFallback(t, "Palantír") && hasDraftedPalantir);
+            });
+        }
+
         private static int CountEffectiveSpecialAbility(IEnumerable<Card> cards)
         {
             int count = 0;
@@ -1094,28 +1130,50 @@ namespace MECCG_Deck_Builder
                 draftedRegionTypes.Any(rt => CardFilterService.EqualsWithDiacriticFallback(rt, req)));
         }
 
-        private bool MatchesItemTargetSpecies(Card item, List<Card> allDraftedChars)
+        private bool MatchesItemTargetSpecies(
+            Card item,
+            List<Card> allDraftedChars,
+            bool hasGatesOfMorning = false,
+            bool hasDoorsOfNight = false)
         {
             var speciesTags = _filterService.GetCardTagsForCategory(item.Id, "Target Species");
             if (speciesTags.Count == 0) return true;
 
-            var requiredHeroRaces = speciesTags
-                .Where(tag => HeroTargetSpecies.Any(hr => CardFilterService.EqualsWithDiacriticFallback(tag, hr)))
-                .ToList();
+            bool hasAnyRecognizedClause = false;
 
-            // Ignore Creature-only Target Species on Items
-            if (requiredHeroRaces.Count == 0) return true;
-
-            foreach (var ch in allDraftedChars)
+            foreach (var tag in speciesTags)
             {
-                if (string.IsNullOrWhiteSpace(ch.Race)) continue;
-                var charRaces = ch.Race.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                if (charRaces.Any(cr => requiredHeroRaces.Any(req => CardFilterService.EqualsWithDiacriticFallback(cr, req))))
+                if (CardFilterService.TryParsePredicate(tag, out string predAttr, out string predOp, out string predVal))
                 {
-                    return true;
+                    hasAnyRecognizedClause = true;
+                    if (string.Equals(predAttr, "Environment", StringComparison.OrdinalIgnoreCase) &&
+                        (predOp is "=" or "=="))
+                    {
+                        if ((CardFilterService.EqualsWithDiacriticFallback(predVal, "Gates of Morning") && hasGatesOfMorning) ||
+                            (CardFilterService.EqualsWithDiacriticFallback(predVal, "Doors of Night") && hasDoorsOfNight))
+                        {
+                            return true;
+                        }
+                    }
+                    else if (allDraftedChars.Any(ch => CardFilterService.MatchesPredicate(ch, tag, _filterService)))
+                    {
+                        return true;
+                    }
+                    continue;
+                }
+
+                if (HeroTargetSpecies.Any(hr => CardFilterService.EqualsWithDiacriticFallback(tag, hr)))
+                {
+                    hasAnyRecognizedClause = true;
+                    if (allDraftedChars.Any(ch => CardFilterService.MatchesCardnumCriterion(ch, "Race", tag)))
+                    {
+                        return true;
+                    }
                 }
             }
-            return false;
+
+            // Ignore Creature-only Target Species if no Hero race or predicate was present
+            return !hasAnyRecognizedClause;
         }
 
         private bool SatisfiesExistingPrerequisites(Card card, List<Card> existingDeckCards)
@@ -1406,6 +1464,262 @@ namespace MECCG_Deck_Builder
             if (row.ChkBackup != null) row.ChkBackup.Checked = settings.BackupInResources && row.IsActive;
         }
 
+        private bool IsCreatureKeyableToSites(
+            Card card,
+            HashSet<string> draftedRegions,
+            HashSet<string> draftedRegionTypes,
+            List<Card> draftedSites,
+            bool hasDoorsOfNight)
+        {
+            // Standard creatures (e.g. Unique Dragons) carrying Environment Stance: Doors of Night
+            // require Doors of Night to roam via Region Requirement; without it, only their Site Requirement lair applies.
+            bool requiresDoNToRoam = !hasDoorsOfNight &&
+                IsStandardCreatureCard(card) &&
+                _filterService.GetCardTagsForCategory(card.Id, "Environment Stance")
+                    .Any(t => CardFilterService.EqualsWithDiacriticFallback(t, "Doors of Night"));
+
+            if (!requiresDoNToRoam)
+            {
+                var regReqs = _filterService.GetCardTagsForCategory(card.Id, "Region Requirement");
+                foreach (var req in regReqs)
+                {
+                    string clean = req.Trim();
+                    if (draftedRegions.Any(dr => CardFilterService.EqualsWithDiacriticFallback(dr, clean)) ||
+                        draftedRegionTypes.Any(rt => CardFilterService.EqualsWithDiacriticFallback(rt, clean)))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            var siteReqs = _filterService.GetCardTagsForCategory(card.Id, "Site Requirement");
+            foreach (var req in siteReqs)
+            {
+                if (MatchesAnySiteRequirement(draftedSites, req, _filterService))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool CreatureSatisfiesReactiveCard(Card creature, Card reactiveCard)
+        {
+            if (creature == null || reactiveCard == null) return false;
+            if (!IsNazgulCard(creature) && !IsStandardCreatureCard(creature) && !IsDualModeNonNazgulCreature(creature))
+            {
+                return false;
+            }
+
+            var counteredSpecies = _filterService.GetCardTagsForCategory(reactiveCard.Id, "Countered Species");
+            return counteredSpecies.Any(sp => HasRaceToken(creature, sp));
+        }
+
+        private bool IsReactiveCardAlreadySatisfied(
+            Card card,
+            IReadOnlyList<Card> allSitesInDeck,
+            bool hasOrPlannedGatesOfMorning,
+            bool hasOrPlannedDoorsOfNight)
+        {
+            if (card == null) return true;
+
+            var counteredSpecies = _filterService.GetCardTagsForCategory(card.Id, "Countered Species");
+            if (counteredSpecies.Count == 0) return true;
+
+            var envStance = _filterService.GetCardTagsForCategory(card.Id, "Environment Stance");
+            if ((hasOrPlannedGatesOfMorning && envStance.Any(t => CardFilterService.EqualsWithDiacriticFallback(t, "Gates of Morning"))) ||
+                (hasOrPlannedDoorsOfNight && envStance.Any(t => CardFilterService.EqualsWithDiacriticFallback(t, "Doors of Night"))))
+            {
+                return true;
+            }
+
+            if (allSitesInDeck != null)
+            {
+                foreach (var site in allSitesInDeck)
+                {
+                    var autoAttacks = _filterService.GetCardTagsForCategory(site.Id, "Automatic Attack");
+                    if (autoAttacks.Any(aa => counteredSpecies.Any(cs => CardFilterService.EqualsWithDiacriticFallback(aa, cs))))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private bool CanStep11CoverReactiveNeeds(
+            Card candidateCard,
+            List<Card> allSitesInDeck,
+            HashSet<string> draftedRegionNames,
+            HashSet<string> draftedRegionTypes,
+            bool hasOrPlannedGatesOfMorning,
+            bool hasOrPlannedDoorsOfNight,
+            bool isSideboardTarget)
+        {
+            if (candidateCard == null) return true;
+
+            var candCountered = _filterService.GetCardTagsForCategory(candidateCard.Id, "Countered Species");
+            if (candCountered.Count == 0 ||
+                IsReactiveCardAlreadySatisfied(candidateCard, allSitesInDeck, hasOrPlannedGatesOfMorning, hasOrPlannedDoorsOfNight))
+            {
+                return true;
+            }
+
+            var needsByKey = new Dictionary<string, (HashSet<string> Species, bool NeedsHazardsOnly)>(StringComparer.OrdinalIgnoreCase);
+
+            void AddNeed(Card c, bool cardIsSideboardOnly)
+            {
+                var tags = _filterService.GetCardTagsForCategory(c.Id, "Countered Species");
+                if (tags.Count == 0 ||
+                    IsReactiveCardAlreadySatisfied(c, allSitesInDeck, hasOrPlannedGatesOfMorning, hasOrPlannedDoorsOfNight))
+                {
+                    return;
+                }
+
+                var normSet = new HashSet<string>(
+                    tags.Select(t => t.Trim()).Where(t => t.Length > 0),
+                    StringComparer.OrdinalIgnoreCase);
+                if (normSet.Count == 0) return;
+
+                string key = string.Join("|", normSet.OrderBy(t => t, StringComparer.OrdinalIgnoreCase));
+                if (needsByKey.TryGetValue(key, out var existing))
+                {
+                    needsByKey[key] = (existing.Species, existing.NeedsHazardsOnly || !cardIsSideboardOnly);
+                }
+                else
+                {
+                    needsByKey[key] = (normSet, !cardIsSideboardOnly);
+                }
+            }
+
+            foreach (var c in _deck.Pool) AddNeed(c, cardIsSideboardOnly: false);
+            foreach (var c in _deck.Resources) AddNeed(c, cardIsSideboardOnly: false);
+            foreach (var c in _deck.Sideboard) AddNeed(c, cardIsSideboardOnly: true);
+            AddNeed(candidateCard, cardIsSideboardOnly: isSideboardTarget);
+
+            if (needsByKey.Count == 0) return true;
+
+            int hazRemaining = Math.Max(0, (int)_numPlayDeckSize.Value - (int)_numHazDoorsOfNight.Value - (int)_numHazTwilight.Value);
+            int hazNazAvail = Math.Min((int)_numHazNazgul.Value, hazRemaining);
+            int hazSupAvail = Math.Min((int)_numHazNazgulSupport.Value, Math.Max(0, hazRemaining - hazNazAvail));
+            int hazStdAvail = Math.Min((int)_numHazStandardCreatures.Value, Math.Max(0, hazRemaining - hazNazAvail - hazSupAvail));
+            int hazDualAvail = Math.Min((int)_numHazDualCreatures.Value, Math.Max(0, hazRemaining - hazNazAvail - hazSupAvail - hazStdAvail));
+
+            int sideRemaining = Math.Max(0, (int)_numSideboardSize.Value - _deck.Sideboard.Count - (isSideboardTarget ? 1 : 0));
+            int sideNazAvail = Math.Min((int)_numSideNazgul.Value, sideRemaining);
+            int sideSupAvail = Math.Min((int)_numSideNazgulSupport.Value, Math.Max(0, sideRemaining - sideNazAvail));
+            int sideStdAvail = Math.Min((int)_numSideStandardCreatures.Value, Math.Max(0, sideRemaining - sideNazAvail - sideSupAvail));
+            int sideDualAvail = Math.Min((int)_numSideDualCreatures.Value, Math.Max(0, sideRemaining - sideNazAvail - sideSupAvail - sideStdAvail));
+
+            var activeSets = _getActiveSets();
+            var heroDistinctHazards = _catalog.Cards
+                .Where(c =>
+                    (activeSets.Count == 0 || activeSets.Contains(c.Set)) &&
+                    string.Equals(c.Primary, "Hazard", StringComparison.OrdinalIgnoreCase) &&
+                    IsHeroPlayableAlignment(c.Alignment))
+                .GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(PickHeroPreferredFromGroup)
+                .Where(c => c != null)
+                .ToList();
+
+            bool hasHeroNazgul = heroDistinctHazards.Any(IsNazgulCard);
+
+            var remainingNeeds = needsByKey.Values
+                .Where(n => !(hasHeroNazgul &&
+                              n.Species.Any(sp => CardFilterService.EqualsWithDiacriticFallback(sp, "Nazgûl")) &&
+                              (n.NeedsHazardsOnly ? hazNazAvail > 0 : (hazNazAvail > 0 || sideNazAvail > 0))))
+                .ToList();
+
+            if (remainingNeeds.Count == 0) return true;
+
+            var checkedSpecies = GetCheckedGridTags(_dgvCreatureSpecies);
+            if (checkedSpecies.Count == 0) return false;
+
+            bool PassesStep11Pool(Card c)
+            {
+                if (string.IsNullOrWhiteSpace(c.Race)) return false;
+                var races = c.Race.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                if (!races.Any(r => checkedSpecies.Contains(r))) return false;
+
+                var envReqs = _filterService.GetCardTagsForCategory(c.Id, "Environment Requirement");
+                if (envReqs.Count > 0 &&
+                    !envReqs.Any(req => CardFilterService.EqualsWithDiacriticFallback(req, "Doors of Night") && hasOrPlannedDoorsOfNight))
+                {
+                    return false;
+                }
+
+                return IsCreatureKeyableToSites(c, draftedRegionNames, draftedRegionTypes, allSitesInDeck, hasOrPlannedDoorsOfNight);
+            }
+
+            var stdPool = heroDistinctHazards.Where(c => IsStandardCreatureCard(c) && PassesStep11Pool(c)).ToList();
+            var dualPool = heroDistinctHazards.Where(c => IsDualModeNonNazgulCreature(c) && PassesStep11Pool(c)).ToList();
+
+            var remCopies = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var c in stdPool.Concat(dualPool))
+            {
+                remCopies[c.Name] = string.Equals(c.Unique, "Unique", StringComparison.OrdinalIgnoreCase) ? 1 : 3;
+            }
+
+            Card PickMaxCover(List<Card> pool, List<(HashSet<string> Species, bool NeedsHazardsOnly)> targetNeeds)
+            {
+                Card best = null;
+                int bestCount = 0;
+                foreach (var c in pool)
+                {
+                    if (remCopies.GetValueOrDefault(c.Name, 0) <= 0) continue;
+                    int count = targetNeeds.Count(n => n.Species.Any(sp => HasRaceToken(c, sp)));
+                    if (count > bestCount)
+                    {
+                        bestCount = count;
+                        best = c;
+                    }
+                }
+                return best;
+            }
+
+            while (remainingNeeds.Count > 0)
+            {
+                Card picked = null;
+                if (hazStdAvail > 0)
+                {
+                    picked = PickMaxCover(stdPool, remainingNeeds);
+                    if (picked != null) hazStdAvail--;
+                }
+                if (picked == null && hazDualAvail > 0)
+                {
+                    picked = PickMaxCover(dualPool, remainingNeeds);
+                    if (picked != null) hazDualAvail--;
+                }
+                if (picked == null && sideStdAvail > 0)
+                {
+                    var sideNeeds = remainingNeeds.Where(n => !n.NeedsHazardsOnly).ToList();
+                    if (sideNeeds.Count > 0)
+                    {
+                        picked = PickMaxCover(stdPool, sideNeeds);
+                        if (picked != null) sideStdAvail--;
+                    }
+                }
+                if (picked == null && sideDualAvail > 0)
+                {
+                    var sideNeeds = remainingNeeds.Where(n => !n.NeedsHazardsOnly).ToList();
+                    if (sideNeeds.Count > 0)
+                    {
+                        picked = PickMaxCover(dualPool, sideNeeds);
+                        if (picked != null) sideDualAvail--;
+                    }
+                }
+
+                if (picked == null) return false;
+
+                remCopies[picked.Name]--;
+                remainingNeeds.RemoveAll(n => n.Species.Any(sp => HasRaceToken(picked, sp)));
+            }
+
+            return true;
+        }
+
         #region WORKBENCH_ELIGIBILITY_AUDIT
 
         private void RunWorkbenchEligibilityAudit()
@@ -1595,7 +1909,7 @@ namespace MECCG_Deck_Builder
                     reasons.Add($"Skill Requirement unmatched ({string.Join("; ", skReqs)})");
                 }
 
-                if (!MatchesItemTargetSpecies(card, allCharsInWorld))
+                if (!MatchesItemTargetSpecies(card, allCharsInWorld, hasGatesOfMorning, hasDoorsOfNight))
                 {
                     var ts = _filterService.GetCardTagsForCategory(card.Id, "Target Species");
                     reasons.Add($"Target Species unmatched ({string.Join("; ", ts)})");
@@ -1699,6 +2013,28 @@ namespace MECCG_Deck_Builder
                     else if (!string.IsNullOrWhiteSpace(card.Skill))
                     {
                         infoNotes.Add(("Cardnum Skill (Unmapped)", label, $"Skill='{card.Skill}' (ignored by Workbench; perk-only or race/spell lock)"));
+                    }
+
+                    var counteredReqs = _filterService.GetCardTagsForCategory(card.Id, "Countered Species");
+                    if (counteredReqs.Count > 0)
+                    {
+                        infoNotes.Add(("Countered Species", label, string.Join("; ", counteredReqs)));
+
+                        var envStance = _filterService.GetCardTagsForCategory(card.Id, "Environment Stance");
+                        bool hasEnvFallback =
+                            (hasGatesOfMorning && envStance.Any(t => CardFilterService.EqualsWithDiacriticFallback(t, "Gates of Morning"))) ||
+                            (hasDoorsOfNight && envStance.Any(t => CardFilterService.EqualsWithDiacriticFallback(t, "Doors of Night")));
+                        bool hasTargetMatch = counteredReqs.Any(sp =>
+                            worldCreatureSpecies.Any(cs => CardFilterService.EqualsWithDiacriticFallback(cs, sp)) ||
+                            worldAutoAttackSpecies.Any(aa => CardFilterService.EqualsWithDiacriticFallback(aa, sp)));
+
+                        if (!hasEnvFallback && !hasTargetMatch)
+                        {
+                            targetDeckOnlyWarnings.Add((
+                                "Countered Species",
+                                label,
+                                $"No matching creature, site Automatic Attack, or fallback environment in active sets for Countered Species ({string.Join("; ", counteredReqs)})"));
+                        }
                     }
 
                     if (string.Equals(card.Secondary, "Faction", StringComparison.OrdinalIgnoreCase))
@@ -1930,8 +2266,48 @@ namespace MECCG_Deck_Builder
 
                     if (IsCreaturesTabCard(card))
                     {
-                        if (IsNazgulCard(card) || IsNazgulSupportCard(card))
+                        if (IsNazgulCard(card))
                         {
+                            continue;
+                        }
+
+                        if (IsNazgulSupportCard(card))
+                        {
+                            var supUnkReasons = new List<string>();
+                            var supEnvReqs = _filterService.GetCardTagsForCategory(card.Id, "Environment Requirement");
+                            if (supEnvReqs.Count > 0 &&
+                                !supEnvReqs.Any(req =>
+                                    (CardFilterService.EqualsWithDiacriticFallback(req, "Doors of Night") && hasDoorsOfNight) ||
+                                    (CardFilterService.EqualsWithDiacriticFallback(req, "Gates of Morning") && hasGatesOfMorning)))
+                            {
+                                supUnkReasons.Add($"Environment Requirement unmatched ({string.Join("; ", supEnvReqs)})");
+                            }
+                            if (!SatisfiesExistingPrerequisites(card, allHeroHazardCards))
+                            {
+                                var pTags = _filterService.GetCardTagsForCategory(card.Id, "Prerequisite");
+                                supUnkReasons.Add($"Prerequisite missing from Hazard cards ({string.Join(" | ", pTags)})");
+                            }
+                            if (supUnkReasons.Count > 0)
+                            {
+                                blockedEntries.Add(("11. Creatures (Nazgûl Support)", label, string.Join("; ", supUnkReasons)));
+                            }
+                            else
+                            {
+                                var supTargetReasons = new List<string>();
+                                if (!MatchesTargetDeckRegionOrSite(card, allRegionNames, allRegionTypes, allSitesInWorld))
+                                {
+                                    supTargetReasons.Add("Region/Site Requirement unmatched in active sets");
+                                }
+                                if (!MatchesHazardTargetItem(card, hasAnyRing, hasAnyPalantir, hasDoorsOfNight, hasGatesOfMorning))
+                                {
+                                    var itemTags = _filterService.GetCardTagsForCategory(card.Id, "Target Item");
+                                    supTargetReasons.Add($"Target Item unmatched ({string.Join("; ", itemTags)})");
+                                }
+                                if (supTargetReasons.Count > 0)
+                                {
+                                    targetDeckOnlyWarnings.Add(("11. Creatures (Nazgûl Support)", label, string.Join("; ", supTargetReasons)));
+                                }
+                            }
                             continue;
                         }
 
@@ -2004,12 +2380,11 @@ namespace MECCG_Deck_Builder
                         var speciesTags = _filterService.GetCardTagsForCategory(card.Id, "Target Species");
                         if (speciesTags.Count > 0)
                         {
-                            bool isCombatEsc = HasRoleTag(card, "Combat");
                             bool unkSpeciesOk = speciesTags.Any(tag =>
                             {
                                 if (CardFilterService.TryParsePredicate(tag, out _, out _, out _)) return true;
                                 bool isHeroRace = HeroTargetSpecies.Any(hr => CardFilterService.EqualsWithDiacriticFallback(tag, hr));
-                                if (!isHeroRace || isCombatEsc)
+                                if (!isHeroRace)
                                 {
                                     return worldCreatureSpecies.Any(cs => CardFilterService.EqualsWithDiacriticFallback(cs, tag));
                                 }
@@ -2032,24 +2407,27 @@ namespace MECCG_Deck_Builder
                             {
                                 targetReasons.Add("Region/Site Requirement unmatched in active sets");
                             }
-                            var itemTags = _filterService.GetCardTagsForCategory(card.Id, "Target Item");
-                            if (itemTags.Count > 0 && !itemTags.Any(t =>
-                                (CardFilterService.EqualsWithDiacriticFallback(t, "Ring") && hasAnyRing) ||
-                                (CardFilterService.EqualsWithDiacriticFallback(t, "Palantír") && hasAnyPalantir)))
+                            if (!MatchesHazardTargetItem(card, hasAnyRing, hasAnyPalantir, hasDoorsOfNight, hasGatesOfMorning))
                             {
+                                var itemTags = _filterService.GetCardTagsForCategory(card.Id, "Target Item");
                                 targetReasons.Add($"Target Item unmatched ({string.Join("; ", itemTags)})");
                             }
                             if (speciesTags.Count > 0)
                             {
-                                bool isCombatEsc = HasRoleTag(card, "Combat");
                                 bool tgtSpeciesOk = speciesTags.Any(tag =>
                                 {
-                                    if (CardFilterService.TryParsePredicate(tag, out _, out _, out _))
+                                    if (CardFilterService.TryParsePredicate(tag, out string predAttr, out string predOp, out string predVal))
                                     {
+                                        if (string.Equals(predAttr, "Environment", StringComparison.OrdinalIgnoreCase) &&
+                                            (predOp is "=" or "=="))
+                                        {
+                                            return (CardFilterService.EqualsWithDiacriticFallback(predVal, "Doors of Night") && hasDoorsOfNight) ||
+                                                   (CardFilterService.EqualsWithDiacriticFallback(predVal, "Gates of Morning") && hasGatesOfMorning);
+                                        }
                                         return allCharsInWorld.Any(ch => CardFilterService.MatchesPredicate(ch, tag, _filterService));
                                     }
                                     bool isHeroRace = HeroTargetSpecies.Any(hr => CardFilterService.EqualsWithDiacriticFallback(tag, hr));
-                                    if (!isHeroRace || isCombatEsc)
+                                    if (!isHeroRace)
                                     {
                                         return worldCreatureSpecies.Any(cs => CardFilterService.EqualsWithDiacriticFallback(cs, tag)) ||
                                                worldAutoAttackSpecies.Any(aa => CardFilterService.EqualsWithDiacriticFallback(aa, tag));

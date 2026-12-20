@@ -2526,13 +2526,32 @@ namespace MECCG_Deck_Builder
                 prioritizedRoles.Count > 0 &&
                 _filterService.GetCardTagsForCategory(c.Id, "Role").Any(r => prioritizedRoles.Contains(r));
 
+            bool tailorToDeck = _chkTailorHazardsToCurrentDeck.Checked;
+            bool hasOrPlannedGatesOfMorning =
+                _deck.Resources.Concat(_deck.Sideboard).Any(c => CardFilterService.EqualsWithDiacriticFallback(c.Name, "Gates of Morning")) ||
+                ((int)_numResGatesOfMorning.Value + (int)_numSideGatesOfMorning.Value) > 0;
+            bool hasOrPlannedDoorsOfNight =
+                ((int)_numHazDoorsOfNight.Value + (int)_numSideDoorsOfNight.Value) > 0;
+
+            Func<Card, bool> resReactiveGuard = tailorToDeck
+                ? item => CanStep11CoverReactiveNeeds(
+                    item, allSitesInDeck, draftedRegionNames, draftedRegionTypes,
+                    hasOrPlannedGatesOfMorning, hasOrPlannedDoorsOfNight, isSideboardTarget: false)
+                : null;
+
+            Func<Card, bool> sideReactiveGuard = tailorToDeck
+                ? item => CanStep11CoverReactiveNeeds(
+                    item, allSitesInDeck, draftedRegionNames, draftedRegionTypes,
+                    hasOrPlannedGatesOfMorning, hasOrPlannedDoorsOfNight, isSideboardTarget: true)
+                : null;
+
             var siteTracker = new DeckCycleSiteTracker(this, (int)_numDecksBeforeCouncil.Value, _deck.Resources, allSitesInDeck);
             var itemOverlaps = new List<string>();
 
             // 1. Pool Minor Items (placed at Rivendell before Turn 1; no site tap)
             int effectivePoolCap = Math.Min(reqPoolMinor, poolChars.Count);
             var poolMinorCandidates = GetTierCandidates("Minor Item", checkSites: false);
-            var draftedPoolMinor = DraftItemsIntoSection(poolMinorCandidates, _deck.Pool, effectivePoolCap, effectivePoolCap, usedCountsByName, distributionMode, IsPriItem);
+            var draftedPoolMinor = DraftItemsIntoSection(poolMinorCandidates, _deck.Pool, effectivePoolCap, effectivePoolCap, usedCountsByName, distributionMode, IsPriItem, runtimeCardGuard: resReactiveGuard);
 
             var specialCandidates = GetTierCandidates("Special Item", checkSites: true);
             var greaterCandidates = GetTierCandidates("Greater Item", checkSites: true);
@@ -2540,48 +2559,48 @@ namespace MECCG_Deck_Builder
             var minorCandidates = GetTierCandidates("Minor Item", checkSites: true);
 
             // 2. Resources Items Pass 1 (within per-cycle site capacity across Special -> Greater -> Major -> Minor)
-            var draftedResSpecial = DraftItemsIntoSection(specialCandidates, _deck.Resources, reqResSpecial, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: true, itemOverlaps);
+            var draftedResSpecial = DraftItemsIntoSection(specialCandidates, _deck.Resources, reqResSpecial, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: true, itemOverlaps, resReactiveGuard);
             resCapacity -= draftedResSpecial.Count;
-            var draftedResGreater = DraftItemsIntoSection(greaterCandidates, _deck.Resources, reqResGreater, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: true, itemOverlaps);
+            var draftedResGreater = DraftItemsIntoSection(greaterCandidates, _deck.Resources, reqResGreater, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: true, itemOverlaps, resReactiveGuard);
             resCapacity -= draftedResGreater.Count;
-            var draftedResMajor = DraftItemsIntoSection(majorCandidates, _deck.Resources, reqResMajor, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: true, itemOverlaps);
+            var draftedResMajor = DraftItemsIntoSection(majorCandidates, _deck.Resources, reqResMajor, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: true, itemOverlaps, resReactiveGuard);
             resCapacity -= draftedResMajor.Count;
-            var draftedResMinor = DraftItemsIntoSection(minorCandidates, _deck.Resources, reqResMinor, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: true, itemOverlaps);
+            var draftedResMinor = DraftItemsIntoSection(minorCandidates, _deck.Resources, reqResMinor, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: true, itemOverlaps, resReactiveGuard);
             resCapacity -= draftedResMinor.Count;
 
             // 3. Resources Items Pass 2 (fallback if any tier is short)
             if (draftedResSpecial.Count < reqResSpecial && resCapacity > 0)
             {
-                var extra = DraftItemsIntoSection(specialCandidates, _deck.Resources, reqResSpecial - draftedResSpecial.Count, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: false, itemOverlaps);
+                var extra = DraftItemsIntoSection(specialCandidates, _deck.Resources, reqResSpecial - draftedResSpecial.Count, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: false, itemOverlaps, resReactiveGuard);
                 draftedResSpecial.AddRange(extra);
                 resCapacity -= extra.Count;
             }
             if (draftedResGreater.Count < reqResGreater && resCapacity > 0)
             {
-                var extra = DraftItemsIntoSection(greaterCandidates, _deck.Resources, reqResGreater - draftedResGreater.Count, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: false, itemOverlaps);
+                var extra = DraftItemsIntoSection(greaterCandidates, _deck.Resources, reqResGreater - draftedResGreater.Count, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: false, itemOverlaps, resReactiveGuard);
                 draftedResGreater.AddRange(extra);
                 resCapacity -= extra.Count;
             }
             if (draftedResMajor.Count < reqResMajor && resCapacity > 0)
             {
-                var extra = DraftItemsIntoSection(majorCandidates, _deck.Resources, reqResMajor - draftedResMajor.Count, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: false, itemOverlaps);
+                var extra = DraftItemsIntoSection(majorCandidates, _deck.Resources, reqResMajor - draftedResMajor.Count, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: false, itemOverlaps, resReactiveGuard);
                 draftedResMajor.AddRange(extra);
                 resCapacity -= extra.Count;
             }
             if (draftedResMinor.Count < reqResMinor && resCapacity > 0)
             {
-                var extra = DraftItemsIntoSection(minorCandidates, _deck.Resources, reqResMinor - draftedResMinor.Count, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: false, itemOverlaps);
+                var extra = DraftItemsIntoSection(minorCandidates, _deck.Resources, reqResMinor - draftedResMinor.Count, resCapacity, usedCountsByName, distributionMode, IsPriItem, siteTracker, requireAvailableCapacity: false, itemOverlaps, resReactiveGuard);
                 draftedResMinor.AddRange(extra);
             }
 
             // 4. Sideboard Items
-            var draftedSideSpecial = DraftItemsIntoSection(specialCandidates, _deck.Sideboard, reqSideSpecial, sideCapacity, usedCountsByName, distributionMode, IsPriItem);
+            var draftedSideSpecial = DraftItemsIntoSection(specialCandidates, _deck.Sideboard, reqSideSpecial, sideCapacity, usedCountsByName, distributionMode, IsPriItem, runtimeCardGuard: sideReactiveGuard);
             sideCapacity -= draftedSideSpecial.Count;
-            var draftedSideGreater = DraftItemsIntoSection(greaterCandidates, _deck.Sideboard, reqSideGreater, sideCapacity, usedCountsByName, distributionMode, IsPriItem);
+            var draftedSideGreater = DraftItemsIntoSection(greaterCandidates, _deck.Sideboard, reqSideGreater, sideCapacity, usedCountsByName, distributionMode, IsPriItem, runtimeCardGuard: sideReactiveGuard);
             sideCapacity -= draftedSideGreater.Count;
-            var draftedSideMajor = DraftItemsIntoSection(majorCandidates, _deck.Sideboard, reqSideMajor, sideCapacity, usedCountsByName, distributionMode, IsPriItem);
+            var draftedSideMajor = DraftItemsIntoSection(majorCandidates, _deck.Sideboard, reqSideMajor, sideCapacity, usedCountsByName, distributionMode, IsPriItem, runtimeCardGuard: sideReactiveGuard);
             sideCapacity -= draftedSideMajor.Count;
-            var draftedSideMinor = DraftItemsIntoSection(minorCandidates, _deck.Sideboard, reqSideMinor, sideCapacity, usedCountsByName, distributionMode, IsPriItem);
+            var draftedSideMinor = DraftItemsIntoSection(minorCandidates, _deck.Sideboard, reqSideMinor, sideCapacity, usedCountsByName, distributionMode, IsPriItem, runtimeCardGuard: sideReactiveGuard);
 
             _deck.SortSections();
             if (!silent)
@@ -3251,7 +3270,8 @@ namespace MECCG_Deck_Builder
             Func<Card, bool> isPrioritized = null,
             DeckCycleSiteTracker siteTracker = null,
             bool requireAvailableCapacity = false,
-            List<string> overlapsOut = null)
+            List<string> overlapsOut = null,
+            Func<Card, bool> runtimeCardGuard = null)
         {
             var drafted = new List<Card>();
             int limit = Math.Min(requestedCount, sectionCapacity);
@@ -3269,6 +3289,7 @@ namespace MECCG_Deck_Builder
 
             bool CanPickNow(Card card) =>
                 CanAddCopy(card) &&
+                (runtimeCardGuard == null || runtimeCardGuard(card)) &&
                 (!requireAvailableCapacity || siteTracker == null || siteTracker.CanAddWithinCapacity([card]));
 
             void CommitCard(Card card)

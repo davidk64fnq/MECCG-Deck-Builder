@@ -125,7 +125,7 @@
                 <code>Secondary = Minor Item; Major Item; Greater Item; Gold Ring Item; Special Item</code>
             </td>
             <td>
-                <strong>Categories:</strong> <code>Role</code>, <code>Special Ability</code>, <code>Skill Requirement</code>, <code>Character Requirement</code>, <code>Target Species</code>, <code>Site Requirement</code>, <code>Region Requirement</code>, <code>Prerequisite</code><br />
+                <strong>Categories:</strong> <code>Role</code>, <code>Special Ability</code>, <code>Skill Requirement</code>, <code>Character Requirement</code>, <code>Target Species</code>, <code>Countered Species</code>, <code>Site Requirement</code>, <code>Region Requirement</code>, <code>Prerequisite</code><br />
                 <strong>Specialized Attributes:</strong> <code>Race</code> (overloaded gear types: <code>Weapon</code>, <code>Armor</code>, <code>Shield</code>, <code>Lost Knowledge</code>, <code>Palant&iacute;r</code>, <code>Treasure</code>, <code>Hoard Jewel</code>), <code>Corruption</code> (zero-burden <code>"[Blank]"</code> filtering), <code>Hoard</code>
             </td>
         </tr>
@@ -161,7 +161,7 @@
                 <span style="font-size: 8.5pt; color: #4A5568;"><em>(Spells, quests, combat buffs, travel, &amp; utility)</em></span>
             </td>
             <td>
-                <strong>Categories:</strong> <code>Role</code>, <code>Special Ability</code>, <code>Skill Requirement</code>, <code>Character Requirement</code>, <code>Environment Requirement</code>, <code>Environment Stance</code>, <code>Prerequisite</code>, <code>Site Requirement</code>, <code>Region Requirement</code>, <code>Target Species</code>, <code>Target Item</code><br />
+                <strong>Categories:</strong> <code>Role</code>, <code>Special Ability</code>, <code>Skill Requirement</code>, <code>Character Requirement</code>, <code>Environment Requirement</code>, <code>Environment Stance</code>, <code>Prerequisite</code>, <code>Site Requirement</code>, <code>Region Requirement</code>, <code>Target Species</code>, <code>Countered Species</code>, <code>Target Item</code><br />
                 <strong>Specialized Attributes:</strong> <code>Skill</code> / <code>Specific</code> (used by JSON rule templates; Workbench reads <code>Skill Requirement</code> &amp; <code>Character Requirement</code>)
             </td>
         </tr>
@@ -1672,8 +1672,8 @@
         The primary operational classifier defining what mechanism the card executes when played. Resource events span 11 of the 14 baseline taxonomy roles:
     </p>
     <ul>
-        <li><code>Automatic Attack</code> &rarr; Reduces or mitigates guardian automatic attacks at visited sites (<em>Quiet Lands</em>, <em>Sun</em>)</li>
-        <li><code>Card Flow</code> &rarr; Searching play decks, retrieving cards from discard, hand cycling, or mass hazard permanent-event discard (<em>Gates of Morning</em>, <em>Favor of the Valar</em>, <em>Far-sight</em>, <em>Mirror of Galadriel</em>, <em>Reforging</em>, <em>The Cock Crows</em>, <em>Vilya</em>, <em>Wizard's River-horses</em>)</li>
+        <li><code>Automatic Attack</code> &rarr; Reduces or mitigates guardian automatic attacks at visited sites (<em>Quiet Lands</em>)</li>
+        <li><code>Card Flow</code> &rarr; Searching play decks, retrieving cards from discard, hand cycling, or mass hazard permanent-event discard (<em>Gates of Morning</em>, <em>Favor of the Valar</em>, <em>Far-sight</em>, <em>Mirror of Galadriel</em>, <em>Reforging</em>, <em>Vilya</em>, <em>Wizard's River-horses</em>)</li>
         <li><code>Combat</code> &rarr; Active martial prowess buffs, combat dice enhancements, or strike debuffs (<em>Block</em>, <em>Dodge</em>, <em>Lucky Strike</em>, <em>Risky Blow</em>, <em>Clear Skies</em>, <em>Fellowship</em>, <em>Kindling of the Spirit</em>, <em>Lapse of Will</em>, <em>Sacrifice of Form</em>, <em>Stars</em>, <em>Sun</em>, <em>The Evenstar</em>, <em>The Old Thrush</em>, <em>True F&aacute;na</em>, <em>Wizard's Fire</em>, <em>Wizard's Flame</em>)</li>
         <li><code>Corruption</code> &rarr; Mitigating corruption burdens, providing roll bonuses, or auto-passing corruption checks (<em>A Friend or Three</em>, <em>Elf-song</em>, <em>Fellowship</em>, <em>Halfling Strength</em>, <em>Nenya</em>, <em>New Friendship</em>, <em>Old Friendship</em>)</li>
         <li>
@@ -1685,8 +1685,8 @@
         <li><code>Protection</code> &rarr; Cancelling attacks before strikes are rolled, dodging strikes, or reducing hazard limits (<em>Concealment</em>, <em>Dark Quarrels</em>, <em>Eagle-mounts</em>, <em>Elf-song</em>, <em>Escape</em>, <em>Fair Sailing</em>, <em>Fair Travels...</em>, <em>Ford</em>, <em>Great Ship</em>, <em>Halfling Stealth</em>, <em>Hiding</em>, <em>Horses</em>, <em>Praise to Elbereth</em>, <em>Sacrifice of Form</em>, <em>Secret Entrance</em>, <em>Secret Passage</em>, <em>Stealth</em>, <em>The Cock Crows</em>, <em>Vanishment</em>, <em>Wizard's River-horses</em>)</li>
         <li><code>Quest</code> &rarr; Scoring Marshalling Points (MPs) for completing specific journeys, or destroying The One Ring (<em>And&uacute;ril, the Flame of the West</em>, <em>Cracks of Doom</em>, <em>Dreams of Lore</em>, <em>Gollum's Fate</em>, <em>Rescue Prisoners</em>, <em>Stone of Erech</em>)</li>
         <li><code>Readiness</code> &rarr; Untapping characters, stamina recovery, or healing wounds from wounded to well status (<em>And&uacute;ril, the Flame of the West</em>, <em>Halfling Strength</em>, <em>Narya</em>)</li>
-        <li><code>Site</code> &rarr; Transforming site status into a Haven or functioning as a dark site (<em>Morannon</em>, <em>Quiet Lands</em>, <em>The White Tree</em>)</li>
-        <li><code>Terrain</code> &rarr; Converting region path symbols and territory terrain between hostile and safe (<em>Fog</em>, <em>Moon</em>, <em>Quiet Lands</em>, <em>Stars</em>, <em>The Evenstar</em>)</li>
+        <li><code>Site</code> &rarr; Transforming site status into a Haven or functioning as a dark site (<em>Morannon</em>, <em>The White Tree</em>)</li>
+        <li><code>Terrain</code> &rarr; Converting region path symbols and territory terrain between hostile and safe (<em>Fog</em>, <em>Moon</em>)</li>
     </ul>
 
     <h4 class="entry-heading-sub">Environment Requirement &amp; Environment Stance</h4>
@@ -1809,7 +1809,7 @@
         <li><code>Wizard</code> &rarr; Mandatory caster race for Istari spells (<em>Kindling of the Spirit</em>, <em>Sacrifice of Form</em>, <em>True F&aacute;na</em>, <em>Vanishment</em>, <em>Wizard's Fire</em>, <em>Wizard's Flame</em>, <em>Wizard's Laughter</em>, <em>Wizard's River-horses</em>, <em>Wizard's Voice</em>)</li>
         <li><code>Hobbit</code> &rarr; Exclusive evasion and endurance perks (<em>Halfling Stealth</em>, <em>Halfling Strength</em>)</li>
         <li><code>Elf</code> &rarr; Species prowess buff on <em>The Evenstar</em></li>
-        <li><code>D&uacute;nadan; Man</code> &rarr; Daytime combat prowess buff on <em>Sun</em></li>
+        <li><code>D&uacute;nadan; Environment=Gates of Morning</code> &rarr; Daytime combat prowess buff (or universal attack reduction under <em>Gates of Morning</em>) on <em>Sun</em></li>
         <li><code>D&uacute;nadan</code> &rarr; Bearer untapping stamina on <em>And&uacute;ril, the Flame of the West</em></li>
     </ul>
 

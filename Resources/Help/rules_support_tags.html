@@ -34,6 +34,7 @@
         <a href="#automatic-attack">Automatic Attack</a> &bull;
         <a href="#character-requirement">Character Requirement</a> &bull;
         <a href="#combat-bonus">Combat Bonus</a> &bull;
+        <a href="#countered-species">Countered Species</a> &bull;
         <a href="#environment-requirement">Environment Requirement</a> &bull;
         <a href="#environment-stance">Environment Stance</a> &bull;
         <a href="#faction-bonus">Faction Bonus</a> &bull;
@@ -120,6 +121,11 @@
             <td><a href="#combat-bonus"><code>Combat Bonus</code></a></td>
             <td><span class="scope-pill">Character</span></td>
             <td>Character combat bonuses against specific creature species</td>
+        </tr>
+        <tr>
+            <td><a href="#countered-species"><code>Countered Species</code></a></td>
+            <td><span class="scope-pill">Resource</span> (Items &amp; Events)</td>
+            <td>Enemy attacker species targeted or cancelled by reactive Resource defense cards</td>
         </tr>
         <tr>
             <td><a href="#environment-requirement"><code>Environment Requirement</code></a></td>
@@ -304,6 +310,26 @@
         <a href="#top">&#9650; Top of Page</a>
     </div>
 
+    <h3 id="countered-species" class="entry-heading">Countered Species</h3>
+    <div class="scope-badge">
+        <strong>Card Scope:</strong> <span class="scope-pill">Resource</span> (Items &amp; Events)
+    </div>
+    <p>
+        Identifies enemy creature or Nazg&ucirc;l species targeted, cancelled, or weakened by reactive Resource defense cards that would otherwise have no target without a matching attacker or fallback <code>Environment Stance</code> mode. Kept separate from <code>Target Species</code> so Hero company-bearer guards never confuse enemy targets (such as <code>Man</code> on <em>Dark Quarrels</em>) with required company characters. Used by the Workbench when <strong>Tailor Hazards to current deck</strong> is enabled.
+    </p>
+    <strong>Representative Examples:</strong>
+    <ul>
+        <li><code>Nazg&ucirc;l</code> &rarr; <em>Praise to Elbereth</em> (fallback: <code>Environment Stance: Doors of Night</code>)</li>
+        <li><code>Undead</code> &rarr; <em>Stars</em> (fallback: <code>Environment Stance: Gates of Morning</code>)</li>
+        <li><code>Troll</code> &rarr; <em>The Cock Crows</em> (fallback: <code>Environment Stance: Gates of Morning</code>)</li>
+        <li><code>Giant; Man; Orc; Troll</code> &rarr; <em>Dark Quarrels</em> (fallback: <code>Environment Stance: Gates of Morning</code>)</li>
+        <li><code>Animal; Spider; Undead; Wolf</code> &rarr; <em>Star-glass</em></li>
+    </ul>
+    <div class="back-to-top">
+        <a href="#taxonomy-table">&#9650; Back to Matrix</a> &bull;
+        <a href="#top">&#9650; Top of Page</a>
+    </div>
+
     <h3 id="environment-requirement" class="entry-heading">Environment Requirement</h3>
     <div class="scope-badge">
         <strong>Card Scope:</strong> <span class="scope-pill">Resource</span> &bull; <span class="scope-pill">Hazard</span> (Events)
@@ -482,9 +508,9 @@
     </div>
     <strong>Baseline Roles (Pre-packaged Dataset):</strong>
     <ul>
-        <li><code>Automatic Attack</code> &mdash; Modifies, buffs, cancels, or creates site guardian attacks faced by the whole company (<em>Balrog of Moria</em>, <em>Siege</em>, <em>Quiet Lands</em>, <em>Sun</em>). Note: Cards or allies with personal immunity to automatic-attack strikes (such as <em>Treebeard</em> or <em>Goldberry</em>) are classified under <code>Role: Protection</code>.</li>
+        <li><code>Automatic Attack</code> &mdash; Modifies, buffs, cancels, or creates site guardian attacks faced by the whole company (<em>Balrog of Moria</em>, <em>Siege</em>, <em>Quiet Lands</em>). Note: Cards or allies with personal immunity to automatic-attack strikes (such as <em>Treebeard</em> or <em>Goldberry</em>) are classified under <code>Role: Protection</code>.</li>
         <li>
-            <code>Card Flow</code> &mdash; Managing cards and intelligence across the hand, deck, and discard pipeline&mdash;drawing extra cards (<em>Favor of the Valar</em>), scouting or inspecting hands and draw decks (<em>Far-sight</em>, <em>Mirror of Galadriel</em>, <em>Palant&iacute;r of Amon S&ucirc;l</em>), filtering and reordering play decks (<em>Palant&iacute;r of Ann&uacute;minas</em>), retrieving cards from the discard pile (<em>Mouth of Sauron</em>, <em>Reforging</em>, <em>Vilya</em>), mass hazard permanent-event discard (<em>Gates of Morning</em>, <em>The Cock Crows</em>, <em>Wizard's River-horses</em>), expanding maximum hand size (<em>Smoke Rings</em>), or attacking and forcing opponent discards (<em>Kham&ucirc;l the Easterling</em>, <em>Drowning Seas</em>).
+            <code>Card Flow</code> &mdash; Managing cards and intelligence across the hand, deck, and discard pipeline&mdash;drawing extra cards (<em>Favor of the Valar</em>), scouting or inspecting hands and draw decks (<em>Far-sight</em>, <em>Mirror of Galadriel</em>, <em>Palant&iacute;r of Amon S&ucirc;l</em>), filtering and reordering play decks (<em>Palant&iacute;r of Ann&uacute;minas</em>), retrieving cards from the discard pile (<em>Mouth of Sauron</em>, <em>Reforging</em>, <em>Vilya</em>), mass hazard permanent-event discard (<em>Gates of Morning</em>, <em>Wizard's River-horses</em>), expanding maximum hand size (<em>Smoke Rings</em>), or attacking and forcing opponent discards (<em>Kham&ucirc;l the Easterling</em>, <em>Drowning Seas</em>).
         </li>
         <li>
             <code>Combat</code> &mdash; Engaging in physical combat&mdash;boosting prowess or body during an attack, adjusting combat dice rolls, adding strikes, or triggering bonus attacks:
@@ -497,7 +523,7 @@
                 </li>
             </ul>
         </li>
-        <li><code>Corruption</code> &mdash; Strategic corruption offense or defense—forces corruption checks or burdens (<em>Lure of Power</em>, <em>Despair of the Heart</em>), mitigates and heals corruption (<em>Praise to Elbereth</em>, <em>Elf-song</em>, <em>Palant&iacute;r of Elostirion</em>), or grants roll bonuses and auto-passes (<em>A Friend or Three</em>, <em>Fellowship</em>, <em>Halfling Strength</em>, <em>Nenya</em>, <em>New Friendship</em>, <em>Old Friendship</em>).</li>
+        <li><code>Corruption</code> &mdash; Strategic corruption offense or defense—forces corruption checks or burdens (<em>Lure of Power</em>, <em>Despair of the Heart</em>), mitigates and heals corruption (<em>Elf-song</em>, <em>Palant&iacute;r of Elostirion</em>), or grants roll bonuses and auto-passes (<em>A Friend or Three</em>, <em>Fellowship</em>, <em>Halfling Strength</em>, <em>Nenya</em>, <em>New Friendship</em>, <em>Old Friendship</em>).</li>
         <li><code>Duration</code> &mdash; Extends the life or duration of active events in play (<em>The Will of Sauron</em>).</li>
         <li>
             <code>Faction</code> &mdash; Explicitly enables, boosts, or disrupts <strong>faction</strong> recruitment across Resource cards and Hazards:
@@ -551,8 +577,8 @@
                 </li>
             </ul>
         </li>
-        <li><code>Site</code> &mdash; Alters site status, hold types, or site playability (<em>Morannon</em>, <em>Quiet Lands</em>, <em>The White Tree</em>, <em>Witch-king of Angmar</em>).</li>
-        <li><code>Terrain</code> &mdash; Converts region path symbols and territory terrain classifications between hostile and safe (<em>Fog</em>, <em>Moon</em>, <em>Quiet Lands</em>, <em>Stars</em>, <em>The Evenstar</em>, <em>Morgul Night</em>).</li>
+        <li><code>Site</code> &mdash; Alters site status, hold types, or site playability (<em>Morannon</em>, <em>The White Tree</em>, <em>Witch-king of Angmar</em>).</li>
+        <li><code>Terrain</code> &mdash; Converts region path symbols and territory terrain classifications between hostile and safe (<em>Fog</em>, <em>Moon</em>, <em>Morgul Night</em>).</li>
     </ul>
     <div class="back-to-top">
         <a href="#taxonomy-table">&#9650; Back to Matrix</a> &bull;
@@ -686,12 +712,13 @@
         <li><code>Wizard</code> &rarr; Mandatory caster race for Istari spells (<em>Kindling of the Spirit</em>, <em>Sacrifice of Form</em>, <em>True F&aacute;na</em>, <em>Vanishment</em>, <em>Wizard's Fire</em>, <em>Wizard's Flame</em>, <em>Wizard's Laughter</em>, <em>Wizard's River-horses</em>, <em>Wizard's Voice</em>, <em>Wizard's Test</em>)</li>
         <li><code>Hobbit</code> &rarr; Exclusive evasion and endurance perks (<em>Halfling Stealth</em>, <em>Halfling Strength</em>)</li>
         <li><code>Elf</code> &rarr; Species prowess buff on <em>The Evenstar</em></li>
-        <li><code>D&uacute;nadan; Man</code> &rarr; Daytime combat prowess buff on <em>Sun</em></li>
+        <li><code>D&uacute;nadan; Environment=Gates of Morning</code> &rarr; Daytime combat prowess buff (or universal attack reduction under <em>Gates of Morning</em>) on <em>Sun</em></li>
         <li><code>D&uacute;nadan</code> &rarr; Bearer untapping stamina on <em>And&uacute;ril, the Flame of the West</em></li>
         <li><code>Orc; Troll</code> &rarr; Minion swarm attack buffs (<em>Minions Stir</em>, <em>Wake of War</em>)</li>
         <li><code>Nazg&ucirc;l</code> &rarr; Ringwraith combat and support enhancements (<em>Fell Beast</em>, <em>Fury of the Iron Crown</em>, <em>Morgul-horse</em>, <em>Morgul-knife</em>, <em>The Nazg&ucirc;l are Abroad</em>, <em>The Pale Sword</em>, <em>Words of Power and Terror</em>)</li>
         <li><code>Undead</code> &rarr; Attack escalation for spirits and wights (<em>Plague of Wights</em>)</li>
         <li><code>Race!=Hobbit &amp;&amp; Race!=Wizard</code> &rarr; Printed character exclusions on corruption hazards (<em>Despair of the Heart</em>, <em>Lure of Nature</em>, <em>Lure of Power</em>, <em>Greed</em>)</li>
+        <li><code>Race=D&uacute;nadan &amp;&amp; Skill!=Ranger; Environment=Doors of Night</code> &rarr; Non-ranger D&uacute;nadan targeting or universal <em>Doors of Night</em> attack bonus on <em>Night</em></li>
     </ul>
     <div class="back-to-top">
         <a href="#taxonomy-table">&#9650; Back to Matrix</a> &bull;
