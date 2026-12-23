@@ -1411,6 +1411,11 @@ namespace MECCG_Deck_Builder
                 _isUpdatingWizardControls = false;
             }
 
+            if (_dgvAllowRingTest != null)
+            {
+                PopulateAllowRingTestGrid();
+            }
+
             ValidateWorkbenchReadiness();
         }
 

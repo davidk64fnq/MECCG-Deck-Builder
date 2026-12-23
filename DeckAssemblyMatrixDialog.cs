@@ -134,29 +134,17 @@ namespace MECCG_Deck_Builder
         private RichTextBox _rtbItemStatus;
 
         // --- TAB 8: RINGS ---
-        private Label _lblRingGold;
-        private Label _lblRingAllow;
-        private Label _lblRingAid;
-        private Label _lblRingOne;
-        private Label _lblRingDwarven;
-        private Label _lblRingMagic;
-        private Label _lblRingLesser;
-        private NumericUpDown _numResGoldRings;
-        private NumericUpDown _numSideGoldRings;
-        private NumericUpDown _numResAllowRingTest;
-        private NumericUpDown _numSideAllowRingTest;
-        private NumericUpDown _numResAidRingTest;
-        private NumericUpDown _numSideAidRingTest;
-        private NumericUpDown _numResOneRing;
-        private NumericUpDown _numSideOneRing;
-        private NumericUpDown _numResDwarvenRings;
-        private NumericUpDown _numSideDwarvenRings;
-        private NumericUpDown _numResMagicRings;
-        private NumericUpDown _numSideMagicRings;
-        private NumericUpDown _numResLesserRings;
-        private NumericUpDown _numSideLesserRings;
+        private GroupBox _grpGoldRings;
+        private GroupBox _grpAllowRingTest;
+        private GroupBox _grpDwarvenRings;
+        private GroupBox _grpMagicRings;
+        private DataGridView _dgvGoldRings;
+        private DataGridView _dgvAllowRingTest;
+        private DataGridView _dgvDwarvenRings;
+        private DataGridView _dgvMagicRings;
+        private DataGridView _dgvRingAnchors;
+        private bool _isUpdatingRingGrids;
         private RichTextBox _rtbRingsStatus;
-        private DataGridView _dgvRingRoles;
 
         // --- TAB 9: PALANTIRI ---
         private Label _lblPalantiriItems;
@@ -403,7 +391,7 @@ namespace MECCG_Deck_Builder
             UpdateCharacterMinimumsAvailabilityCounts();
             UpdateResourcePoolAvailabilityCounts();
             PopulateItemRolesChecklist();
-            PopulateRingRolesChecklist();
+            PopulateRingGrids();
             PopulatePalantirRolesChecklist();
             PopulateQuestRolesChecklist();
             PopulateResourceEventRolesChecklist();
@@ -1264,22 +1252,11 @@ namespace MECCG_Deck_Builder
                 ExcludedItemRoles = GetExcludedGridTags(_dgvItemRoles),
                 PrioritizedItemRoles = [.. GetPrioritizedGridTags(_dgvItemRoles)],
 
-                ResourceGoldRingCount = (int)_numResGoldRings.Value,
-                SideboardGoldRingCount = (int)_numSideGoldRings.Value,
-                ResourceAllowRingTestCount = (int)_numResAllowRingTest.Value,
-                SideboardAllowRingTestCount = (int)_numSideAllowRingTest.Value,
-                ResourceAidRingTestCount = (int)_numResAidRingTest.Value,
-                SideboardAidRingTestCount = (int)_numSideAidRingTest.Value,
-                ResourceOneRingCount = (int)_numResOneRing.Value,
-                SideboardOneRingCount = (int)_numSideOneRing.Value,
-                ResourceDwarvenRingCount = (int)_numResDwarvenRings.Value,
-                SideboardDwarvenRingCount = (int)_numSideDwarvenRings.Value,
-                ResourceMagicRingCount = (int)_numResMagicRings.Value,
-                SideboardMagicRingCount = (int)_numSideMagicRings.Value,
-                ResourceLesserRingCount = (int)_numResLesserRings.Value,
-                SideboardLesserRingCount = (int)_numSideLesserRings.Value,
-                ExcludedRingRoles = GetExcludedGridTags(_dgvRingRoles),
-                PrioritizedRingRoles = [.. GetPrioritizedGridTags(_dgvRingRoles)],
+                GoldRingCounts = ExportRingGridCounts(_dgvGoldRings),
+                AllowRingTestCounts = ExportRingGridCounts(_dgvAllowRingTest),
+                DwarvenRingCounts = ExportRingGridCounts(_dgvDwarvenRings),
+                MagicRingCounts = ExportRingGridCounts(_dgvMagicRings),
+                RingAnchorCounts = ExportRingGridCounts(_dgvRingAnchors),
 
                 ResourcePalantirCount = (int)_numResPalantiri.Value,
                 SideboardPalantirCount = (int)_numSidePalantiri.Value,
@@ -1442,24 +1419,7 @@ namespace MECCG_Deck_Builder
                 new HashSet<string>(config.ExcludedItemRoles ?? [], StringComparer.OrdinalIgnoreCase),
                 new HashSet<string>(config.PrioritizedItemRoles ?? [], StringComparer.OrdinalIgnoreCase));
 
-            _numResGoldRings.Value = Math.Clamp(config.ResourceGoldRingCount, (int)_numResGoldRings.Minimum, (int)_numResGoldRings.Maximum);
-            _numSideGoldRings.Value = Math.Clamp(config.SideboardGoldRingCount, (int)_numSideGoldRings.Minimum, (int)_numSideGoldRings.Maximum);
-            _numResAllowRingTest.Value = Math.Clamp(config.ResourceAllowRingTestCount, (int)_numResAllowRingTest.Minimum, (int)_numResAllowRingTest.Maximum);
-            _numSideAllowRingTest.Value = Math.Clamp(config.SideboardAllowRingTestCount, (int)_numSideAllowRingTest.Minimum, (int)_numSideAllowRingTest.Maximum);
-            _numResAidRingTest.Value = Math.Clamp(config.ResourceAidRingTestCount, (int)_numResAidRingTest.Minimum, (int)_numResAidRingTest.Maximum);
-            _numSideAidRingTest.Value = Math.Clamp(config.SideboardAidRingTestCount, (int)_numSideAidRingTest.Minimum, (int)_numSideAidRingTest.Maximum);
-            _numResOneRing.Value = Math.Clamp(config.ResourceOneRingCount, (int)_numResOneRing.Minimum, (int)_numResOneRing.Maximum);
-            _numSideOneRing.Value = Math.Clamp(config.SideboardOneRingCount, (int)_numSideOneRing.Minimum, (int)_numSideOneRing.Maximum);
-            _numResDwarvenRings.Value = Math.Clamp(config.ResourceDwarvenRingCount, (int)_numResDwarvenRings.Minimum, (int)_numResDwarvenRings.Maximum);
-            _numSideDwarvenRings.Value = Math.Clamp(config.SideboardDwarvenRingCount, (int)_numSideDwarvenRings.Minimum, (int)_numSideDwarvenRings.Maximum);
-            _numResMagicRings.Value = Math.Clamp(config.ResourceMagicRingCount, (int)_numResMagicRings.Minimum, (int)_numResMagicRings.Maximum);
-            _numSideMagicRings.Value = Math.Clamp(config.SideboardMagicRingCount, (int)_numSideMagicRings.Minimum, (int)_numSideMagicRings.Maximum);
-            _numResLesserRings.Value = Math.Clamp(config.ResourceLesserRingCount, (int)_numResLesserRings.Minimum, (int)_numResLesserRings.Maximum);
-            _numSideLesserRings.Value = Math.Clamp(config.SideboardLesserRingCount, (int)_numSideLesserRings.Minimum, (int)_numSideLesserRings.Maximum);
-
-            PopulateRingRolesChecklist(
-                new HashSet<string>(config.ExcludedRingRoles ?? [], StringComparer.OrdinalIgnoreCase),
-                new HashSet<string>(config.PrioritizedRingRoles ?? [], StringComparer.OrdinalIgnoreCase));
+            PopulateRingGrids(config);
 
             _numResPalantiri.Value = Math.Clamp(config.ResourcePalantirCount, (int)_numResPalantiri.Minimum, (int)_numResPalantiri.Maximum);
             _numSidePalantiri.Value = Math.Clamp(config.SideboardPalantirCount, (int)_numSidePalantiri.Minimum, (int)_numSidePalantiri.Maximum);
@@ -1621,12 +1581,7 @@ namespace MECCG_Deck_Builder
                            (int)_numResourceGreaterItems.Value + (int)_numResourceSpecialItems.Value;
             int sideItems = (int)_numSideboardMinorItems.Value + (int)_numSideboardMajorItems.Value +
                             (int)_numSideboardGreaterItems.Value + (int)_numSideboardSpecialItems.Value;
-            int resRingCards = (int)_numResGoldRings.Value + (int)_numResAllowRingTest.Value + (int)_numResAidRingTest.Value +
-                               (int)_numResOneRing.Value + (int)_numResDwarvenRings.Value + (int)_numResMagicRings.Value +
-                               (int)_numResLesserRings.Value;
-            int sideRingCards = (int)_numSideGoldRings.Value + (int)_numSideAllowRingTest.Value + (int)_numSideAidRingTest.Value +
-                                (int)_numSideOneRing.Value + (int)_numSideDwarvenRings.Value + (int)_numSideMagicRings.Value +
-                                (int)_numSideLesserRings.Value;
+            var (resRingCards, sideRingCards, ringValidationErrors) = GetRingsValidationSummary();
             int resPalCards = (int)_numResPalantiri.Value + (int)_numResAllowPalantirUse.Value;
             int sidePalCards = (int)_numSidePalantiri.Value + (int)_numSideAllowPalantirUse.Value;
             int resQuests = (int)_numResourceQuests.Value;
@@ -2250,20 +2205,10 @@ namespace MECCG_Deck_Builder
             }
 
             // --- Tab 8 (Rings) ---
-            int totalRequestedSpecialRings =
-                (int)_numResDwarvenRings.Value + (int)_numSideDwarvenRings.Value +
-                (int)_numResMagicRings.Value + (int)_numSideMagicRings.Value +
-                (int)_numResLesserRings.Value + (int)_numSideLesserRings.Value;
-
-            if ((int)_numResOneRing.Value + (int)_numSideOneRing.Value > 1)
+            if (ringValidationErrors.Count > 0)
             {
                 hasRingsError = true;
-                SetRichPlainStatus(_rtbRingsStatus, "⚠ The One Ring is Unique: combined Resources + Sideboard count cannot exceed 1.", Color.Firebrick, FontStyle.Bold);
-            }
-            else if (totalRequestedSpecialRings > 0 && HasAnyGridRows(_dgvRingRoles) && GetCheckedGridTags(_dgvRingRoles).Count == 0)
-            {
-                hasRingsError = true;
-                SetRichPlainStatus(_rtbRingsStatus, "⚠ At least one Role must be checked under Special Ring Role when drafting Special Rings.", Color.Firebrick, FontStyle.Bold);
+                SetRichPlainStatus(_rtbRingsStatus, string.Join("\n", ringValidationErrors), Color.Firebrick, FontStyle.Bold);
             }
             else if (totalConfiguredRes > playDeckLimit && resRingCards > 0)
             {
@@ -2276,10 +2221,7 @@ namespace MECCG_Deck_Builder
                 SetRichPlainStatus(_rtbRingsStatus, sideOverMsg, Color.Firebrick, FontStyle.Bold);
             }
             else if ((_rtbRingsStatus.ForeColor == Color.Firebrick &&
-                      (_rtbRingsStatus.Text.StartsWith("⚠ The One Ring", StringComparison.Ordinal) ||
-                       _rtbRingsStatus.Text.StartsWith("⚠ At least one Role", StringComparison.Ordinal) ||
-                       _rtbRingsStatus.Text.StartsWith("⚠ Configured Resources", StringComparison.Ordinal) ||
-                       _rtbRingsStatus.Text.StartsWith("⚠ Configured Sideboard", StringComparison.Ordinal))) ||
+                      (_rtbRingsStatus.Text.StartsWith("⚠ ", StringComparison.Ordinal))) ||
                      (_deck.Resources.All(c => !IsRingPackageCard(c)) &&
                       _deck.Sideboard.All(c => !IsRingPackageCard(c)) &&
                       !_rtbRingsStatus.Text.StartsWith("Drafted ", StringComparison.OrdinalIgnoreCase) &&

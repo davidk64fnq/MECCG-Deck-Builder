@@ -526,7 +526,7 @@ namespace MECCG_Deck_Builder
                 .OrderBy(kvp => kvp.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(kvp => (kvp.Key, kvp.Value));
 
-            PopulateTagPriorityGrid(_dgvResourceEventRoles, items, excludedOverride, prioritizedOverride);
+            PopulateTagPriorityGrid(_dgvResourceEventRoles, items, excludedOverride, prioritizedOverride, RoleTooltipDescriptions);
         }
 
         private void PopulateCreatureSpeciesChecklist(HashSet<string> excludedOverride = null, HashSet<string> prioritizedOverride = null)
@@ -607,7 +607,7 @@ namespace MECCG_Deck_Builder
                 .OrderBy(kvp => kvp.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(kvp => (kvp.Key, kvp.Value));
 
-            PopulateTagPriorityGrid(_dgvHazardEventRoles, items, excludedOverride, prioritizedOverride);
+            PopulateTagPriorityGrid(_dgvHazardEventRoles, items, excludedOverride, prioritizedOverride, RoleTooltipDescriptions);
         }
 
         private void UpdateHazardKeyingEnabledState()

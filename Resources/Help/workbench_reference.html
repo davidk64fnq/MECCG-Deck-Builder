@@ -87,7 +87,7 @@
         <tr>
             <td><a href="#tab-rings">6. Rings</a></td>
             <td>Resources &bull; Sideboard</td>
-            <td>Roll-table-scored Gold Rings, Ring Tests, &amp; Special Rings</td>
+            <td>Gold Rings, Ring Tests, &amp; Tested Rings (One, Dwarven, Magic, Lesser)</td>
         </tr>
         <tr>
             <td><a href="#tab-palantiri">7. Palant&iacute;ri</a></td>
@@ -97,7 +97,7 @@
         <tr>
             <td><a href="#tab-items">8. Items</a></td>
             <td>Pool &bull; Resources &bull; Sideboard</td>
-            <td>Pool Minor Items plus standard &amp; non-specialized Special Items</td>
+            <td>Pool Minor Items; Minor, Major, Greater, &amp; other Special Items</td>
         </tr>
         <tr>
             <td><a href="#tab-quests">9. Quests</a></td>
@@ -360,23 +360,23 @@
     <div class="scope-badge">
         <strong>Pipeline Step:</strong> <span class="scope-pill">Step 6</span> &bull;
         <strong>Target Sections:</strong> <span class="scope-pill">Resources</span> &bull; <span class="scope-pill">Sideboard</span> &bull;
-        <strong>Card Scope:</strong> <span class="scope-pill">Gold Rings &bull; Ring Special Items &bull; Ring Test Cards</span>
+        <strong>Card Scope:</strong> <span class="scope-pill">Gold Rings &bull; Ring Test Cards &bull; Tested Rings</span>
     </div>
     <p>
-        Drafts coordinated Gold Ring packages&mdash;scoring Gold Ring roll tables for desired Special Rings, drafting before <strong>Items</strong> so scarce <code>GoldRing = yes</code> sites are reserved first, and counting existing ring-testing abilities already in the deck.
+        Drafts coordinated Gold Ring packages ahead of <strong>8. Items</strong> so scarce <code>GoldRing = yes</code> sites are reserved first. Multi-card groups (<strong>Gold Rings</strong>, <strong>Allow Ring Test</strong>, <strong>Dwarven Rings</strong>, and <strong>Magic Rings</strong>) present per-card tables with a default <code>(Random)</code> top row, while single-card groups (<em>Aid Ring Test</em>, <em>The One Ring</em>, and <em>Lesser Ring</em>) appear in <strong>Single-Card Ring Options</strong>.
     </p>
     <h4>Attributes &amp; Categories Read</h4>
     <ul>
-        <li><span class="lead-in">Official Attributes:</span> <code>Primary</code> (<code>Resource</code>), <code>Secondary</code> (<code>Gold Ring Item</code>, <code>Special Item</code>, events, or standard item tiers), <code>Alignment</code> (<code>Hero</code>, <code>Neutral</code>, <code>Dual</code>, or blank), <code>Text</code> (2d6 roll-table parsing), <code>Race</code>, <code>GoldRing</code> (<code>yes</code>), <code>Unique</code>, <code>Name</code>, <code>Set</code>.</li>
-        <li><span class="lead-in">Custom Categories:</span> <code>Special Ability</code> (<code>Gold Ring: Allow Test</code>, <code>Gold Ring: Aid Test</code>, <code>Gold Ring: Exclude One Ring</code>), <code>Role</code> (filtered by <strong>Special Ring Role</strong>), <code>Site Requirement</code>, <code>Region Requirement</code>, <code>Skill Requirement</code>, <code>Character Requirement</code>, <code>Prerequisite</code>, <code>Target Species</code>.</li>
+        <li><span class="lead-in">Official Attributes:</span> <code>Primary</code> (<code>Resource</code>), <code>Secondary</code> (<code>Gold Ring Item</code>, <code>Special Item</code>, events, or standard item tiers), <code>Alignment</code> (<code>Hero</code>, <code>Neutral</code>, <code>Dual</code>, or blank), <code>Text</code> (2d6 outcome shorthand &amp; wrapped hover tooltips), <code>Race</code>, <code>GoldRing</code> (<code>yes</code>), <code>Unique</code>, <code>Name</code>, <code>Set</code>.</li>
+        <li><span class="lead-in">Custom Categories:</span> <code>Special Ability</code> (<code>Gold Ring: Allow Test</code>, <code>Gold Ring: Aid Test</code>, <code>Gold Ring: Exclude One Ring</code>), <code>Role</code> (displayed in the <strong>Role</strong> column on <strong>Dwarven Rings</strong> and <strong>Magic Rings</strong>), <code>Site Requirement</code>, <code>Region Requirement</code>, <code>Skill Requirement</code>, <code>Character Requirement</code>, <code>Prerequisite</code>, <code>Target Species</code>.</li>
     </ul>
     <h4>Rules &amp; Cross-Step Interactions</h4>
     <ul>
-        <li><span class="lead-in"><code>GoldRing = yes</code> Site Check:</span> Gold Rings, Ring Tests, <em>The One Ring</em>, Dwarven Rings, Magic Rings, and Lesser Rings require at least one <code>GoldRing = yes</code> site in Sites. If none exists, those slots are skipped with a &#9888; warning.</li>
-        <li><span class="lead-in">2d6 Roll-Table Scoring:</span> When any Special Ring (One, Dwarven, or Magic) is requested, Gold Rings are scored by parsing their printed 2d6 outcomes in <code>Text</code> (<code>5 &times; One Ring ways + 2 &times; Dwarven Ring ways + 1 &times; Magic/Spirit Ring ways</code>) and drafted playset-first. Otherwise, Gold Rings draft variety-first.</li>
-        <li><span class="lead-in">Total Test Counting &amp; <em>Ringlore</em> Exclusion:</span> The <strong>Allow Ring Test</strong> and <strong>Aid Ring Test</strong> spinners represent <em>totals</em>. Cards already drafted in earlier steps (such as <em>Gandalf</em> for <code>Gold Ring: Allow Test</code>, counted at most once per unique title per section) are counted first before drafting additional test cards, and <strong>Aid Ring Test</strong> drafts <em>Scroll of Isildur</em> directly here ahead of the <strong>Items</strong> step. If <em>The One Ring</em> is requested without other tested Special Rings in that section, testers tagged <code>Gold Ring: Exclude One Ring</code> (<em>Ringlore</em>) are excluded; otherwise they are ranked behind unrestricted testers.</li>
-        <li><span class="lead-in">Special Ring Rules &amp; Priority:</span> <em>The One Ring</em> is capped at &le; 1 combined (Resources + Sideboard). Dwarven Rings do <em>not</em> enforce <code>Target Species: Dwarf</code> (any character can bear them). Non-One Special Rings must carry a checked <strong>Use</strong> tag in <strong>Special Ring Role</strong> (shown with distinct-title counts <em>(N)</em> in active sets); checking <strong>Pri</strong> drafts matching Special Rings first within each spinner using the global <strong>Draft Variety</strong> setting. All cards check <code>Region Requirement</code>, <code>Site Requirement</code>, <code>Character Requirement</code>, existing <code>Prerequisite</code>, and <code>Skill Requirement</code>.</li>
-        <li><span class="lead-in">Per-Cycle Site-Capacity Matching:</span> Resources Gold Rings and site-tapping <strong>Aid Ring Test</strong> items (<em>Scroll of Isildur</em>) prefer open sites within remaining <strong>Decks Before Council</strong> non-haven site capacity; if none fit within remaining capacity, they still draft eligible cards and log a &#9888; warning listing the overlapping cards and sites. Special Rings (which replace Gold Rings on test) and Ring Test events do not consume site tap slots.</li>
+        <li><span class="lead-in"><code>(Random)</code> &amp; Explicit Card Picks:</span> Every multi-card table defaults to <code>0</code> Play / <code>0</code> Side on a top <code>(Random)</code> row plus explicit counts per card title. Clicking any card row previews its artwork and tags in the main window; hovering displays full card text (and hovering a <strong>Role</strong> cell on <strong>Dwarven Rings</strong> or <strong>Magic Rings</strong> explains each Role). <strong>Gold Rings</strong> displays each card's <strong>Best Odds</strong> outcome order (<code>D</code> = Dwarven, <code>M</code> = Magic/Spirit, <code>O</code> = <em>The One Ring</em>) and includes a <strong>Sites</strong> column (&le; <code>Play + Side</code>) so extra copies carried strictly for draw odds do not reserve extra non-haven <code>GoldRing</code> site taps.</li>
+        <li><span class="lead-in"><code>GoldRing = yes</code> Site Check:</span> Gold Rings, Allow Ring Test cards, and Tested Rings (<em>The One Ring</em>, Dwarven Rings, Magic Rings, and <em>Lesser Ring</em>) require at least one <code>GoldRing = yes</code> site in Sites (skipped with a &#9888; warning if none exists). <strong>Aid Ring Test</strong> (<em>Scroll of Isildur</em>) uses its own <code>Site Requirement</code> (<code>GreaterItem=yes; Scroll=yes</code>) and drafts even without a <code>GoldRing = yes</code> site.</li>
+        <li><span class="lead-in">Read-Only <em>Gandalf</em> &amp; <em>Ringlore</em> Exclusion:</span> When <em>Gandalf</em> is specifically selected on Step 3 (<strong>Wizards &amp; Recruits</strong>), he appears as a read-only row in <strong>Allow Ring Test</strong> showing his Step 3 Play/Side copy counts (excluded when Step 3 uses <code>Random</code>). <code>(Random)</code> picks in <strong>Allow Ring Test</strong> still draft their full requested count; if <em>The One Ring</em> is requested without other Tested Rings in that section, testers tagged <code>Gold Ring: Exclude One Ring</code> (<em>Ringlore</em>) are excluded from <code>(Random)</code> picks.</li>
+        <li><span class="lead-in">Copy Limits, Guards &amp; Soft Warnings:</span> Pre-run validation enforces combined <code>Play + Side</code> copy limits (<em>The One Ring</em> &le; 1, Unique Dwarven/Magic/Aid cards &le; 1, non-unique Gold Rings / <em>Lesser Ring</em> &le; 3 per title, and total table requests &le; active-set supply). All cards enforce <code>Region Requirement</code>, <code>Site Requirement</code>, <code>Character Requirement</code>, existing <code>Prerequisite</code>, and <code>Skill Requirement</code> (Dwarven Rings do <em>not</em> enforce <code>Target Species: Dwarf</code>). If Tested Rings are drafted with 0 Gold Rings or 0 usable Allow Ring Test sources in the deck, a soft &#9888; notice is reported in status.</li>
+        <li><span class="lead-in">Per-Cycle Site-Capacity Matching:</span> Up to each row's <strong>Sites</strong> count of Resources Gold Rings, plus site-tapping <strong>Aid Ring Test</strong> items (<em>Scroll of Isildur</em>), prefer open sites within remaining <strong>Decks Before Council</strong> non-haven site capacity; if none fit within remaining capacity, they still draft eligible cards and log a &#9888; warning listing the overlapping cards and sites. Additional Gold Ring copies beyond <strong>Sites</strong> (for draw consistency), Tested Rings (which replace Gold Rings on test), and Allow Ring Test events do not consume site tap slots.</li>
     </ul>
     <div class="back-to-top">
         <a href="#tab-directory">&#9650; Back to Tab Directory</a> &bull;
@@ -419,10 +419,10 @@
     <div class="scope-badge">
         <strong>Pipeline Step:</strong> <span class="scope-pill">Step 8</span> &bull;
         <strong>Target Sections:</strong> <span class="scope-pill">Pool</span> (Minor) &bull; <span class="scope-pill">Resources</span> &bull; <span class="scope-pill">Sideboard</span> &bull;
-        <strong>Card Scope:</strong> <span class="scope-pill">Resource (Standard &amp; Non-Ring/Non-Palant&iacute;r Special Items)</span>
+        <strong>Card Scope:</strong> <span class="scope-pill">Resource (Minor, Major, Greater, &amp; Other Special Items)</span>
     </div>
     <p>
-        Drafts Minor, Major, Greater, and non-specialized Special Items that meet all playability requirements and checked <strong>Role</strong> filters, running after <strong>Rings</strong> and <strong>Palant&iacute;ri</strong> so item drafting steers around sites already claimed by Gold Rings and Palant&iacute;ri.
+        Drafts Minor, Major, Greater, and other Special Items (excluding Tested Rings, Palant&iacute;ri, and Quest items) that meet all playability requirements and checked <strong>Role</strong> filters, running after <strong>Rings</strong> and <strong>Palant&iacute;ri</strong> so item drafting steers around sites already claimed by Gold Rings and Palant&iacute;ri.
     </p>
     <h4>Attributes &amp; Categories Read</h4>
     <ul>
@@ -431,7 +431,7 @@
     </ul>
     <h4>Exclusions &amp; Cross-Step Interactions</h4>
     <ul>
-        <li><span class="lead-in">Reserved Item Exclusions:</span> Excludes <code>Gold Ring Item</code> cards, Gold-Ring-tested Ring <code>Special Item</code> cards (<em>The One Ring</em>, Dwarven, Magic, and Lesser Rings), <code>Palant&iacute;r</code> items, and any item tagged <code>Role: Quest</code> (such as <em>Book of Mazarbul</em> or <em>Sapling of the White Tree</em>), leaving them to the <strong>Rings</strong>, <strong>Palant&iacute;ri</strong>, and <strong>Quests</strong> tabs. Non-tested Special Items such as <em>Wizard's Ring</em> (requiring <code>Target Species: Wizard</code> and <code>Site Requirement: Haven</code>) remain eligible under <strong>Special Items</strong> here.</li>
+        <li><span class="lead-in">Reserved Item Exclusions:</span> Excludes <code>Gold Ring Item</code> cards, Tested Ring <code>Special Item</code> cards (<em>The One Ring</em>, Dwarven, Magic, and Lesser Rings), <code>Palant&iacute;r</code> items, and any item tagged <code>Role: Quest</code> (such as <em>Book of Mazarbul</em> or <em>Sapling of the White Tree</em>), leaving them to the <strong>Rings</strong>, <strong>Palant&iacute;ri</strong>, and <strong>Quests</strong> tabs. Other Special Items such as <em>Wizard's Ring</em> (requiring <code>Target Species: Wizard</code> and <code>Site Requirement: Haven</code>) remain eligible under <strong>Special Items</strong> here.</li>
         <li><span class="lead-in"><em>Scroll of Isildur</em>:</span> If <strong>Rings</strong> already drafted <em>Scroll of Isildur</em> for <strong>Aid Ring Test</strong>, <strong>Items</strong> skips duplicating it (since it is <code>Unique</code>) and picks another Greater Item; otherwise it remains eligible here via <code>Site Requirement: GreaterItem=yes; Scroll=yes</code> (matching both Greater Item sites and <em>Tolfalas</em>).</li>
     </ul>
     <h4>Requirements &amp; Rules</h4>
@@ -482,7 +482,7 @@
                 <li><span class="lead-in">Standalone / Self-Contained:</span> Quests with no <code>Prerequisite</code>, or Quests whose missing prerequisite cards meet all requirements and fit in remaining section capacity (auto-drafted into the same section).</li>
             </ol>
         </li>
-        <li><span class="lead-in">Optional One Ring Package</span> (<strong>Auto-draft One Ring package</strong>): When checked and a Quest requires <em>The One Ring</em> (<em>Cracks of Doom</em>, <em>Gollum's Fate</em>) that is not yet in the deck, checks for a <code>GoldRing = yes</code> site in Sites and automatically bundles <em>The One Ring</em>, an optimal Gold Ring (if missing), and an unrestricted <code>Gold Ring: Allow Test</code> card (excluding <code>Gold Ring: Exclude One Ring</code>, and accounting for prior Special Rings consuming single-use <code>Short-event</code> testers).</li>
+        <li><span class="lead-in">Optional One Ring Package</span> (<strong>Auto-draft One Ring package</strong>): When checked and a Quest requires <em>The One Ring</em> (<em>Cracks of Doom</em>, <em>Gollum's Fate</em>) that is not yet in the deck, checks for a <code>GoldRing = yes</code> site in Sites and automatically bundles <em>The One Ring</em>, an optimal Gold Ring (if missing), and an unrestricted <code>Gold Ring: Allow Test</code> card (excluding <code>Gold Ring: Exclude One Ring</code>, and accounting for prior Tested Rings consuming single-use <code>Short-event</code> testers).</li>
         <li><span class="lead-in">Per-Cycle Site-Capacity Matching:</span> Prefers quests (including Quest Items and any site-tapping <code>Prerequisite</code> cards such as factions or an auto-drafted Gold Ring) that fit within <strong>Decks Before Council</strong> tap capacity across non-haven sites in Sites (1 Resources play per cycle; havens unlimited). If none fit within remaining capacity, it still drafts an eligible quest and logs a &#9888; warning.</li>
     </ul>
     <div class="back-to-top">
@@ -616,7 +616,7 @@
         <tr>
             <td><code>Target Item</code></td>
             <td>Unrestricted (opponents may carry Rings or Palant&iacute;ri).</td>
-            <td><code>Ring</code> requires a drafted Gold Ring, Gold-Ring-tested Special Ring, or <code>Race = Ring</code> item; <code>Palant&iacute;r</code> requires a drafted Palant&iacute;r item in Resources + Sideboard.</td>
+            <td><code>Ring</code> requires a drafted Gold Ring, Tested Ring, or <code>Race = Ring</code> item; <code>Palant&iacute;r</code> requires a drafted Palant&iacute;r item in Resources + Sideboard.</td>
         </tr>
         <tr>
             <td><code>Target Species</code> (3-Way)</td>

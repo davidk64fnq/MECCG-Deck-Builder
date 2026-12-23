@@ -23,8 +23,8 @@ namespace MECCG_Deck_Builder
             "Pool Minor Items (0-2) are drafted first; all items obey Role, Region/Site/Skill/Character Requirements, Prerequisite, and Hero Target Species.";
 
         private const string RingsIdleStatusText =
-            "Gold Rings require at least one GoldRing-playable site in the drafted Site deck.\n" +
-            "Allow Ring Test and Aid Ring Test counts are totals (counting Gandalf once if already in Res/Sideboard).";
+            "Select (Random) or specific cards in each table (click any card row to preview artwork & tags).\n" +
+            "Gold Rings, Allow Ring Test, and Tested Rings require a GoldRing-playable site in Sites; Gandalf appears read-only when specifically chosen on Step 3.";
 
         private const string PalantirIdleStatusText =
             "Palantíri require a GreaterItem- or Palantiri-playable site (or their printed Site Requirement) in the drafted Site deck.\n" +
@@ -38,7 +38,7 @@ namespace MECCG_Deck_Builder
 
 #pragma warning disable SYSLIB1045 // Use 'GeneratedRegexAttribute'
         private static readonly Regex GoldRingOutcomeRegex = new(
-            @"(?:the\s+)?(one\s+ring|dwarven\s+ring|magic\s+ring|spirit\s+ring)\s*\(([^)]+)\)",
+            @"(?:the\s+)?(one[-\s]+ring|dwar(?:ven|f)(?:[-\s]+rings?)?|magic[-\s]+rings?|spirit[-\s]+rings?)[^\(\[\r\n]{0,8}[\(\[]([^\)\]]+)[\)\]]",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private static readonly Regex GoldRingRangeRegex = new(
@@ -280,94 +280,87 @@ namespace MECCG_Deck_Builder
         private Panel BuildRingsPage()
         {
             var tabRings = new Panel { Dock = DockStyle.Fill, Visible = false };
-
-            var grpRings = new GroupBox
+            _grpGoldRings = new GroupBox
             {
-                Text = "Ring Package Counts (Resources && Sideboard)",
-                Location = new Point(16, 16),
-                Size = new Size(810, 268)
+                Text = "Gold Rings (0)",
+                Location = new Point(16, 10),
+                Size = new Size(398, 204)
             };
-
-            var lblRingHdrCat = new Label { Text = "Ring Category", Location = new Point(16, 22), Size = new Size(165, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-            var lblRingHdrRes = new Label { Text = "Resources", Location = new Point(185, 22), Size = new Size(85, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-            var lblRingHdrSide = new Label { Text = "Sideboard", Location = new Point(285, 22), Size = new Size(85, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-            var lblRingHdrNote = new Label { Text = "Selection & Rules Behavior", Location = new Point(385, 22), Size = new Size(410, 18), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), UseMnemonic = false };
-
-            grpRings.Controls.AddRange([lblRingHdrCat, lblRingHdrRes, lblRingHdrSide, lblRingHdrNote]);
-
-            (Label TitleLabel, NumericUpDown ResSpinner, NumericUpDown SideSpinner) AddRingRow(
-                int rowIndex,
-                string labelText,
-                int resMax,
-                int resDefault,
-                int sideMax,
-                int sideDefault,
-                string noteText)
+            _dgvGoldRings = CreateRingCardTableGrid(
+                10, 22, 378, 174,
+                "Best Odds",
+                74,
+                "Order of most likely 2d6 Gold Ring test outcomes (D=Dwarven, M=Magic/Spirit, O=The One Ring).\nHover any row for exact dice roll numbers; click to preview.",
+                includeSitesColumn: true);
+            _grpGoldRings.Controls.Add(_dgvGoldRings);
+            _grpAllowRingTest = new GroupBox
             {
-                int y = 46 + (rowIndex * 30);
-                var lbl = new Label { Text = labelText, Location = new Point(16, y + 3), Size = new Size(165, 20) };
-                var nudRes = CreateItemSpinner(185, y, 0, resMax, resDefault);
-                var nudSide = CreateItemSpinner(285, y, 0, sideMax, sideDefault);
-                var lblNote = new Label
-                {
-                    Text = noteText,
-                    Location = new Point(385, y + 3),
-                    Size = new Size(415, 20),
-                    ForeColor = Color.DimGray,
-                    UseMnemonic = false
-                };
-
-                grpRings.Controls.AddRange([lbl, nudRes, nudSide, lblNote]);
-                return (lbl, nudRes, nudSide);
-            }
-
-            (_lblRingGold, _numResGoldRings, _numSideGoldRings) = AddRingRow(0, "Gold Rings (0):", 9, 0, 9, 0, "Auto-selected from Gold Ring roll tables to match requested Special Rings.");
-            (_lblRingAllow, _numResAllowRingTest, _numSideAllowRingTest) = AddRingRow(1, "Allow Ring Test (0):", 9, 0, 6, 0, "Total desired (counts Gandalf once if already in Res/Sideboard).");
-            (_lblRingAid, _numResAidRingTest, _numSideAidRingTest) = AddRingRow(2, "Aid Ring Test (0):", 6, 0, 6, 0, "Total desired (drafts Scroll of Isildur before Items runs).");
-            (_lblRingOne, _numResOneRing, _numSideOneRing) = AddRingRow(3, "The One Ring (0):", 1, 0, 1, 0, "Unique (combined Resources + Sideboard <= 1).");
-            (_lblRingDwarven, _numResDwarvenRings, _numSideDwarvenRings) = AddRingRow(4, "Dwarven Rings (0):", 7, 0, 7, 0, "Unique; playable by any character (extra perks for Dwarves).");
-            (_lblRingMagic, _numResMagicRings, _numSideMagicRings) = AddRingRow(5, "Magic Rings (0):", 10, 0, 10, 0, "Unique; playable with a Gold Ring when test indicates Magic Ring.");
-            (_lblRingLesser, _numResLesserRings, _numSideLesserRings) = AddRingRow(6, "Lesser Rings (0):", 6, 0, 6, 0, "Non-unique (up to 3 copies); playable with any Gold Ring test result.");
-
-            var grpRingRoles = new GroupBox
-            {
-                Text = "Special Ring Role (Use / Prioritize)",
-                Location = new Point(526, 296),
-                Size = new Size(300, 224)
+                Text = "Allow Ring Test (0)",
+                Location = new Point(426, 10),
+                Size = new Size(400, 204)
             };
-
-            _dgvRingRoles = CreateTagPriorityGrid(
-                12, 24, 276, 156,
-                "Role (Cards)",
-                "Filters Special Rings (Dwarven, Magic, Lesser Rings) by Role tag. Check Pri to draft matching rings first.");
-
-            var btnAllRingRoles = new Button { Text = "All", Location = new Point(12, 188), Size = new Size(65, 24) };
-            btnAllRingRoles.Click += (s, e) =>
+            _dgvAllowRingTest = CreateRingCardTableGrid(
+                10, 22, 380, 174,
+                "Requirement",
+                168,
+                "Skill, site, or exclusion requirements (e.g. Sage, Info site, no One Ring for Ringlore).\nGandalf appears read-only when specifically selected on Step 3.");
+            _grpAllowRingTest.Controls.Add(_dgvAllowRingTest);
+            _grpDwarvenRings = new GroupBox
             {
-                SetAllGridUse(_dgvRingRoles, true);
-                ValidateWorkbenchReadiness();
+                Text = "Dwarven Rings (0)",
+                Location = new Point(16, 220),
+                Size = new Size(398, 216)
             };
-
-            var btnClearRingRoles = new Button { Text = "Clear", Location = new Point(83, 188), Size = new Size(65, 24) };
-            btnClearRingRoles.Click += (s, e) =>
+            _dgvDwarvenRings = CreateRingCardTableGrid(
+                10, 22, 378, 184,
+                "Role",
+                82,
+                "Primary Role tag(s). Unique; any character can bear a Dwarven Ring.\nHover any Role cell below for definition(s).");
+            _grpDwarvenRings.Controls.Add(_dgvDwarvenRings);
+            _grpMagicRings = new GroupBox
             {
-                SetAllGridUse(_dgvRingRoles, false);
-                ValidateWorkbenchReadiness();
+                Text = "Magic Rings (0)",
+                Location = new Point(426, 220),
+                Size = new Size(400, 216)
             };
-
-            var btnClearRingPri = new Button { Text = "Clear Pri", Location = new Point(154, 188), Size = new Size(74, 24) };
-            btnClearRingPri.Click += (s, e) =>
+            _dgvMagicRings = CreateRingCardTableGrid(
+                10, 22, 380, 184,
+                "Role",
+                102,
+                "Primary Role tag(s). Unique; playable when a Gold Ring test indicates Magic Ring.\nHover any Role cell below for definition(s).");
+            _grpMagicRings.Controls.Add(_dgvMagicRings);
+            var grpRingAnchors = new GroupBox
             {
-                ClearAllGridPriority(_dgvRingRoles);
-                ValidateWorkbenchReadiness();
+                Text = "Single-Card Ring Options",
+                Location = new Point(16, 442),
+                Size = new Size(398, 222)
             };
-
-            grpRingRoles.Controls.AddRange([_dgvRingRoles, btnAllRingRoles, btnClearRingRoles, btnClearRingPri]);
-
+            _dgvRingAnchors = CreateRingCardTableGrid(
+                10, 22, 378, 104,
+                "Requirement",
+                122,
+                "Playability requirement. Click any row to preview artwork & tags in the main window.");
+            var lblRingLegend = new Label
+            {
+                Location = new Point(10, 132),
+                Size = new Size(378, 84),
+                ForeColor = Color.DimGray,
+                Font = new Font("Segoe UI", 8.0f),
+                UseMnemonic = false,
+                Text =
+                    "• Click any card row to preview artwork & tags in the main window.\n" +
+                    "• Odds: O=The One Ring, D=Dwarven Ring, M=Magic/Spirit Ring (hover row for rolls).\n" +
+                    "• Gold Rings Sites: max non-haven GoldRing sites reserved (<= Play + Side).\n" +
+                    "• The One Ring <= 1 total; Lesser Ring <= 3 total; Aid drafts Scroll of Isildur."
+            };
+            grpRingAnchors.Controls.AddRange([_dgvRingAnchors, lblRingLegend]);
             GroupBox grpRingsStatus;
-            (grpRingsStatus, _rtbRingsStatus) = CreateStatusGroupBox(16, 296, 495, 366, RingsIdleStatusText);
-
-            tabRings.Controls.AddRange([grpRings, grpRingRoles, grpRingsStatus]);
+            (grpRingsStatus, _rtbRingsStatus) = CreateStatusGroupBox(426, 442, 400, 222, RingsIdleStatusText);
+            tabRings.Controls.AddRange([
+                _grpGoldRings, _grpAllowRingTest,
+                _grpDwarvenRings, _grpMagicRings,
+                grpRingAnchors, grpRingsStatus
+            ]);
             return tabRings;
         }
 
@@ -503,7 +496,7 @@ namespace MECCG_Deck_Builder
                 ForeColor = Color.DimGray,
                 Font = new Font("Segoe UI", 8.5f),
                 UseMnemonic = false,
-                Text = "Excludes Gold Rings, Ring Special Items, Palantíri, and Quest Items (handled on dedicated steps)."
+                Text = "Excludes Gold Rings, Tested Rings, Palantíri, and Quest Items (handled on dedicated steps)."
             };
 
             grpItemCounts.Controls.AddRange([
@@ -680,41 +673,788 @@ namespace MECCG_Deck_Builder
                 .OrderBy(kvp => kvp.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(kvp => (kvp.Key, kvp.Value));
 
-            PopulateTagPriorityGrid(_dgvItemRoles, items, excludedOverride, prioritizedOverride);
+            PopulateTagPriorityGrid(_dgvItemRoles, items, excludedOverride, prioritizedOverride, RoleTooltipDescriptions);
         }
 
-        private void PopulateRingRolesChecklist(HashSet<string> excludedOverride = null, HashSet<string> prioritizedOverride = null)
+        private sealed record RingGridRowInfo(
+            string Key,
+            Card Card,
+            bool IsRandom,
+            bool IsReadOnly,
+            int MaxPlay,
+            int MaxSide,
+            int MaxCombined,
+            bool HasSitesColumn = false);
+        private readonly Dictionary<string, int> _lastGoldRingRowTotals = new(StringComparer.OrdinalIgnoreCase);
+        private DataGridView CreateRingCardTableGrid(
+            int x,
+            int y,
+            int width,
+            int height,
+            string infoHeader,
+            int infoWidth,
+            string infoHeaderTooltip,
+            bool includeSitesColumn = false)
+        {
+            var dgv = new DataGridView
+            {
+                Location = new Point(x, y),
+                Size = new Size(width, height),
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                AllowUserToResizeColumns = false,
+                RowHeadersVisible = false,
+                ColumnHeadersVisible = true,
+                ColumnHeadersHeight = 22,
+                ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
+                BackgroundColor = Color.White,
+                BorderStyle = BorderStyle.FixedSingle,
+                GridColor = Color.FromArgb(237, 242, 247),
+                CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
+                EditMode = DataGridViewEditMode.EditOnEnter,
+                MultiSelect = false,
+                SelectionMode = DataGridViewSelectionMode.CellSelect,
+                EnableHeadersVisualStyles = false,
+                ShowCellToolTips = true
+            };
+            dgv.RowTemplate.Height = 21;
+            dgv.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(242, 245, 249);
+            dgv.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(45, 55, 72);
+            dgv.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 8.0f, FontStyle.Bold);
+            dgv.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(242, 245, 249);
+            dgv.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.FromArgb(45, 55, 72);
+            dgv.DataError += (s, e) => { e.ThrowException = false; };
+            int spinWidth = includeSitesColumn ? 40 : 42;
+            var colCard = new DataGridViewTextBoxColumn
+            {
+                HeaderText = "Card",
+                ReadOnly = true,
+                AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+                Resizable = DataGridViewTriState.False,
+                SortMode = DataGridViewColumnSortMode.NotSortable
+            };
+            var colInfo = new DataGridViewTextBoxColumn
+            {
+                HeaderText = infoHeader,
+                ReadOnly = true,
+                Width = infoWidth,
+                Resizable = DataGridViewTriState.False,
+                SortMode = DataGridViewColumnSortMode.NotSortable,
+                DefaultCellStyle = new DataGridViewCellStyle { Font = new Font("Segoe UI", 8.0f) },
+                ToolTipText = infoHeaderTooltip
+            };
+            var colPlay = new DataGridViewComboBoxColumn
+            {
+                HeaderText = "Play",
+                Width = spinWidth,
+                Resizable = DataGridViewTriState.False,
+                FlatStyle = FlatStyle.Flat,
+                DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton,
+                SortMode = DataGridViewColumnSortMode.NotSortable
+            };
+            var colSide = new DataGridViewComboBoxColumn
+            {
+                HeaderText = "Side",
+                Width = spinWidth,
+                Resizable = DataGridViewTriState.False,
+                FlatStyle = FlatStyle.Flat,
+                DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton,
+                SortMode = DataGridViewColumnSortMode.NotSortable
+            };
+            for (int n = 0; n <= 10; n++)
+            {
+                string s = n.ToString();
+                colPlay.Items.Add(s);
+                colSide.Items.Add(s);
+            }
+            if (includeSitesColumn)
+            {
+                var colSites = new DataGridViewComboBoxColumn
+                {
+                    HeaderText = "Sites",
+                    Width = 42,
+                    Resizable = DataGridViewTriState.False,
+                    FlatStyle = FlatStyle.Flat,
+                    DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton,
+                    SortMode = DataGridViewColumnSortMode.NotSortable,
+                    ToolTipText = "Max non-haven GoldRing sites to reserve for this row (<= Play + Side).\nSet lower than Play if carrying extra copies for draw odds."
+                };
+                for (int n = 0; n <= 10; n++)
+                {
+                    colSites.Items.Add(n.ToString());
+                }
+                dgv.Columns.AddRange([colCard, colInfo, colPlay, colSide, colSites]);
+            }
+            else
+            {
+                dgv.Columns.AddRange([colCard, colInfo, colPlay, colSide]);
+            }
+            dgv.CurrentCellDirtyStateChanged += (s, e) =>
+            {
+                if (dgv.IsCurrentCellDirty)
+                {
+                    dgv.CommitEdit(DataGridViewDataErrorContexts.Commit);
+                }
+            };
+            dgv.CellValueChanged += (s, e) =>
+            {
+                if (_isUpdatingRingGrids || e.RowIndex < 0) return;
+                if (includeSitesColumn &&
+                    dgv.Rows[e.RowIndex].Tag is RingGridRowInfo info &&
+                    !info.IsReadOnly &&
+                    dgv.Rows[e.RowIndex].Cells.Count > 4 &&
+                    dgv.Rows[e.RowIndex].Cells[4] is DataGridViewComboBoxCell sitesCell)
+                {
+                    var row = dgv.Rows[e.RowIndex];
+                    int p = int.TryParse(row.Cells[2].Value?.ToString(), out int pv) ? Math.Max(0, pv) : 0;
+                    int sv = int.TryParse(row.Cells[3].Value?.ToString(), out int sideVal) ? Math.Max(0, sideVal) : 0;
+                    int total = p + sv;
+                    int maxSites = Math.Min(info.MaxCombined, total);
+                    int curSites = int.TryParse(sitesCell.Value?.ToString(), out int stv) ? Math.Max(0, stv) : 0;
+                    int prevTotal = _lastGoldRingRowTotals.GetValueOrDefault(info.Key, 0);
+                    _isUpdatingRingGrids = true;
+                    try
+                    {
+                        if (e.ColumnIndex is 2 or 3)
+                        {
+                            SyncSitesComboItems(sitesCell, maxSites);
+                            if (maxSites == 0)
+                            {
+                                sitesCell.Value = "0";
+                            }
+                            else if (curSites > maxSites)
+                            {
+                                sitesCell.Value = maxSites.ToString();
+                            }
+                            else if (prevTotal == 0 && total > 0 && curSites == 0)
+                            {
+                                sitesCell.Value = "1";
+                            }
+                            _lastGoldRingRowTotals[info.Key] = total;
+                        }
+                        else if (e.ColumnIndex == 4 && curSites > maxSites)
+                        {
+                            sitesCell.Value = maxSites.ToString();
+                        }
+                    }
+                    finally
+                    {
+                        _isUpdatingRingGrids = false;
+                    }
+                }
+                ValidateWorkbenchReadiness();
+            };
+            dgv.CellClick += (s, e) =>
+            {
+                if (e.RowIndex < 0 || e.ColumnIndex < 0 || e.ColumnIndex >= 2) return;
+                if (dgv.Rows[e.RowIndex].Tag is RingGridRowInfo info && info.Card != null)
+                {
+                    _previewCardCallback?.Invoke(info.Card);
+                }
+            };
+            return dgv;
+        }
+        private static void SyncSitesComboItems(DataGridViewComboBoxCell sitesCell, int maxSites)
+        {
+            if (sitesCell == null) return;
+            sitesCell.Items.Clear();
+            for (int n = 0; n <= maxSites; n++)
+            {
+                sitesCell.Items.Add(n.ToString());
+            }
+        }
+        private List<Card> GetHeroDistinctCardsInActiveSets()
         {
             var activeSets = _getActiveSets();
-            var roleCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-            var distinctCards = _catalog.Cards
+            return [.. _catalog.Cards
                 .Where(c =>
                     (activeSets.Count == 0 || activeSets.Contains(c.Set)) &&
-                    string.Equals(c.Primary, "Resource", StringComparison.OrdinalIgnoreCase) &&
-                    IsHeroPlayableAlignment(c.Alignment) &&
-                    IsSpecialRingItem(c) &&
-                    !IsOneRingCard(c))
+                    IsHeroPlayableAlignment(c.Alignment))
                 .GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(PickHeroPreferredFromGroup)
-                .Where(c => c != null);
-
-            foreach (var card in distinctCards)
+                .Where(c => c != null)];
+        }
+        private void PopulateRingGrids(DeckAssemblySettings configOverride = null)
+        {
+            if (_dgvGoldRings == null) return;
+            var heroPool = GetHeroDistinctCardsInActiveSets();
+            var heroResources = heroPool
+                .Where(c => string.Equals(c.Primary, "Resource", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            var goldRings = heroResources
+                .Where(c => string.Equals(c.Secondary, "Gold Ring Item", StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(c => ScoreGoldRingForSpecials(c.Text, 1, 1, 1))
+                .ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase.WithNaturalSort())
+                .ToList();
+            var dwarvenRings = heroResources
+                .Where(IsDwarvenRingCard)
+                .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase.WithNaturalSort())
+                .ToList();
+            var magicRings = heroResources
+                .Where(IsMagicRingCard)
+                .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase.WithNaturalSort())
+                .ToList();
+            var aidCards = heroResources
+                .Where(c => HasSpecialAbility(c, "Gold Ring: Aid Test"))
+                .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase.WithNaturalSort())
+                .ToList();
+            var oneRingCards = heroResources
+                .Where(IsOneRingCard)
+                .ToList();
+            var lesserRingCards = heroResources
+                .Where(IsLesserRingCard)
+                .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase.WithNaturalSort())
+                .ToList();
+            if (_grpGoldRings != null) _grpGoldRings.Text = $"Gold Rings ({goldRings.Count})";
+            if (_grpDwarvenRings != null) _grpDwarvenRings.Text = $"Dwarven Rings ({dwarvenRings.Count})";
+            if (_grpMagicRings != null) _grpMagicRings.Text = $"Magic Rings ({magicRings.Count})";
+            PopulateRingCardGrid(
+                _dgvGoldRings,
+                goldRings,
+                c => FormatGoldRingOddsOrderShorthand(c.Text),
+                randomMaxPlay: Math.Max(9, goldRings.Sum(c => string.Equals(c.Unique, "Unique", StringComparison.OrdinalIgnoreCase) ? 1 : 3)),
+                randomMaxSide: Math.Max(9, goldRings.Sum(c => string.Equals(c.Unique, "Unique", StringComparison.OrdinalIgnoreCase) ? 1 : 3)),
+                "Gold Ring",
+                configOverride?.GoldRingCounts,
+                includeSitesColumn: true);
+            PopulateAllowRingTestGrid(configOverride?.AllowRingTestCounts, heroPool);
+            PopulateRingCardGrid(
+                _dgvDwarvenRings,
+                dwarvenRings,
+                GetRingRoleShorthand,
+                randomMaxPlay: Math.Max(7, dwarvenRings.Count),
+                randomMaxSide: Math.Max(7, dwarvenRings.Count),
+                "Dwarven Ring",
+                configOverride?.DwarvenRingCounts,
+                c => FormatRoleTooltips(_filterService.GetCardTagsForCategory(c.Id, "Role")));
+            PopulateRingCardGrid(
+                _dgvMagicRings,
+                magicRings,
+                GetRingRoleShorthand,
+                randomMaxPlay: Math.Max(10, magicRings.Count),
+                randomMaxSide: Math.Max(10, magicRings.Count),
+                "Magic Ring",
+                configOverride?.MagicRingCounts,
+                c => FormatRoleTooltips(_filterService.GetCardTagsForCategory(c.Id, "Role")));
+            PopulateRingAnchorsGrid(aidCards, oneRingCards, lesserRingCards, configOverride?.RingAnchorCounts);
+        }
+        private void PopulateAllowRingTestGrid(
+            Dictionary<string, EnvModifierCountSetting> countsOverride = null,
+            List<Card> heroPoolOverride = null)
+        {
+            if (_dgvAllowRingTest == null) return;
+            var heroPool = heroPoolOverride ?? GetHeroDistinctCardsInActiveSets();
+            var allowEvents = heroPool
+                .Where(c =>
+                    string.Equals(c.Primary, "Resource", StringComparison.OrdinalIgnoreCase) &&
+                    HasSpecialAbility(c, "Gold Ring: Allow Test"))
+                .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase.WithNaturalSort())
+                .ToList();
+            if (_grpAllowRingTest != null) _grpAllowRingTest.Text = $"Allow Ring Test ({allowEvents.Count})";
+            var (gandalfPlay, gandalfSide) = GetGandalfTab3Counts();
+            Card gandalfCard = (gandalfPlay + gandalfSide > 0)
+                ? heroPool.FirstOrDefault(c =>
+                    string.Equals(c.Primary, "Character", StringComparison.OrdinalIgnoreCase) &&
+                    CardFilterService.EqualsWithDiacriticFallback(c.Name, "Gandalf") &&
+                    HasSpecialAbility(c, "Gold Ring: Allow Test"))
+                : null;
+            var saved = countsOverride ?? ExportRingGridCounts(_dgvAllowRingTest);
+            _isUpdatingRingGrids = true;
+            try
             {
-                foreach (var role in _filterService.GetCardTagsForCategory(card.Id, "Role")
-                    .Where(r => !string.IsNullOrWhiteSpace(r))
-                    .Select(r => r.Trim())
-                    .Distinct(StringComparer.OrdinalIgnoreCase))
+                _dgvAllowRingTest.SuspendLayout();
+                _dgvAllowRingTest.Rows.Clear();
+                int maxRandTotal = allowEvents.Sum(c => string.Equals(c.Unique, "Unique", StringComparison.OrdinalIgnoreCase) ? 1 : 3);
+                AddRingComboRow(
+                    _dgvAllowRingTest,
+                    "(Random)",
+                    "Any",
+                    new RingGridRowInfo("(Random)", null, IsRandom: true, IsReadOnly: false, MaxPlay: Math.Max(9, maxRandTotal), MaxSide: Math.Max(6, maxRandTotal), MaxCombined: maxRandTotal),
+                    saved,
+                    "Randomly selects eligible Allow Ring Test cards from this table using Draft Variety.");
+                if (gandalfCard != null)
                 {
-                    roleCounts[role] = roleCounts.GetValueOrDefault(role, 0) + 1;
+                    var row = new DataGridViewRow();
+                    row.CreateCells(_dgvAllowRingTest);
+                    row.Cells[0].Value = gandalfCard.Name;
+                    row.Cells[1].Value = "Step 3 Wizard";
+                    row.Cells[2] = new DataGridViewTextBoxCell { Value = gandalfPlay.ToString() };
+                    row.Cells[3] = new DataGridViewTextBoxCell { Value = gandalfSide.ToString() };
+                    row.ReadOnly = true;
+                    row.Tag = new RingGridRowInfo("Gandalf (Step 3)", gandalfCard, IsRandom: false, IsReadOnly: true, MaxPlay: 0, MaxSide: 0, MaxCombined: 0);
+                    Color fore = Color.FromArgb(74, 85, 104);
+                    Color back = Color.FromArgb(245, 247, 250);
+                    row.DefaultCellStyle.ForeColor = fore;
+                    row.DefaultCellStyle.BackColor = back;
+                    row.DefaultCellStyle.SelectionForeColor = fore;
+                    row.DefaultCellStyle.SelectionBackColor = back;
+                    string gTip =
+                        "Gandalf is specifically selected on Step 3 (Wizards & Recruits) and counts as 1 Allow Ring Test per section.\n\n" +
+                        WrapTooltipText(gandalfCard.Text, 65);
+                    for (int cIdx = 0; cIdx < row.Cells.Count; cIdx++)
+                    {
+                        row.Cells[cIdx].ToolTipText = gTip;
+                    }
+                    _dgvAllowRingTest.Rows.Add(row);
+                }
+                foreach (var card in allowEvents)
+                {
+                    int maxCopies = string.Equals(card.Unique, "Unique", StringComparison.OrdinalIgnoreCase) ? 1 : 3;
+                    string tip = !string.IsNullOrWhiteSpace(card.Text) ? WrapTooltipText(card.Text, 65) : card.Name;
+                    AddRingComboRow(
+                        _dgvAllowRingTest,
+                        card.Name,
+                        FormatAllowRingTestReqShorthand(card),
+                        new RingGridRowInfo(card.Name, card, IsRandom: false, IsReadOnly: false, MaxPlay: maxCopies, MaxSide: maxCopies, MaxCombined: maxCopies),
+                        saved,
+                        tip);
+                }
+                _dgvAllowRingTest.ClearSelection();
+                _dgvAllowRingTest.ResumeLayout();
+            }
+            finally
+            {
+                _isUpdatingRingGrids = false;
+            }
+        }
+        private void PopulateRingCardGrid(
+            DataGridView dgv,
+            List<Card> cards,
+            Func<Card, string> getInfoText,
+            int randomMaxPlay,
+            int randomMaxSide,
+            string categoryLabel,
+            Dictionary<string, EnvModifierCountSetting> countsOverride,
+            Func<Card, string> getInfoTooltip = null,
+            bool includeSitesColumn = false)
+        {
+            if (dgv == null) return;
+            var saved = countsOverride ?? ExportRingGridCounts(dgv);
+            int totalAvailableCopies = cards.Sum(c => string.Equals(c.Unique, "Unique", StringComparison.OrdinalIgnoreCase) ? 1 : 3);
+            _isUpdatingRingGrids = true;
+            try
+            {
+                dgv.SuspendLayout();
+                dgv.Rows.Clear();
+                if (includeSitesColumn) _lastGoldRingRowTotals.Clear();
+                var randRow = AddRingComboRow(
+                    dgv,
+                    "(Random)",
+                    "Any",
+                    new RingGridRowInfo("(Random)", null, IsRandom: true, IsReadOnly: false, MaxPlay: Math.Min(10, randomMaxPlay), MaxSide: Math.Min(10, randomMaxSide), MaxCombined: totalAvailableCopies, HasSitesColumn: includeSitesColumn),
+                    saved,
+                    $"Randomly selects eligible {categoryLabel} cards from this table using Draft Variety.");
+                if (includeSitesColumn)
+                {
+                    int p = int.TryParse(randRow.Cells[2].Value?.ToString(), out int pv) ? pv : 0;
+                    int s = int.TryParse(randRow.Cells[3].Value?.ToString(), out int sv) ? sv : 0;
+                    _lastGoldRingRowTotals["(Random)"] = p + s;
+                }
+                foreach (var card in cards)
+                {
+                    int maxCopies = string.Equals(card.Unique, "Unique", StringComparison.OrdinalIgnoreCase) ? 1 : 3;
+                    string tip = !string.IsNullOrWhiteSpace(card.Text) ? WrapTooltipText(card.Text, 65) : card.Name;
+                    string infoTip = getInfoTooltip?.Invoke(card);
+                    var addedRow = AddRingComboRow(
+                        dgv,
+                        card.Name,
+                        getInfoText(card),
+                        new RingGridRowInfo(card.Name, card, IsRandom: false, IsReadOnly: false, MaxPlay: maxCopies, MaxSide: maxCopies, MaxCombined: maxCopies, HasSitesColumn: includeSitesColumn),
+                        saved,
+                        tip,
+                        infoTip);
+                    if (includeSitesColumn)
+                    {
+                        int p = int.TryParse(addedRow.Cells[2].Value?.ToString(), out int pv) ? pv : 0;
+                        int s = int.TryParse(addedRow.Cells[3].Value?.ToString(), out int sv) ? sv : 0;
+                        _lastGoldRingRowTotals[card.Name] = p + s;
+                    }
+                }
+                dgv.ClearSelection();
+                dgv.ResumeLayout();
+            }
+            finally
+            {
+                _isUpdatingRingGrids = false;
+            }
+        }
+        private void PopulateRingAnchorsGrid(
+            List<Card> aidCards,
+            List<Card> oneRingCards,
+            List<Card> lesserRingCards,
+            Dictionary<string, EnvModifierCountSetting> countsOverride)
+        {
+            if (_dgvRingAnchors == null) return;
+            var saved = countsOverride ?? ExportRingGridCounts(_dgvRingAnchors);
+            _isUpdatingRingGrids = true;
+            try
+            {
+                _dgvRingAnchors.SuspendLayout();
+                _dgvRingAnchors.Rows.Clear();
+                void AddAnchorRow(string key, string displayName, string reqText, List<Card> matchingCards)
+                {
+                    int maxCombined = matchingCards.Sum(c => string.Equals(c.Unique, "Unique", StringComparison.OrdinalIgnoreCase) ? 1 : 3);
+                    int maxPlay = Math.Min(6, maxCombined);
+                    int maxSide = Math.Min(6, maxCombined);
+                    Card sample = matchingCards.FirstOrDefault();
+                    string tip = sample != null && !string.IsNullOrWhiteSpace(sample.Text)
+                        ? WrapTooltipText(sample.Text, 65)
+                        : "Not available in active expansion sets.";
+                    var row = AddRingComboRow(
+                        _dgvRingAnchors,
+                        displayName,
+                        reqText,
+                        new RingGridRowInfo(key, sample, IsRandom: false, IsReadOnly: maxCombined == 0, MaxPlay: maxPlay, MaxSide: maxSide, MaxCombined: maxCombined),
+                        saved,
+                        tip);
+                    if (maxCombined == 0)
+                    {
+                        Color fore = Color.FromArgb(160, 174, 192);
+                        Color back = Color.FromArgb(245, 247, 250);
+                        row.DefaultCellStyle.ForeColor = fore;
+                        row.DefaultCellStyle.BackColor = back;
+                        row.DefaultCellStyle.SelectionForeColor = fore;
+                        row.DefaultCellStyle.SelectionBackColor = back;
+                        row.Cells[2].ReadOnly = true;
+                        row.Cells[3].ReadOnly = true;
+                    }
+                }
+                string aidDisplay = aidCards.Count == 1 ? $"Aid: {aidCards[0].Name}" : "Aid Ring Test";
+                AddAnchorRow("AidRingTest", aidDisplay, "Greater/Scroll", aidCards);
+                AddAnchorRow("TheOneRing", "The One Ring", "GoldRing (<=1)", oneRingCards);
+                string lesserDisplay = lesserRingCards.Count <= 1 ? "Lesser Ring" : $"Lesser Rings ({lesserRingCards.Count})";
+                AddAnchorRow("LesserRing", lesserDisplay, "GoldRing (<=3)", lesserRingCards);
+                _dgvRingAnchors.ClearSelection();
+                _dgvRingAnchors.ResumeLayout();
+            }
+            finally
+            {
+                _isUpdatingRingGrids = false;
+            }
+        }
+        private static DataGridViewRow AddRingComboRow(
+            DataGridView dgv,
+            string cardLabel,
+            string infoText,
+            RingGridRowInfo info,
+            Dictionary<string, EnvModifierCountSetting> savedCounts,
+            string tooltipText,
+            string infoCellTooltip = null)
+        {
+            var row = new DataGridViewRow();
+            row.CreateCells(dgv);
+            row.Cells[0].Value = cardLabel;
+            row.Cells[1].Value = infoText;
+            int playVal = 0;
+            int sideVal = 0;
+            if (savedCounts != null && savedCounts.TryGetValue(info.Key, out var s))
+            {
+                playVal = Math.Clamp(s.PlayCount, 0, info.MaxPlay);
+                sideVal = Math.Clamp(s.SideboardCount, 0, info.MaxSide);
+            }
+            if (row.Cells[2] is DataGridViewComboBoxCell playCell)
+            {
+                playCell.Items.Clear();
+                for (int n = 0; n <= info.MaxPlay; n++) playCell.Items.Add(n.ToString());
+                playCell.Value = playVal.ToString();
+            }
+            if (row.Cells[3] is DataGridViewComboBoxCell sideCell)
+            {
+                sideCell.Items.Clear();
+                for (int n = 0; n <= info.MaxSide; n++) sideCell.Items.Add(n.ToString());
+                sideCell.Value = sideVal.ToString();
+            }
+            if (info.HasSitesColumn && row.Cells.Count > 4 && row.Cells[4] is DataGridViewComboBoxCell sitesCell)
+            {
+                int maxSites = Math.Min(info.MaxCombined, playVal + sideVal);
+                int sitesVal = 0;
+                if (maxSites > 0)
+                {
+                    if (savedCounts != null && savedCounts.TryGetValue(info.Key, out var savedSetting) && savedSetting.SitesCount.HasValue)
+                    {
+                        sitesVal = Math.Clamp(savedSetting.SitesCount.Value, 0, maxSites);
+                    }
+                    else
+                    {
+                        sitesVal = 1;
+                    }
+                }
+                SyncSitesComboItems(sitesCell, maxSites);
+                sitesCell.Value = sitesVal.ToString();
+            }
+            row.Tag = info;
+            for (int cIdx = 0; cIdx < row.Cells.Count; cIdx++)
+            {
+                row.Cells[cIdx].ToolTipText = (cIdx == 1 && !string.IsNullOrWhiteSpace(infoCellTooltip))
+                    ? infoCellTooltip
+                    : tooltipText;
+            }
+            dgv.Rows.Add(row);
+            return row;
+        }
+        private (int GandalfPlay, int GandalfSide) GetGandalfTab3Counts()
+        {
+            if (_cmbWizard1 == null) return (0, 0);
+            int play = 0;
+            int side = 0;
+            if (_cmbWizard1.SelectedIndex > 1 &&
+                CardFilterService.EqualsWithDiacriticFallback(_cmbWizard1.SelectedItem?.ToString(), "Gandalf"))
+            {
+                play += GetSelectedWizard1Count();
+            }
+            if (_cmbWizard2.Enabled && _cmbWizard2.SelectedIndex > 1 &&
+                CardFilterService.EqualsWithDiacriticFallback(_cmbWizard2.SelectedItem?.ToString(), "Gandalf"))
+            {
+                if (IsWizard2InSideboard()) side += GetSelectedWizard2Count();
+                else play += GetSelectedWizard2Count();
+            }
+            return (play, side);
+        }
+        private static Dictionary<string, EnvModifierCountSetting> ExportRingGridCounts(DataGridView dgv)
+        {
+            var result = new Dictionary<string, EnvModifierCountSetting>(StringComparer.OrdinalIgnoreCase);
+            if (dgv == null) return result;
+            foreach (DataGridViewRow row in dgv.Rows)
+            {
+                if (row.Tag is not RingGridRowInfo info || info.IsReadOnly) continue;
+                int playVal = int.TryParse(row.Cells[2].Value?.ToString(), out int p) ? Math.Clamp(p, 0, info.MaxPlay) : 0;
+                int sideVal = int.TryParse(row.Cells[3].Value?.ToString(), out int s) ? Math.Clamp(s, 0, info.MaxSide) : 0;
+                int? sitesVal = null;
+                if (info.HasSitesColumn && row.Cells.Count > 4 &&
+                    int.TryParse(row.Cells[4].Value?.ToString(), out int st))
+                {
+                    sitesVal = Math.Clamp(st, 0, Math.Min(info.MaxCombined, playVal + sideVal));
+                }
+                if (playVal > 0 || sideVal > 0)
+                {
+                    result[info.Key] = new EnvModifierCountSetting
+                    {
+                        PlayCount = playVal,
+                        SideboardCount = sideVal,
+                        SitesCount = sitesVal
+                    };
                 }
             }
+            return result;
+        }
+        private static (int RandomPlay, int RandomSide, int RandomSites, List<(Card Card, int Play, int Side, int Sites)> ExplicitPicks) ReadGoldRingTableSelections(DataGridView dgv)
+        {
+            int randPlay = 0;
+            int randSide = 0;
+            int randSites = 0;
+            var picks = new List<(Card Card, int Play, int Side, int Sites)>();
+            if (dgv == null) return (0, 0, 0, picks);
+            foreach (DataGridViewRow row in dgv.Rows)
+            {
+                if (row.Tag is not RingGridRowInfo info || info.IsReadOnly) continue;
+                int p = int.TryParse(row.Cells[2].Value?.ToString(), out int pv) ? Math.Max(0, pv) : 0;
+                int s = int.TryParse(row.Cells[3].Value?.ToString(), out int sv) ? Math.Max(0, sv) : 0;
+                int sites = (row.Cells.Count > 4 && int.TryParse(row.Cells[4].Value?.ToString(), out int stv))
+                    ? Math.Clamp(stv, 0, p + s)
+                    : 0;
+                if (p == 0 && s == 0) continue;
+                if (info.IsRandom)
+                {
+                    randPlay += p;
+                    randSide += s;
+                    randSites += sites;
+                }
+                else if (info.Card != null)
+                {
+                    picks.Add((info.Card, p, s, sites));
+                }
+            }
+            return (randPlay, randSide, randSites, picks);
+        }
+        private (Dictionary<string, int> ExplicitPlayCounts, Dictionary<string, int> ExplicitSitesRemaining, int RandomSitesRemaining, bool HasConfiguredGoldRings) GetGoldRingTapAllowances()
+        {
+            var playCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var sitesRemaining = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var (randPlay, randSide, randSites, expPicks) = ReadGoldRingTableSelections(_dgvGoldRings);
+            bool hasConfigured = (randPlay + randSide) > 0 || expPicks.Count > 0;
+            foreach (var (card, play, _, sites) in expPicks)
+            {
+                if (play <= 0) continue;
+                playCounts[card.Name] = play;
+                sitesRemaining[card.Name] = Math.Min(play, sites);
+            }
+            return (playCounts, sitesRemaining, Math.Min(randPlay, randSites), hasConfigured);
+        }
+        private static (int RandomPlay, int RandomSide, List<(Card Card, int Play, int Side)> ExplicitPicks) ReadRingTableSelections(DataGridView dgv)
+        {
+            int randPlay = 0;
+            int randSide = 0;
+            var picks = new List<(Card Card, int Play, int Side)>();
+            if (dgv == null) return (0, 0, picks);
+            foreach (DataGridViewRow row in dgv.Rows)
+            {
+                if (row.Tag is not RingGridRowInfo info || info.IsReadOnly) continue;
+                int p = int.TryParse(row.Cells[2].Value?.ToString(), out int pv) ? Math.Max(0, pv) : 0;
+                int s = int.TryParse(row.Cells[3].Value?.ToString(), out int sv) ? Math.Max(0, sv) : 0;
+                if (p == 0 && s == 0) continue;
+                if (info.IsRandom)
+                {
+                    randPlay += p;
+                    randSide += s;
+                }
+                else if (info.Card != null)
+                {
+                    picks.Add((info.Card, p, s));
+                }
+            }
+            return (randPlay, randSide, picks);
+        }
+        private static (int Play, int Side) ReadRingAnchorSelection(DataGridView dgv, string key)
+        {
+            if (dgv == null) return (0, 0);
+            foreach (DataGridViewRow row in dgv.Rows)
+            {
+                if (row.Tag is RingGridRowInfo info &&
+                    !info.IsReadOnly &&
+                    string.Equals(info.Key, key, StringComparison.OrdinalIgnoreCase))
+                {
+                    int p = int.TryParse(row.Cells[2].Value?.ToString(), out int pv) ? Math.Max(0, pv) : 0;
+                    int s = int.TryParse(row.Cells[3].Value?.ToString(), out int sv) ? Math.Max(0, sv) : 0;
+                    return (p, s);
+                }
+            }
+            return (0, 0);
+        }
+        private (int ResTotal, int SideTotal, List<string> Errors) GetRingsValidationSummary()
+        {
+            int resTotal = 0;
+            int sideTotal = 0;
+            var errors = new List<string>();
+            void InspectMultiCardGrid(DataGridView dgv, string tableLabel)
+            {
+                if (dgv == null) return;
+                int explicitCombined = 0;
+                int randomCombined = 0;
+                int maxTableCopies = 0;
+                foreach (DataGridViewRow row in dgv.Rows)
+                {
+                    if (row.Tag is not RingGridRowInfo info || info.IsReadOnly) continue;
+                    int p = int.TryParse(row.Cells[2].Value?.ToString(), out int pv) ? Math.Max(0, pv) : 0;
+                    int s = int.TryParse(row.Cells[3].Value?.ToString(), out int sv) ? Math.Max(0, sv) : 0;
+                    resTotal += p;
+                    sideTotal += s;
+                    if (info.HasSitesColumn && row.Cells.Count > 4 &&
+                        int.TryParse(row.Cells[4].Value?.ToString(), out int sitesReq) &&
+                        sitesReq > p + s)
+                    {
+                        errors.Add($"⚠ '{info.Key}': Sites ({sitesReq}) cannot exceed combined Play + Side ({p + s}).");
+                    }
+                    if (info.IsRandom)
+                    {
+                        randomCombined += p + s;
+                        maxTableCopies = info.MaxCombined;
+                    }
+                    else
+                    {
+                        explicitCombined += p + s;
+                        if (p + s > info.MaxCombined)
+                        {
+                            string uniqLabel = info.MaxCombined == 1 ? "is Unique" : $"allows max {info.MaxCombined} copies";
+                            errors.Add($"⚠ '{info.Key}' {uniqLabel}: combined Play + Side count ({p + s}) cannot exceed {info.MaxCombined}.");
+                        }
+                    }
+                }
+                if (randomCombined > 0 && explicitCombined + randomCombined > maxTableCopies)
+                {
+                    errors.Add($"⚠ {tableLabel}: total requested ({explicitCombined + randomCombined}) exceeds available copies in active sets ({maxTableCopies}).");
+                }
+            }
+            InspectMultiCardGrid(_dgvGoldRings, "Gold Rings");
+            InspectMultiCardGrid(_dgvAllowRingTest, "Allow Ring Test");
+            InspectMultiCardGrid(_dgvDwarvenRings, "Dwarven Rings");
+            InspectMultiCardGrid(_dgvMagicRings, "Magic Rings");
+            if (_dgvRingAnchors != null)
+            {
+                foreach (DataGridViewRow row in _dgvRingAnchors.Rows)
+                {
+                    if (row.Tag is not RingGridRowInfo info || info.IsReadOnly) continue;
+                    int p = int.TryParse(row.Cells[2].Value?.ToString(), out int pv) ? Math.Max(0, pv) : 0;
+                    int s = int.TryParse(row.Cells[3].Value?.ToString(), out int sv) ? Math.Max(0, sv) : 0;
+                    resTotal += p;
+                    sideTotal += s;
+                    if (p + s > info.MaxCombined)
+                    {
+                        string display = row.Cells[0].Value?.ToString() ?? info.Key;
+                        if (string.Equals(info.Key, "TheOneRing", StringComparison.OrdinalIgnoreCase))
+                        {
+                            errors.Add("⚠ The One Ring is Unique: combined Play + Side count cannot exceed 1.");
+                        }
+                        else
+                        {
+                            errors.Add($"⚠ {display}: combined Play + Side count ({p + s}) exceeds active-set limit ({info.MaxCombined}).");
+                        }
+                    }
+                }
+            }
+            return (resTotal, sideTotal, errors);
+        }
+        private static string FormatGoldRingOddsOrderShorthand(string cardText)
+        {
+            if (string.IsNullOrWhiteSpace(cardText)) return "-";
 
-            var items = roleCounts
-                .OrderBy(kvp => kvp.Key, StringComparer.OrdinalIgnoreCase)
-                .Select(kvp => (kvp.Key, kvp.Value));
+            int oneWays = 0;
+            int dwarfWays = 0;
+            int magicWays = 0;
+            foreach (Match m in GoldRingOutcomeRegex.Matches(cardText))
+            {
+                string type = m.Groups[1].Value.Trim().ToLowerInvariant();
+                int ways = SumTwoDiceWays(m.Groups[2].Value);
+                if (type.Contains("one")) oneWays = Math.Max(oneWays, ways);
+                else if (type.Contains("dwar")) dwarfWays = Math.Max(dwarfWays, ways);
+                else magicWays = Math.Max(magicWays, ways);
+            }
 
-            PopulateTagPriorityGrid(_dgvRingRoles, items, excludedOverride, prioritizedOverride);
+            var ranked = new List<(string Label, int Ways, int TieOrder)>();
+            if (dwarfWays > 0) ranked.Add(("D", dwarfWays, 0));
+            if (magicWays > 0) ranked.Add(("M", magicWays, 1));
+            if (oneWays > 0) ranked.Add(("O", oneWays, 2));
+            if (ranked.Count == 0) return "-";
+
+            ranked = [.. ranked.OrderByDescending(x => x.Ways).ThenBy(x => x.TieOrder)];
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < ranked.Count; i++)
+            {
+                if (i > 0)
+                {
+                    sb.Append(ranked[i].Ways == ranked[i - 1].Ways ? " = " : " > ");
+                }
+                sb.Append(ranked[i].Label);
+            }
+            return sb.ToString();
+        }
+        private string FormatAllowRingTestReqShorthand(Card card)
+        {
+            if (card == null) return "-";
+            var tokens = new List<string>();
+            var skillReqs = _filterService.GetCardTagsForCategory(card.Id, "Skill Requirement");
+            if (skillReqs.Count > 0) tokens.Add(string.Join("/", skillReqs));
+            var species = _filterService.GetCardTagsForCategory(card.Id, "Target Species");
+            foreach (var sp in species)
+            {
+                tokens.Add(sp);
+            }
+            var siteReqs = _filterService.GetCardTagsForCategory(card.Id, "Site Requirement");
+            foreach (var sr in siteReqs)
+            {
+                tokens.Add(sr.StartsWith("Information", StringComparison.OrdinalIgnoreCase) ? "Info" : sr);
+            }
+            if (HasSpecialAbility(card, "Gold Ring: Exclude One Ring"))
+            {
+                tokens.Add("no One");
+            }
+            return tokens.Count > 0 ? string.Join(", ", tokens) : "Open";
+        }
+        private string GetRingRoleShorthand(Card card)
+        {
+            if (card == null) return "-";
+            var roles = _filterService.GetCardTagsForCategory(card.Id, "Role");
+            return roles.Count > 0 ? string.Join(", ", roles) : "-";
         }
 
         private void PopulatePalantirRolesChecklist(HashSet<string> excludedOverride = null, HashSet<string> prioritizedOverride = null)
@@ -746,7 +1486,7 @@ namespace MECCG_Deck_Builder
                 .OrderBy(kvp => kvp.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(kvp => (kvp.Key, kvp.Value));
 
-            PopulateTagPriorityGrid(_dgvPalantirRoles, items, excludedOverride, prioritizedOverride);
+            PopulateTagPriorityGrid(_dgvPalantirRoles, items, excludedOverride, prioritizedOverride, RoleTooltipDescriptions);
         }
 
         private void PopulateQuestRolesChecklist(HashSet<string> excludedOverride = null, HashSet<string> prioritizedOverride = null)
@@ -790,7 +1530,7 @@ namespace MECCG_Deck_Builder
                 .ThenBy(kvp => kvp.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(kvp => (kvp.Key, kvp.Value));
 
-            PopulateTagPriorityGrid(_dgvQuestRoles, items, excludedOverride, prioritizedOverride);
+            PopulateTagPriorityGrid(_dgvQuestRoles, items, excludedOverride, prioritizedOverride, RoleTooltipDescriptions);
         }
 
         private void UpdateResourcePoolAvailabilityCounts()
@@ -827,27 +1567,7 @@ namespace MECCG_Deck_Builder
                 _lblResAllies.Text = $"Allies in Play Deck (Resources) ({allyCount}):";
             }
 
-            if (_lblRingGold != null)
-            {
-                int goldCount = heroResources.Count(c => string.Equals(c.Secondary, "Gold Ring Item", StringComparison.OrdinalIgnoreCase));
-                int allowCount = heroDistinctPool.Count(c =>
-                    (string.Equals(c.Primary, "Resource", StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(c.Primary, "Character", StringComparison.OrdinalIgnoreCase)) &&
-                    HasSpecialAbility(c, "Gold Ring: Allow Test"));
-                int aidCount = heroResources.Count(c => HasSpecialAbility(c, "Gold Ring: Aid Test"));
-                int oneCount = heroResources.Count(IsOneRingCard);
-                int dwarfCount = heroResources.Count(IsDwarvenRingCard);
-                int magicCount = heroResources.Count(IsMagicRingCard);
-                int lesserCount = heroResources.Count(IsLesserRingCard);
-
-                _lblRingGold.Text = $"Gold Rings ({goldCount}):";
-                _lblRingAllow.Text = $"Allow Ring Test ({allowCount}):";
-                _lblRingAid.Text = $"Aid Ring Test ({aidCount}):";
-                _lblRingOne.Text = $"The One Ring ({oneCount}):";
-                _lblRingDwarven.Text = $"Dwarven Rings ({dwarfCount}):";
-                _lblRingMagic.Text = $"Magic Rings ({magicCount}):";
-                _lblRingLesser.Text = $"Lesser Rings ({lesserCount}):";
-            }
+            PopulateRingGrids();
 
             if (_lblPalantiriItems != null)
             {
@@ -1705,21 +2425,21 @@ namespace MECCG_Deck_Builder
 
         private bool RunRingsDraft(bool silent = false)
         {
-            int reqResGold = (int)_numResGoldRings.Value;
-            int reqSideGold = (int)_numSideGoldRings.Value;
-            int reqResAllow = (int)_numResAllowRingTest.Value;
-            int reqSideAllow = (int)_numSideAllowRingTest.Value;
-            int reqResAid = (int)_numResAidRingTest.Value;
-            int reqSideAid = (int)_numSideAidRingTest.Value;
-            int reqResOne = (int)_numResOneRing.Value;
-            int reqSideOne = (int)_numSideOneRing.Value;
-            int reqResDwarf = (int)_numResDwarvenRings.Value;
-            int reqSideDwarf = (int)_numSideDwarvenRings.Value;
-            int reqResMagic = (int)_numResMagicRings.Value;
-            int reqSideMagic = (int)_numSideMagicRings.Value;
-            int reqResLesser = (int)_numResLesserRings.Value;
-            int reqSideLesser = (int)_numSideLesserRings.Value;
-
+            var (randResGold, randSideGold, randSitesGold, expGold) = ReadGoldRingTableSelections(_dgvGoldRings);
+            var (randResAllow, randSideAllow, expAllow) = ReadRingTableSelections(_dgvAllowRingTest);
+            var (randResDwarf, randSideDwarf, expDwarf) = ReadRingTableSelections(_dgvDwarvenRings);
+            var (randResMagic, randSideMagic, expMagic) = ReadRingTableSelections(_dgvMagicRings);
+            var (reqResAid, reqSideAid) = ReadRingAnchorSelection(_dgvRingAnchors, "AidRingTest");
+            var (reqResOne, reqSideOne) = ReadRingAnchorSelection(_dgvRingAnchors, "TheOneRing");
+            var (reqResLesser, reqSideLesser) = ReadRingAnchorSelection(_dgvRingAnchors, "LesserRing");
+            int reqResGold = randResGold + expGold.Sum(x => x.Play);
+            int reqSideGold = randSideGold + expGold.Sum(x => x.Side);
+            int reqResAllow = randResAllow + expAllow.Sum(x => x.Play);
+            int reqSideAllow = randSideAllow + expAllow.Sum(x => x.Side);
+            int reqResDwarf = randResDwarf + expDwarf.Sum(x => x.Play);
+            int reqSideDwarf = randSideDwarf + expDwarf.Sum(x => x.Side);
+            int reqResMagic = randResMagic + expMagic.Sum(x => x.Play);
+            int reqSideMagic = randSideMagic + expMagic.Sum(x => x.Side);
             int totalRequested =
                 reqResGold + reqSideGold +
                 reqResAllow + reqSideAllow +
@@ -1728,64 +2448,43 @@ namespace MECCG_Deck_Builder
                 reqResDwarf + reqSideDwarf +
                 reqResMagic + reqSideMagic +
                 reqResLesser + reqSideLesser;
-
             if (totalRequested == 0)
             {
                 SetRichPlainStatus(_rtbRingsStatus, "No ring cards configured (0 drafted).", Color.FromArgb(74, 85, 104), FontStyle.Italic);
                 return true;
             }
-
-            bool FailRings(string msg)
+            var (_, _, preValidationErrors) = GetRingsValidationSummary();
+            if (preValidationErrors.Count > 0)
             {
-                SetRichPlainStatus(_rtbRingsStatus, $"⚠ {msg}", Color.Firebrick, FontStyle.Bold);
+                SetRichPlainStatus(_rtbRingsStatus, string.Join("\n", preValidationErrors), Color.Firebrick, FontStyle.Bold);
                 if (!silent)
                 {
-                    MessageBox.Show(this, msg, "Rings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, string.Join("\n", preValidationErrors), "Rings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return false;
             }
-
-            if (reqResOne + reqSideOne > 1)
-            {
-                return FailRings("The One Ring is Unique: combined Resources + Sideboard count cannot exceed 1.");
-            }
-
-            var checkedRingRoles = GetCheckedGridTags(_dgvRingRoles);
-            var prioritizedRingRoles = GetPrioritizedGridTags(_dgvRingRoles);
             var distributionMode = GetSelectedDraftDistributionMode();
-            int totalSpecialRings = reqResDwarf + reqSideDwarf + reqResMagic + reqSideMagic + reqResLesser + reqSideLesser;
-            if (totalSpecialRings > 0 && HasAnyGridRows(_dgvRingRoles) && checkedRingRoles.Count == 0)
-            {
-                return FailRings("Please select at least one Use Role under Special Ring Role on the Rings tab.");
-            }
-
             var allSitesInDeck = _deck.Sites
                 .Where(c => string.Equals(c.Primary, "Site", StringComparison.OrdinalIgnoreCase))
                 .ToList();
-
             var goldRingSites = allSitesInDeck
                 .Where(s => string.Equals(s.GoldRing, "yes", StringComparison.OrdinalIgnoreCase))
                 .ToList();
-
             bool hasGoldRingSite = goldRingSites.Count > 0;
             bool needsGoldRingSite =
                 reqResGold + reqSideGold +
                 reqResAllow + reqSideAllow +
-                reqResAid + reqSideAid +
                 reqResOne + reqSideOne +
                 reqResDwarf + reqSideDwarf +
                 reqResMagic + reqSideMagic +
                 reqResLesser + reqSideLesser > 0;
-
             var allCards = _catalog.Cards;
             var activeSets = _getActiveSets();
-
             var draftedRegionNames = new HashSet<string>(
                 _deck.Sites
                     .Where(c => string.Equals(c.Primary, "Region", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(c.Name))
                     .Select(c => c.Name.Trim()),
                 StringComparer.OrdinalIgnoreCase);
-
             var draftedRegionTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var regCard in _deck.Sites.Where(c => string.Equals(c.Primary, "Region", StringComparison.OrdinalIgnoreCase)))
             {
@@ -1797,65 +2496,65 @@ namespace MECCG_Deck_Builder
                     }
                 }
             }
-
             var allDraftedChars = _deck.Pool
                 .Concat(_deck.Resources.Where(c => string.Equals(c.Primary, "Character", StringComparison.OrdinalIgnoreCase)))
                 .Concat(_deck.Sideboard.Where(c => string.Equals(c.Primary, "Character", StringComparison.OrdinalIgnoreCase)))
                 .ToList();
-
             var allDeckNonSiteCards = _deck.Pool
                 .Concat(_deck.Resources)
                 .Concat(_deck.Sideboard)
                 .ToList();
-
             var usedCountsByName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             foreach (var c in allDeckNonSiteCards)
             {
                 usedCountsByName[c.Name] = usedCountsByName.GetValueOrDefault(c.Name, 0) + 1;
             }
-
             int resCapacity = Math.Max(0, (int)_numPlayDeckSize.Value - _deck.Resources.Count);
             int sideCapacity = Math.Max(0, (int)_numSideboardSize.Value - _deck.Sideboard.Count);
-
-            bool PassesRingCardGuards(Card card, bool enforceTargetSpecies, bool checkStandardItemSiteFlags, bool enforceRoleFocus)
+            string DiagnoseRingGuardFailure(Card card, bool enforceTargetSpecies, bool checkStandardItemSiteFlags)
             {
-                if (!IsHeroPlayableAlignment(card.Alignment)) return false;
-
-                if (enforceRoleFocus)
+                if (!IsHeroPlayableAlignment(card.Alignment)) return "not Hero-playable";
+                if (!MatchesItemRegionRequirement(card, draftedRegionNames, draftedRegionTypes))
                 {
-                    var roleTags = _filterService.GetCardTagsForCategory(card.Id, "Role");
-                    if (roleTags.Count > 0 && !roleTags.Any(r => checkedRingRoles.Contains(r)))
-                    {
-                        return false;
-                    }
+                    var rr = _filterService.GetCardTagsForCategory(card.Id, "Region Requirement");
+                    return $"requires Region ({string.Join("; ", rr)})";
                 }
-
-                if (!MatchesItemRegionRequirement(card, draftedRegionNames, draftedRegionTypes)) return false;
-
                 var siteReqs = _filterService.GetCardTagsForCategory(card.Id, "Site Requirement");
                 if (siteReqs.Count > 0)
                 {
                     if (!siteReqs.Any(req => MatchesAnySiteRequirement(allSitesInDeck, req, _filterService)))
                     {
-                        return false;
+                        return $"requires Site ({string.Join("; ", siteReqs)})";
                     }
                 }
                 else if (checkStandardItemSiteFlags && !MatchesItemSitePlayability(card, allSitesInDeck))
                 {
-                    return false;
+                    return $"no playable site in Sites for {card.Secondary}";
                 }
-
-                if (!MatchesCharacterRequirement(card, allDraftedChars)) return false;
-
-                if (!SatisfiesExistingPrerequisites(card, allDeckNonSiteCards)) return false;
-
-                if (!MatchesSkillRequirement(card, allDraftedChars)) return false;
-
-                if (enforceTargetSpecies && !MatchesItemTargetSpecies(card, allDraftedChars)) return false;
-
-                return true;
+                if (!MatchesCharacterRequirement(card, allDraftedChars))
+                {
+                    var cr = _filterService.GetCardTagsForCategory(card.Id, "Character Requirement");
+                    return $"requires Character ({string.Join("; ", cr)})";
+                }
+                if (!SatisfiesExistingPrerequisites(card, allDeckNonSiteCards))
+                {
+                    var pr = _filterService.GetCardTagsForCategory(card.Id, "Prerequisite");
+                    return $"missing Prerequisite ({string.Join(" | ", pr)})";
+                }
+                if (!MatchesSkillRequirement(card, allDraftedChars))
+                {
+                    var sr = _filterService.GetCardTagsForCategory(card.Id, "Skill Requirement");
+                    return $"requires Skill ({string.Join("; ", sr)})";
+                }
+                if (enforceTargetSpecies && !MatchesItemTargetSpecies(card, allDraftedChars))
+                {
+                    var ts = _filterService.GetCardTagsForCategory(card.Id, "Target Species");
+                    return $"requires Target Species ({string.Join("; ", ts)})";
+                }
+                return null;
             }
-
+            bool PassesRingCardGuards(Card card, bool enforceTargetSpecies, bool checkStandardItemSiteFlags) =>
+                DiagnoseRingGuardFailure(card, enforceTargetSpecies, checkStandardItemSiteFlags) == null;
             var heroDistinctPool = allCards
                 .Where(c =>
                     (activeSets.Count == 0 || activeSets.Contains(c.Set)) &&
@@ -1865,15 +2564,144 @@ namespace MECCG_Deck_Builder
                 .Select(PickHeroPreferredFromGroup)
                 .Where(c => c != null)
                 .ToList();
-
-            List<Card> GetSpecialRingCandidates(Func<Card, bool> predicate, bool enforceSpecies, bool enforceRoleFocus) =>
-                [.. heroDistinctPool
-                    .Where(c =>
-                        string.Equals(c.Secondary, "Special Item", StringComparison.OrdinalIgnoreCase) &&
-                        predicate(c) &&
-                        PassesRingCardGuards(c, enforceTargetSpecies: enforceSpecies, checkStandardItemSiteFlags: false, enforceRoleFocus: enforceRoleFocus))
-                    .OrderBy(_ => Random.Shared.Next())];
-
+            var siteTracker = new DeckCycleSiteTracker(this, (int)_numDecksBeforeCouncil.Value, _deck.Resources, allSitesInDeck);
+            var warnings = new List<string>();
+            var innateResAllow = _deck.Resources.Where(c => HasSpecialAbility(c, "Gold Ring: Allow Test")).ToList();
+            var innateSideAllow = _deck.Sideboard.Where(c => HasSpecialAbility(c, "Gold Ring: Allow Test")).ToList();
+            int resAllowInnateEffective = CountEffectiveSpecialAbility(innateResAllow);
+            int sideAllowInnateEffective = CountEffectiveSpecialAbility(innateSideAllow);
+            var innateResAid = _deck.Resources.Where(c => HasSpecialAbility(c, "Gold Ring: Aid Test")).ToList();
+            var innateSideAid = _deck.Sideboard.Where(c => HasSpecialAbility(c, "Gold Ring: Aid Test")).ToList();
+            int resAidInnateEffective = CountEffectiveSpecialAbility(innateResAid);
+            int sideAidInnateEffective = CountEffectiveSpecialAbility(innateSideAid);
+            List<Card> DraftExplicitPicks(
+                List<(Card Card, int Play, int Side)> picks,
+                bool isPlaySection,
+                List<Card> targetSection,
+                ref int remainingCap,
+                bool enforceTargetSpecies,
+                bool checkStdItemSiteFlags,
+                bool useSiteTracker)
+            {
+                var drafted = new List<Card>();
+                foreach (var (card, playReq, sideReq) in picks)
+                {
+                    int req = isPlaySection ? playReq : sideReq;
+                    if (req <= 0) continue;
+                    string guardError = DiagnoseRingGuardFailure(card, enforceTargetSpecies, checkStdItemSiteFlags && IsStandardTierItem(card));
+                    if (guardError != null)
+                    {
+                        warnings.Add($"{card.Name} ({(isPlaySection ? "Resources" : "Sideboard")}) skipped: {guardError}.");
+                        continue;
+                    }
+                    int added = 0;
+                    if (useSiteTracker && isPlaySection)
+                    {
+                        var pass1 = DraftItemsIntoSection([card], targetSection, req, remainingCap, usedCountsByName, DraftDistributionMode.PlaysetsFirst, null, siteTracker, requireAvailableCapacity: true);
+                        drafted.AddRange(pass1);
+                        added += pass1.Count;
+                        remainingCap -= pass1.Count;
+                        if (added < req && remainingCap > 0)
+                        {
+                            var pass2 = DraftItemsIntoSection([card], targetSection, req - added, remainingCap, usedCountsByName, DraftDistributionMode.PlaysetsFirst, null, siteTracker, requireAvailableCapacity: false);
+                            drafted.AddRange(pass2);
+                            added += pass2.Count;
+                            remainingCap -= pass2.Count;
+                        }
+                    }
+                    else
+                    {
+                        var chunk = DraftItemsIntoSection([card], targetSection, req, remainingCap, usedCountsByName, DraftDistributionMode.PlaysetsFirst);
+                        drafted.AddRange(chunk);
+                        added += chunk.Count;
+                        remainingCap -= chunk.Count;
+                    }
+                    if (added < req)
+                    {
+                        warnings.Add($"{card.Name} ({(isPlaySection ? "Resources" : "Sideboard")}): drafted {added} of {req} requested.");
+                    }
+                }
+                return drafted;
+            }
+            List<Card> DraftGoldRingExplicitPicks(bool isPlaySection, List<Card> targetSection, ref int remainingCap)
+            {
+                var drafted = new List<Card>();
+                foreach (var (card, playReq, sideReq, sitesReq) in expGold)
+                {
+                    int req = isPlaySection ? playReq : sideReq;
+                    if (req <= 0) continue;
+                    string guardError = DiagnoseRingGuardFailure(card, true, false);
+                    if (guardError != null)
+                    {
+                        warnings.Add($"{card.Name} ({(isPlaySection ? "Resources" : "Sideboard")}) skipped: {guardError}.");
+                        continue;
+                    }
+                    int added = 0;
+                    if (isPlaySection)
+                    {
+                        int tapBudget = Math.Min(req, sitesReq);
+                        if (tapBudget > 0 && remainingCap > 0)
+                        {
+                            var pass1 = DraftItemsIntoSection([card], targetSection, tapBudget, remainingCap, usedCountsByName, DraftDistributionMode.PlaysetsFirst, null, siteTracker, requireAvailableCapacity: true);
+                            drafted.AddRange(pass1);
+                            added += pass1.Count;
+                            remainingCap -= pass1.Count;
+                            if (added < tapBudget && remainingCap > 0)
+                            {
+                                var pass2 = DraftItemsIntoSection([card], targetSection, tapBudget - added, remainingCap, usedCountsByName, DraftDistributionMode.PlaysetsFirst, null, siteTracker, requireAvailableCapacity: false);
+                                drafted.AddRange(pass2);
+                                added += pass2.Count;
+                                remainingCap -= pass2.Count;
+                            }
+                        }
+                        if (added < req && remainingCap > 0)
+                        {
+                            var extraDrawCopies = DraftItemsIntoSection([card], targetSection, req - added, remainingCap, usedCountsByName, DraftDistributionMode.PlaysetsFirst);
+                            drafted.AddRange(extraDrawCopies);
+                            added += extraDrawCopies.Count;
+                            remainingCap -= extraDrawCopies.Count;
+                        }
+                    }
+                    else
+                    {
+                        var chunk = DraftItemsIntoSection([card], targetSection, req, remainingCap, usedCountsByName, DraftDistributionMode.PlaysetsFirst);
+                        drafted.AddRange(chunk);
+                        added += chunk.Count;
+                        remainingCap -= chunk.Count;
+                    }
+                    if (added < req)
+                    {
+                        warnings.Add($"{card.Name} ({(isPlaySection ? "Resources" : "Sideboard")}): drafted {added} of {req} requested.");
+                    }
+                }
+                return drafted;
+            }
+            List<Card> DraftRandomPicks(
+                List<Card> candidates,
+                int randomReq,
+                bool isPlaySection,
+                List<Card> targetSection,
+                ref int remainingCap,
+                bool useSiteTracker,
+                Func<Card, bool> priFunc = null)
+            {
+                if (randomReq <= 0 || remainingCap <= 0 || candidates.Count == 0) return [];
+                if (useSiteTracker && isPlaySection)
+                {
+                    var pass1 = DraftItemsIntoSection(candidates, targetSection, randomReq, remainingCap, usedCountsByName, distributionMode, priFunc, siteTracker, requireAvailableCapacity: true);
+                    remainingCap -= pass1.Count;
+                    if (pass1.Count < randomReq && remainingCap > 0)
+                    {
+                        var pass2 = DraftItemsIntoSection(candidates, targetSection, randomReq - pass1.Count, remainingCap, usedCountsByName, distributionMode, priFunc, siteTracker, requireAvailableCapacity: false);
+                        pass1.AddRange(pass2);
+                        remainingCap -= pass2.Count;
+                    }
+                    return pass1;
+                }
+                var chunk = DraftItemsIntoSection(candidates, targetSection, randomReq, remainingCap, usedCountsByName, distributionMode, priFunc);
+                remainingCap -= chunk.Count;
+                return chunk;
+            }
             List<Card> draftedResGold = [], draftedSideGold = [];
             List<Card> draftedResAllow = [], draftedSideAllow = [];
             List<Card> draftedResAid = [], draftedSideAid = [];
@@ -1881,214 +2709,140 @@ namespace MECCG_Deck_Builder
             List<Card> draftedResDwarf = [], draftedSideDwarf = [];
             List<Card> draftedResMagic = [], draftedSideMagic = [];
             List<Card> draftedResLesser = [], draftedSideLesser = [];
-            List<Card> innateResAllow = [], innateSideAllow = [];
-            List<Card> innateResAid = [], innateSideAid = [];
-            int resAllowEffective = 0, sideAllowEffective = 0;
-            int resAidEffective = 0, sideAidEffective = 0;
-            var siteTracker = new DeckCycleSiteTracker(this, (int)_numDecksBeforeCouncil.Value, _deck.Resources, allSitesInDeck);
-            var ringOverlaps = new List<string>();
-
             if (hasGoldRingSite)
             {
-                // 1. Gold Rings (ranked by 2d6 outcome probability for requested One / Dwarven / Magic Rings; variety-first otherwise)
+                // 1. Gold Rings (explicit picks + (Random) using Draft Variety; only up to Sites copies reserve site taps)
                 var goldCandidates = heroDistinctPool
                     .Where(c =>
                         string.Equals(c.Secondary, "Gold Ring Item", StringComparison.OrdinalIgnoreCase) &&
-                        PassesRingCardGuards(c, enforceTargetSpecies: true, checkStandardItemSiteFlags: false, enforceRoleFocus: false))
+                        PassesRingCardGuards(c, enforceTargetSpecies: true, checkStandardItemSiteFlags: false))
+                    .OrderBy(_ => Random.Shared.Next())
                     .ToList();
-
-                int wOne = reqResOne + reqSideOne;
-                int wDwarf = reqResDwarf + reqSideDwarf;
-                int wMagic = reqResMagic + reqSideMagic;
-
-                if (wOne + wDwarf + wMagic > 0)
+                draftedResGold.AddRange(DraftGoldRingExplicitPicks(true, _deck.Resources, ref resCapacity));
+                int randTapBudget = Math.Min(randResGold, randSitesGold);
+                if (randTapBudget > 0)
                 {
-                    var rankedGold = goldCandidates
-                        .Select(c => (Card: c, Score: ScoreGoldRingForSpecials(c.Text, wOne, wDwarf, wMagic), Tie: Random.Shared.Next()))
-                        .OrderByDescending(x => x.Score)
-                        .ThenBy(x => x.Tie)
-                        .Select(x => x.Card)
-                        .ToList();
-
-                    draftedResGold = DraftCardsRankedPlaysetFirst(rankedGold, _deck.Resources, reqResGold, resCapacity, usedCountsByName, siteTracker, requireAvailableCapacity: true, ringOverlaps);
-                    resCapacity -= draftedResGold.Count;
-                    if (draftedResGold.Count < reqResGold && resCapacity > 0)
-                    {
-                        var extraGold = DraftCardsRankedPlaysetFirst(rankedGold, _deck.Resources, reqResGold - draftedResGold.Count, resCapacity, usedCountsByName, siteTracker, requireAvailableCapacity: false, ringOverlaps);
-                        draftedResGold.AddRange(extraGold);
-                        resCapacity -= extraGold.Count;
-                    }
-
-                    draftedSideGold = DraftCardsRankedPlaysetFirst(rankedGold, _deck.Sideboard, reqSideGold, sideCapacity, usedCountsByName);
-                    sideCapacity -= draftedSideGold.Count;
+                    draftedResGold.AddRange(DraftRandomPicks(goldCandidates, randTapBudget, true, _deck.Resources, ref resCapacity, useSiteTracker: true));
                 }
-                else
+                int randExtraDraw = randResGold - randTapBudget;
+                if (randExtraDraw > 0)
                 {
-                    var shuffledGold = goldCandidates.OrderBy(_ => Random.Shared.Next()).ToList();
-                    draftedResGold = DraftItemsIntoSection(shuffledGold, _deck.Resources, reqResGold, resCapacity, usedCountsByName, distributionMode, null, siteTracker, requireAvailableCapacity: true, ringOverlaps);
-                    resCapacity -= draftedResGold.Count;
-                    if (draftedResGold.Count < reqResGold && resCapacity > 0)
-                    {
-                        var extraGold = DraftItemsIntoSection(shuffledGold, _deck.Resources, reqResGold - draftedResGold.Count, resCapacity, usedCountsByName, distributionMode, null, siteTracker, requireAvailableCapacity: false, ringOverlaps);
-                        draftedResGold.AddRange(extraGold);
-                        resCapacity -= extraGold.Count;
-                    }
-
-                    draftedSideGold = DraftItemsIntoSection(shuffledGold, _deck.Sideboard, reqSideGold, sideCapacity, usedCountsByName, distributionMode);
-                    sideCapacity -= draftedSideGold.Count;
+                    draftedResGold.AddRange(DraftRandomPicks(goldCandidates, randExtraDraw, true, _deck.Resources, ref resCapacity, useSiteTracker: false));
                 }
-
-                // 2. Allow Ring Test (counts Unique testers such as Gandalf once per distinct title)
-                innateResAllow = [.. _deck.Resources.Where(c => HasSpecialAbility(c, "Gold Ring: Allow Test"))];
-                innateSideAllow = [.. _deck.Sideboard.Where(c => HasSpecialAbility(c, "Gold Ring: Allow Test"))];
-                resAllowEffective = CountEffectiveSpecialAbility(innateResAllow);
-                sideAllowEffective = CountEffectiveSpecialAbility(innateSideAllow);
-                int neededResAllow = Math.Max(0, reqResAllow - resAllowEffective);
-                int neededSideAllow = Math.Max(0, reqSideAllow - sideAllowEffective);
-
+                draftedSideGold.AddRange(DraftGoldRingExplicitPicks(false, _deck.Sideboard, ref sideCapacity));
+                draftedSideGold.AddRange(DraftRandomPicks(goldCandidates, randSideGold, false, _deck.Sideboard, ref sideCapacity, useSiteTracker: false));
+                // 2. Allow Ring Test (explicit picks + (Random))
                 var baseAllowCandidates = heroDistinctPool
                     .Where(c =>
                         HasSpecialAbility(c, "Gold Ring: Allow Test") &&
-                        PassesRingCardGuards(c, enforceTargetSpecies: true, checkStandardItemSiteFlags: IsStandardTierItem(c), enforceRoleFocus: false))
+                        PassesRingCardGuards(c, enforceTargetSpecies: true, checkStandardItemSiteFlags: IsStandardTierItem(c)))
                     .ToList();
-
-                List<Card> OrderAllowCandidatesForSection(int oneRingCount, int otherTestedRingsCount) =>
+                List<Card> OrderAllowForSection(int oneCount, int otherTestedCount) =>
                     [.. baseAllowCandidates
-                        .Where(c => !(oneRingCount > 0 && otherTestedRingsCount == 0 && HasSpecialAbility(c, "Gold Ring: Exclude One Ring")))
-                        .OrderBy(c => oneRingCount > 0 && HasSpecialAbility(c, "Gold Ring: Exclude One Ring") ? 1 : 0)
+                        .Where(c => !(oneCount > 0 && otherTestedCount == 0 && HasSpecialAbility(c, "Gold Ring: Exclude One Ring")))
+                        .OrderBy(c => oneCount > 0 && HasSpecialAbility(c, "Gold Ring: Exclude One Ring") ? 1 : 0)
                         .ThenBy(_ => Random.Shared.Next())];
-
                 bool IsNonExcludedAllow(Card c) => !HasSpecialAbility(c, "Gold Ring: Exclude One Ring");
-
-                var resAllowCandidates = OrderAllowCandidatesForSection(reqResOne, reqResDwarf + reqResMagic + reqResLesser);
-                Func<Card, bool> resAllowPri = reqResOne > 0 ? IsNonExcludedAllow : null;
-                draftedResAllow = DraftItemsIntoSection(resAllowCandidates, _deck.Resources, neededResAllow, resCapacity, usedCountsByName, distributionMode, resAllowPri);
-                resCapacity -= draftedResAllow.Count;
-
-                var sideAllowCandidates = OrderAllowCandidatesForSection(reqSideOne, reqSideDwarf + reqSideMagic + reqSideLesser);
-                Func<Card, bool> sideAllowPri = reqSideOne > 0 ? IsNonExcludedAllow : null;
-                draftedSideAllow = DraftItemsIntoSection(sideAllowCandidates, _deck.Sideboard, neededSideAllow, sideCapacity, usedCountsByName, distributionMode, sideAllowPri);
-                sideCapacity -= draftedSideAllow.Count;
-
-                // 3. Aid Ring Test (counts already-drafted aid cards such as Scroll of Isildur from Items)
-                innateResAid = [.. _deck.Resources.Where(c => HasSpecialAbility(c, "Gold Ring: Aid Test"))];
-                innateSideAid = [.. _deck.Sideboard.Where(c => HasSpecialAbility(c, "Gold Ring: Aid Test"))];
-                resAidEffective = CountEffectiveSpecialAbility(innateResAid);
-                sideAidEffective = CountEffectiveSpecialAbility(innateSideAid);
-                int neededResAid = Math.Max(0, reqResAid - resAidEffective);
-                int neededSideAid = Math.Max(0, reqSideAid - sideAidEffective);
-
-                var aidCandidates = heroDistinctPool
-                    .Where(c =>
-                        HasSpecialAbility(c, "Gold Ring: Aid Test") &&
-                        PassesRingCardGuards(c, enforceTargetSpecies: true, checkStandardItemSiteFlags: IsStandardTierItem(c), enforceRoleFocus: false))
+                draftedResAllow.AddRange(DraftExplicitPicks(expAllow, true, _deck.Resources, ref resCapacity, enforceTargetSpecies: true, checkStdItemSiteFlags: true, useSiteTracker: false));
+                var resAllowPool = OrderAllowForSection(reqResOne, reqResDwarf + reqResMagic + reqResLesser);
+                draftedResAllow.AddRange(DraftRandomPicks(resAllowPool, randResAllow, true, _deck.Resources, ref resCapacity, useSiteTracker: false, priFunc: reqResOne > 0 ? IsNonExcludedAllow : null));
+                draftedSideAllow.AddRange(DraftExplicitPicks(expAllow, false, _deck.Sideboard, ref sideCapacity, enforceTargetSpecies: true, checkStdItemSiteFlags: true, useSiteTracker: false));
+                var sideAllowPool = OrderAllowForSection(reqSideOne, reqSideDwarf + reqSideMagic + reqSideLesser);
+                draftedSideAllow.AddRange(DraftRandomPicks(sideAllowPool, randSideAllow, false, _deck.Sideboard, ref sideCapacity, useSiteTracker: false, priFunc: reqSideOne > 0 ? IsNonExcludedAllow : null));
+            }
+            // 3. Aid Ring Test (e.g. Scroll of Isildur — playable at GreaterItem/Scroll sites even without GoldRing site)
+            var aidCandidates = heroDistinctPool
+                .Where(c =>
+                    HasSpecialAbility(c, "Gold Ring: Aid Test") &&
+                    PassesRingCardGuards(c, enforceTargetSpecies: true, checkStandardItemSiteFlags: IsStandardTierItem(c)))
+                .OrderBy(_ => Random.Shared.Next())
+                .ToList();
+            int neededResAid = Math.Max(0, reqResAid - resAidInnateEffective);
+            int neededSideAid = Math.Max(0, reqSideAid - sideAidInnateEffective);
+            draftedResAid = DraftRandomPicks(aidCandidates, neededResAid, true, _deck.Resources, ref resCapacity, useSiteTracker: true);
+            draftedSideAid = DraftRandomPicks(aidCandidates, neededSideAid, false, _deck.Sideboard, ref sideCapacity, useSiteTracker: false);
+            if (hasGoldRingSite)
+            {
+                // 4. Tested Rings: The One Ring, Dwarven Rings, Magic Rings, Lesser Ring
+                var oneCandidates = heroDistinctPool
+                    .Where(c => IsOneRingCard(c) && PassesRingCardGuards(c, enforceTargetSpecies: true, checkStandardItemSiteFlags: false))
                     .OrderBy(_ => Random.Shared.Next())
                     .ToList();
-
-                draftedResAid = DraftItemsIntoSection(aidCandidates, _deck.Resources, neededResAid, resCapacity, usedCountsByName, distributionMode, null, siteTracker, requireAvailableCapacity: true);
-                resCapacity -= draftedResAid.Count;
-                if (draftedResAid.Count < neededResAid && resCapacity > 0)
-                {
-                    var extraAid = DraftItemsIntoSection(aidCandidates, _deck.Resources, neededResAid - draftedResAid.Count, resCapacity, usedCountsByName, distributionMode, null, siteTracker, requireAvailableCapacity: false);
-                    draftedResAid.AddRange(extraAid);
-                    resCapacity -= extraAid.Count;
-                }
-                draftedSideAid = DraftItemsIntoSection(aidCandidates, _deck.Sideboard, neededSideAid, sideCapacity, usedCountsByName, distributionMode);
-                sideCapacity -= draftedSideAid.Count;
-
-                bool IsPriSpecialRing(Card c) =>
-                    prioritizedRingRoles.Count > 0 &&
-                    _filterService.GetCardTagsForCategory(c.Id, "Role").Any(r => prioritizedRingRoles.Contains(r));
-
-                // 4a. Gold-Ring-Tested Special Rings
-                var oneCandidates = GetSpecialRingCandidates(IsOneRingCard, enforceSpecies: true, enforceRoleFocus: false);
-                draftedResOne = DraftItemsIntoSection(oneCandidates, _deck.Resources, reqResOne, resCapacity, usedCountsByName, distributionMode);
-                resCapacity -= draftedResOne.Count;
-                draftedSideOne = DraftItemsIntoSection(oneCandidates, _deck.Sideboard, reqSideOne, sideCapacity, usedCountsByName, distributionMode);
-                sideCapacity -= draftedSideOne.Count;
-
+                draftedResOne = DraftRandomPicks(oneCandidates, reqResOne, true, _deck.Resources, ref resCapacity, useSiteTracker: false);
+                draftedSideOne = DraftRandomPicks(oneCandidates, reqSideOne, false, _deck.Sideboard, ref sideCapacity, useSiteTracker: false);
                 // Dwarven Rings: playable by any character (do not enforce Target Species: Dwarf)
-                var dwarfCandidates = GetSpecialRingCandidates(IsDwarvenRingCard, enforceSpecies: false, enforceRoleFocus: true);
-                draftedResDwarf = DraftItemsIntoSection(dwarfCandidates, _deck.Resources, reqResDwarf, resCapacity, usedCountsByName, distributionMode, IsPriSpecialRing);
-                resCapacity -= draftedResDwarf.Count;
-                draftedSideDwarf = DraftItemsIntoSection(dwarfCandidates, _deck.Sideboard, reqSideDwarf, sideCapacity, usedCountsByName, distributionMode, IsPriSpecialRing);
-                sideCapacity -= draftedSideDwarf.Count;
-
-                var magicCandidates = GetSpecialRingCandidates(IsMagicRingCard, enforceSpecies: true, enforceRoleFocus: true);
-                draftedResMagic = DraftItemsIntoSection(magicCandidates, _deck.Resources, reqResMagic, resCapacity, usedCountsByName, distributionMode, IsPriSpecialRing);
-                resCapacity -= draftedResMagic.Count;
-                draftedSideMagic = DraftItemsIntoSection(magicCandidates, _deck.Sideboard, reqSideMagic, sideCapacity, usedCountsByName, distributionMode, IsPriSpecialRing);
-                sideCapacity -= draftedSideMagic.Count;
-
-                var lesserCandidates = GetSpecialRingCandidates(IsLesserRingCard, enforceSpecies: true, enforceRoleFocus: true);
-                draftedResLesser = DraftItemsIntoSection(lesserCandidates, _deck.Resources, reqResLesser, resCapacity, usedCountsByName, distributionMode, IsPriSpecialRing);
-                resCapacity -= draftedResLesser.Count;
-                draftedSideLesser = DraftItemsIntoSection(lesserCandidates, _deck.Sideboard, reqSideLesser, sideCapacity, usedCountsByName, distributionMode, IsPriSpecialRing);
-                sideCapacity -= draftedSideLesser.Count;
+                var dwarfCandidates = heroDistinctPool
+                    .Where(c => IsDwarvenRingCard(c) && PassesRingCardGuards(c, enforceTargetSpecies: false, checkStandardItemSiteFlags: false))
+                    .OrderBy(_ => Random.Shared.Next())
+                    .ToList();
+                draftedResDwarf.AddRange(DraftExplicitPicks(expDwarf, true, _deck.Resources, ref resCapacity, enforceTargetSpecies: false, checkStdItemSiteFlags: false, useSiteTracker: false));
+                draftedResDwarf.AddRange(DraftRandomPicks(dwarfCandidates, randResDwarf, true, _deck.Resources, ref resCapacity, useSiteTracker: false));
+                draftedSideDwarf.AddRange(DraftExplicitPicks(expDwarf, false, _deck.Sideboard, ref sideCapacity, enforceTargetSpecies: false, checkStdItemSiteFlags: false, useSiteTracker: false));
+                draftedSideDwarf.AddRange(DraftRandomPicks(dwarfCandidates, randSideDwarf, false, _deck.Sideboard, ref sideCapacity, useSiteTracker: false));
+                var magicCandidates = heroDistinctPool
+                    .Where(c => IsMagicRingCard(c) && PassesRingCardGuards(c, enforceTargetSpecies: true, checkStandardItemSiteFlags: false))
+                    .OrderBy(_ => Random.Shared.Next())
+                    .ToList();
+                draftedResMagic.AddRange(DraftExplicitPicks(expMagic, true, _deck.Resources, ref resCapacity, enforceTargetSpecies: true, checkStdItemSiteFlags: false, useSiteTracker: false));
+                draftedResMagic.AddRange(DraftRandomPicks(magicCandidates, randResMagic, true, _deck.Resources, ref resCapacity, useSiteTracker: false));
+                draftedSideMagic.AddRange(DraftExplicitPicks(expMagic, false, _deck.Sideboard, ref sideCapacity, enforceTargetSpecies: true, checkStdItemSiteFlags: false, useSiteTracker: false));
+                draftedSideMagic.AddRange(DraftRandomPicks(magicCandidates, randSideMagic, false, _deck.Sideboard, ref sideCapacity, useSiteTracker: false));
+                var lesserCandidates = heroDistinctPool
+                    .Where(c => IsLesserRingCard(c) && PassesRingCardGuards(c, enforceTargetSpecies: true, checkStandardItemSiteFlags: false))
+                    .OrderBy(_ => Random.Shared.Next())
+                    .ToList();
+                draftedResLesser = DraftRandomPicks(lesserCandidates, reqResLesser, true, _deck.Resources, ref resCapacity, useSiteTracker: false);
+                draftedSideLesser = DraftRandomPicks(lesserCandidates, reqSideLesser, false, _deck.Sideboard, ref sideCapacity, useSiteTracker: false);
             }
-
             _deck.SortSections();
             if (!silent)
             {
                 NotifyDeckChanged(DeckSectionType.Resources);
             }
-
-            // 5. Status & Shortfall Reporting
             var resAll = draftedResGold.Concat(draftedResAllow).Concat(draftedResAid)
                 .Concat(draftedResOne).Concat(draftedResDwarf).Concat(draftedResMagic).Concat(draftedResLesser)
                 .ToList();
             var sideAll = draftedSideGold.Concat(draftedSideAllow).Concat(draftedSideAid)
                 .Concat(draftedSideOne).Concat(draftedSideDwarf).Concat(draftedSideMagic).Concat(draftedSideLesser)
                 .ToList();
-
             string resText = resAll.Count > 0 ? FormatCardCountList(resAll) : "(None)";
             string sideText = sideAll.Count > 0 ? FormatCardCountList(sideAll) : "(None)";
-
             var innateNotes = new List<string>();
-            if (innateResAllow.Count > 0) innateNotes.Add($"Resources Allow Test: {FormatInnateAbilitySummary(innateResAllow, resAllowEffective)}");
-            if (innateSideAllow.Count > 0) innateNotes.Add($"Sideboard Allow Test: {FormatInnateAbilitySummary(innateSideAllow, sideAllowEffective)}");
-            if (innateResAid.Count > 0) innateNotes.Add($"Resources Aid Test: {FormatInnateAbilitySummary(innateResAid, resAidEffective)}");
-            if (innateSideAid.Count > 0) innateNotes.Add($"Sideboard Aid Test: {FormatInnateAbilitySummary(innateSideAid, sideAidEffective)}");
-
+            if (innateResAllow.Count > 0) innateNotes.Add($"Resources Allow Test: {FormatInnateAbilitySummary(innateResAllow, resAllowInnateEffective)}");
+            if (innateSideAllow.Count > 0) innateNotes.Add($"Sideboard Allow Test: {FormatInnateAbilitySummary(innateSideAllow, sideAllowInnateEffective)}");
+            if (innateResAid.Count > 0) innateNotes.Add($"Resources Aid Test: {FormatInnateAbilitySummary(innateResAid, resAidInnateEffective)}");
+            if (innateSideAid.Count > 0) innateNotes.Add($"Sideboard Aid Test: {FormatInnateAbilitySummary(innateSideAid, sideAidInnateEffective)}");
             string goldSiteNames = goldRingSites.Count > 0
                 ? string.Join(", ", goldRingSites.Select(s => s.Name).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase.WithNaturalSort()))
                 : "(None)";
-
             var bullets = new List<(string Label, string Value)>
             {
                 ("Resources:", resText),
                 ("Sideboard:", sideText),
                 ($"GoldRing-playable sites ({goldRingSites.Count}):", goldSiteNames)
             };
-
             if (innateNotes.Count > 0)
             {
-                bullets.Add(("Already in deck from earlier tabs:", string.Join(" | ", innateNotes)));
+                bullets.Add(("Already in deck from earlier steps:", string.Join(" | ", innateNotes)));
             }
-
-            var warnings = new List<string>();
-            void CheckShortfall(string label, int actual, int requested, string extra = null)
+            void CheckShortfall(string label, int actual, int requested)
             {
                 if (actual < requested)
                 {
-                    string suffix = !string.IsNullOrWhiteSpace(extra) ? $" ({extra})" : string.Empty;
                     string countText = actual == 0 ? $"0 of {requested}" : $"Only {actual} of {requested}";
-                    warnings.Add($"{label} Shortfall: {countText} met{suffix}.");
+                    warnings.Add($"{label} Shortfall: {countText} met.");
                 }
             }
-
             if (!hasGoldRingSite && needsGoldRingSite)
             {
-                warnings.Add("0 GoldRing-playable sites exist in the drafted Site deck; skipped Gold Rings, Ring Tests & tested Special Rings (widen Seed Region / Region Count or enable Ruins & Lairs).");
+                warnings.Add("0 GoldRing-playable sites exist in the drafted Site deck; skipped Gold Rings, Ring Tests & Tested Rings (widen Seed Region / Region Count or enable Ruins & Lairs).");
             }
             else
             {
                 CheckShortfall("Resources Gold Rings", draftedResGold.Count, reqResGold);
                 CheckShortfall("Sideboard Gold Rings", draftedSideGold.Count, reqSideGold);
-                CheckShortfall("Resources Allow Ring Test", resAllowEffective + draftedResAllow.Count, reqResAllow);
-                CheckShortfall("Sideboard Allow Ring Test", sideAllowEffective + draftedSideAllow.Count, reqSideAllow);
-                CheckShortfall("Resources Aid Ring Test", resAidEffective + draftedResAid.Count, reqResAid);
-                CheckShortfall("Sideboard Aid Ring Test", sideAidEffective + draftedSideAid.Count, reqSideAid);
+                CheckShortfall("Resources Allow Ring Test", draftedResAllow.Count, reqResAllow);
+                CheckShortfall("Sideboard Allow Ring Test", draftedSideAllow.Count, reqSideAllow);
                 CheckShortfall("Resources The One Ring", draftedResOne.Count, reqResOne);
                 CheckShortfall("Sideboard The One Ring", draftedSideOne.Count, reqSideOne);
                 CheckShortfall("Resources Dwarven Rings", draftedResDwarf.Count, reqResDwarf);
@@ -2098,9 +2852,32 @@ namespace MECCG_Deck_Builder
                 CheckShortfall("Resources Lesser Rings", draftedResLesser.Count, reqResLesser);
                 CheckShortfall("Sideboard Lesser Rings", draftedSideLesser.Count, reqSideLesser);
             }
-
+            CheckShortfall("Resources Aid Ring Test", resAidInnateEffective + draftedResAid.Count, reqResAid);
+            CheckShortfall("Sideboard Aid Ring Test", sideAidInnateEffective + draftedSideAid.Count, reqSideAid);
+            int totalTestedRingsInDeck =
+                draftedResOne.Count + draftedSideOne.Count +
+                draftedResDwarf.Count + draftedSideDwarf.Count +
+                draftedResMagic.Count + draftedSideMagic.Count +
+                draftedResLesser.Count + draftedSideLesser.Count;
+            if (totalTestedRingsInDeck > 0)
+            {
+                int totalGoldInDeck = draftedResGold.Count + draftedSideGold.Count;
+                if (totalGoldInDeck == 0)
+                {
+                    warnings.Add("Tested Rings drafted with 0 Gold Rings in deck (cannot enter play without testing a Gold Ring).");
+                }
+                var allAllowInDeck = innateResAllow.Concat(innateSideAllow).Concat(draftedResAllow).Concat(draftedSideAllow).ToList();
+                if (allAllowInDeck.Count == 0)
+                {
+                    warnings.Add("Tested Rings drafted with 0 Allow Ring Test cards (including Gandalf) in deck.");
+                }
+                else if (draftedResOne.Count + draftedSideOne.Count > 0 &&
+                         allAllowInDeck.All(c => HasSpecialAbility(c, "Gold Ring: Exclude One Ring")))
+                {
+                    warnings.Add("The One Ring cannot be brought into play by Ringlore (Gold Ring: Exclude One Ring); add Test of Form/Lore, Wizard's Test, or Gandalf.");
+                }
+            }
             warnings.AddRange(siteTracker.BuildOverlapMessages());
-
             SetRichBulletedStatus(
                 _rtbRingsStatus,
                 $"Drafted {resAll.Count} {Plural(resAll.Count, "ring card")} into Resources and {sideAll.Count} into Sideboard:",
@@ -3395,47 +4172,6 @@ namespace MECCG_Deck_Builder
             return secondaryRoles.Any(r => checkedRoles.Contains(r));
         }
 
-        private static List<Card> DraftCardsRankedPlaysetFirst(
-            List<Card> rankedCandidates,
-            List<Card> targetSection,
-            int requestedCount,
-            int sectionCapacity,
-            Dictionary<string, int> usedCountsByName,
-            DeckCycleSiteTracker siteTracker = null,
-            bool requireAvailableCapacity = false,
-            List<string> overlapsOut = null)
-        {
-            var drafted = new List<Card>();
-            if (requestedCount <= 0 || sectionCapacity <= 0 || rankedCandidates.Count == 0)
-            {
-                return drafted;
-            }
-
-            foreach (var card in rankedCandidates)
-            {
-                if (drafted.Count >= requestedCount || drafted.Count >= sectionCapacity) break;
-
-                int max = string.Equals(card.Unique, "Unique", StringComparison.OrdinalIgnoreCase) ? 1 : 3;
-                int current = usedCountsByName.GetValueOrDefault(card.Name, 0);
-
-                while (current < max && drafted.Count < requestedCount && drafted.Count < sectionCapacity)
-                {
-                    if (requireAvailableCapacity && siteTracker != null && !siteTracker.CanAddWithinCapacity([card]))
-                    {
-                        break;
-                    }
-
-                    targetSection.Add(card);
-                    current++;
-                    usedCountsByName[card.Name] = current;
-                    drafted.Add(card);
-                    siteTracker?.Commit([card], overlapsOut);
-                }
-            }
-
-            return drafted;
-        }
-
         private static double ScoreGoldRingForSpecials(string cardText, int wOne, int wDwarf, int wMagic)
         {
             if (string.IsNullOrWhiteSpace(cardText)) return 0;
@@ -3451,7 +4187,7 @@ namespace MECCG_Deck_Builder
                 int ways = SumTwoDiceWays(numbersText);
 
                 if (ringType.Contains("one")) oneWays = Math.Max(oneWays, ways);
-                else if (ringType.Contains("dwarven")) dwarfWays = Math.Max(dwarfWays, ways);
+                else if (ringType.Contains("dwar")) dwarfWays = Math.Max(dwarfWays, ways);
                 else if (ringType.Contains("magic") || ringType.Contains("spirit")) magicWays = Math.Max(magicWays, ways);
             }
 

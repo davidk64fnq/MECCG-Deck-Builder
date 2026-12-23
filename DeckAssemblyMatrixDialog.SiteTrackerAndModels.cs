@@ -27,6 +27,39 @@ namespace MECCG_Deck_Builder
             "Dúnadan", "Dwarf", "Elf", "Hobbit", "Man", "Wizard"
         };
 
+        private static readonly Dictionary<string, string> RoleTooltipDescriptions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Automatic Attack"] = "Modifies, strengthens, cancels, or adds automatic attacks at visited sites.",
+            ["Card Flow"] = "Draws extra cards, scouts/reorders decks or hands, retrieves from discard, or forces discards.",
+            ["Combat"] = "Increases combat prowess/body, modifies strike rolls, or escalates hazard attacks.",
+            ["Corruption"] = "Forces corruption checks/burdens, removes corruption points, or aids corruption checks.",
+            ["Duration"] = "Extends the duration of active events in play (e.g. The Will of Sauron).",
+            ["Faction"] = "Enables, boosts, or disrupts faction influence attempts and allegiance.",
+            ["Influence"] = "Adjusts Direct/General Influence, character recruitment, or influence checks.",
+            ["Item"] = "Searches for, retrieves, protects, steals/discards items, or aids Gold Ring/Palantír use.",
+            ["Movement"] = "Accelerates movement, opens shortcuts, returns to havens, or blocks/forces company retreat.",
+            ["Protection"] = "Cancels attacks, dodges strikes, lowers hazard limits, or grants strike immunity/survival.",
+            ["Quest"] = "Scores Marshalling Points by completing site journeys, storing relics, or destroying The One Ring.",
+            ["Quest (Only)"] = "Pure Quest cards carrying only the Quest role (no secondary tactical role tags).",
+            ["Readiness"] = "Untaps characters/allies, heals wounds, or taps/bounces opposing characters.",
+            ["Site"] = "Alters site status, hold types, tapping/untapping, or site-phase access.",
+            ["Terrain"] = "Converts region path symbols and terrain types between safe and hostile."
+        };
+
+        private static string FormatRoleTooltips(IEnumerable<string> roles)
+        {
+            if (roles == null) return string.Empty;
+            var lines = new List<string>();
+            foreach (var role in roles.Where(r => !string.IsNullOrWhiteSpace(r)).Select(r => r.Trim()).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (RoleTooltipDescriptions.TryGetValue(role, out string desc))
+                {
+                    lines.Add($"{role}: {desc}");
+                }
+            }
+            return lines.Count > 0 ? string.Join("\n", lines) : string.Empty;
+        }
+
         private DraftDistributionMode GetSelectedDraftDistributionMode()
         {
             return _cmbDraftVariety?.SelectedIndex switch
@@ -141,7 +174,8 @@ namespace MECCG_Deck_Builder
             DataGridView dgv,
             IEnumerable<(string Name, int Count)> items,
             HashSet<string> excludedOverride = null,
-            HashSet<string> prioritizedOverride = null)
+            HashSet<string> prioritizedOverride = null,
+            IReadOnlyDictionary<string, string> tagTooltips = null)
         {
             if (dgv == null) return;
 
@@ -155,7 +189,12 @@ namespace MECCG_Deck_Builder
                 bool use = !excluded.Contains(name);
                 bool pri = use && prioritized.Contains(name);
                 int idx = dgv.Rows.Add(use, pri, $"{name} ({count})");
-                dgv.Rows[idx].Tag = name;
+                var row = dgv.Rows[idx];
+                row.Tag = name;
+                if (tagTooltips != null && tagTooltips.TryGetValue(name, out string desc))
+                {
+                    row.Cells[2].ToolTipText = $"{name}: {desc}";
+                }
             }
             dgv.ClearSelection();
             dgv.ResumeLayout();
@@ -262,9 +301,32 @@ namespace MECCG_Deck_Builder
 
                 if (existingResourceCards == null) return;
 
+                var (explicitGoldPlayCounts, explicitGoldSitesRemaining, randomGoldSitesRemaining, hasConfiguredGoldRings) =
+                    _owner.GetGoldRingTapAllowances();
+                var explicitGoldSeenCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
                 foreach (var card in existingResourceCards)
                 {
                     if (!_owner.NeedsDistinctNonHavenSite(card, _allSitesInDeck)) continue;
+
+                    if (hasConfiguredGoldRings &&
+                        string.Equals(card.Secondary, "Gold Ring Item", StringComparison.OrdinalIgnoreCase))
+                    {
+                        int seen = explicitGoldSeenCounts.GetValueOrDefault(card.Name, 0);
+                        int explicitPlayTarget = explicitGoldPlayCounts.GetValueOrDefault(card.Name, 0);
+                        if (seen < explicitPlayTarget)
+                        {
+                            explicitGoldSeenCounts[card.Name] = seen + 1;
+                            int rem = explicitGoldSitesRemaining.GetValueOrDefault(card.Name, 0);
+                            if (rem <= 0) continue;
+                            explicitGoldSitesRemaining[card.Name] = rem - 1;
+                        }
+                        else
+                        {
+                            if (randomGoldSitesRemaining <= 0) continue;
+                            randomGoldSitesRemaining--;
+                        }
+                    }
 
                     _occupyingCards.Add(card);
 
@@ -2126,12 +2188,12 @@ namespace MECCG_Deck_Builder
                         {
                             reasons.Add("0 GoldRing='yes' sites in active sets");
                         }
-                        if (IsDwarvenRingCard(card) || IsMagicRingCard(card) || IsLesserRingCard(card))
+                        if (IsDwarvenRingCard(card) || IsMagicRingCard(card))
                         {
                             var roles = _filterService.GetCardTagsForCategory(card.Id, "Role");
                             if (roles.Count == 0)
                             {
-                                infoNotes.Add(("6. Rings", label, "No 'Role' tag (passes only because blank Role bypasses Special Ring Role filter)"));
+                                infoNotes.Add(("6. Rings", label, "No 'Role' tag (Role column displays '-')"));
                             }
                         }
                         bool enforceSpecies = !IsDwarvenRingCard(card);
@@ -2671,6 +2733,7 @@ namespace MECCG_Deck_Builder
     {
         public int PlayCount { get; set; }
         public int SideboardCount { get; set; }
+        public int? SitesCount { get; set; }
     }
 
     public sealed class CharacterRowSettings
@@ -2744,22 +2807,11 @@ namespace MECCG_Deck_Builder
         public List<string> PrioritizedItemRoles { get; set; } = [];
 
         // Tab 8: Rings
-        public int ResourceGoldRingCount { get; set; } = 0;
-        public int SideboardGoldRingCount { get; set; } = 0;
-        public int ResourceAllowRingTestCount { get; set; } = 0;
-        public int SideboardAllowRingTestCount { get; set; } = 0;
-        public int ResourceAidRingTestCount { get; set; } = 0;
-        public int SideboardAidRingTestCount { get; set; } = 0;
-        public int ResourceOneRingCount { get; set; } = 0;
-        public int SideboardOneRingCount { get; set; } = 0;
-        public int ResourceDwarvenRingCount { get; set; } = 0;
-        public int SideboardDwarvenRingCount { get; set; } = 0;
-        public int ResourceMagicRingCount { get; set; } = 0;
-        public int SideboardMagicRingCount { get; set; } = 0;
-        public int ResourceLesserRingCount { get; set; } = 0;
-        public int SideboardLesserRingCount { get; set; } = 0;
-        public List<string> ExcludedRingRoles { get; set; } = [];
-        public List<string> PrioritizedRingRoles { get; set; } = [];
+        public Dictionary<string, EnvModifierCountSetting> GoldRingCounts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, EnvModifierCountSetting> AllowRingTestCounts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, EnvModifierCountSetting> DwarvenRingCounts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, EnvModifierCountSetting> MagicRingCounts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, EnvModifierCountSetting> RingAnchorCounts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
         // Tab 9: Palantiri
         public int ResourcePalantirCount { get; set; } = 0;
